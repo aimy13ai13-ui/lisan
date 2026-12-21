@@ -1,6 +1,8 @@
 /* لسان — service worker بسيط: بيحفظ هيكل التطبيق عشان يفتح من غير نت،
-   وبيعدّي أي طلب برّه الموقع (Supabase وGroq والخطوط) زي ما هو. */
-const CACHE = 'lisan-v1';
+   وبيعدّي أي طلب برّه الموقع (Supabase وGroq والخطوط) زي ما هو.
+   الصفحة والأيقونات والمانيفست بيتجابوا من الشبكة الأول،
+   عشان أي تحديث في التطبيق أو الأيقونة يوصل من غير ما الكاش يعلّق عليه. */
+const CACHE = 'lisan-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -21,15 +23,19 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  if (req.mode === 'navigate') {
+  const isAsset = /\.(png|svg|webmanifest)$/i.test(url.pathname);
+
+  if (req.mode === 'navigate' || isAsset) {
     e.respondWith(
       fetch(req)
         .then((r) => {
           const copy = r.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
+          caches.open(CACHE).then((c) => c.put(req, copy));
           return r;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() =>
+          caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
+        )
     );
     return;
   }
