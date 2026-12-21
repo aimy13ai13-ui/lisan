@@ -842,6 +842,9 @@ function ageNote(band) {
   if (band === '6-9' || band === '10-13') return 'مسار الأطفال لسه مش مبني في النسخة الأولى. هتشتغل بمسار الكبار، والجلسات هتبقى أقصر.';
   return '';
 }
+/* بصمة الشاشة الحالية: بنقارنها بعد أي تحميل غير متزامن عشان ما نرسمش شاشة قديمة فوق الجديدة */
+function routeTok() { return String(location.hash || '').replace(/^#/, ''); }
+
 function getLesson(id) {
   for (var i = 0; i < LESSONS.length; i++) if (LESSONS[i].id === id) return LESSONS[i];
   return null;
@@ -1577,20 +1580,38 @@ function askAI(mode, level, topic, messages) {
   }).then(function (res) {
     var token = res && res.data && res.data.session && res.data.session.access_token;
     if (!token) throw new Error('محتاج تسجل دخول تاني.');
-    return fetch(SUPABASE_URL + '/functions/v1/' + FN_NAME, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + token,
-        apikey: SUPABASE_ANON_KEY
-      },
-      body: JSON.stringify({ mode: mode, level: level, topic: topic || '', messages: messages })
-    }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (data) {
-        if (!r.ok) throw new Error(data.error || ('خطأ ' + r.status));
-        if (!data.reply) throw new Error('الرد رجع فاضي.');
-        return data.reply;
+    function once() {
+      return fetch(SUPABASE_URL + '/functions/v1/' + FN_NAME, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + token,
+          apikey: SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify({ mode: mode, level: level, topic: topic || '', messages: messages })
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          if (!r.ok) {
+            var err = new Error(data.error || ('خطأ ' + r.status));
+            err.status = r.status;
+            throw err;
+          }
+          if (!data.reply) {
+            var e2 = new Error('الرد رجع فاضي.');
+            e2.status = 0;
+            throw e2;
+          }
+          return data.reply;
+        });
       });
+    }
+    /* محاولة تانية واحدة: الدالة بتجرّب أكتر من مزوّد، وضربة حد على الدقيقة
+       أو رد فاضي مش معناها إن المحادثة بايظة. لو الخطأ من عند المستخدم (401/400)
+       مش بنعيد. */
+    return once().catch(function (e) {
+      var st = (e && e.status) || 0;
+      if (st && st !== 429 && st < 500) throw e;
+      return new Promise(function (res2) { setTimeout(res2, 900); }).then(once);
     });
   });
 }
@@ -3655,7 +3676,11 @@ views['/levels'] = function (root) {
   if (who.is_child && !profileAge(who)) return askChildAge(root);
   root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنحمّل المستوى...</p></div></div>';
   var wantId = levelIdForProfile(who);
+  var _tok = routeTok();
   COURSE.load(wantId).then(function (d) {
+    /* لو المستخدم دخل درس أو غيّر الشاشة والمحتوى لسه بيتحمّل، مينفعش نرسم
+       صفحة المستويات فوق اللي هو فتحه. ده اللي كان بيخلي الدوسة تبان كأنها ماحصلتش. */
+    if (routeTok() !== _tok) return;
     var L = d.level || {};
     var pr = COURSE.progress();
     var done = doneLessonIds();
@@ -4177,7 +4202,9 @@ views['/course'] = function (root) {
   var idx = parts[2] ? Math.max(0, parseInt(parts[2], 10) || 0) : 0;
   root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنفتح الدرس...</p></div></div>';
   var lvFromLesson = String(lessonId || '').replace(/-l\d+$/, '');
+  var _ctok = routeTok();
   COURSE.load(lvFromLesson || undefined).then(function () {
+    if (routeTok() !== _ctok) return;
     if (needsGuardian(COURSE.data()) && !guardianOk()) { guardianGate(root, COURSE.data()); return; }
     var lesson = COURSE.lesson(lessonId);
     if (!lesson || !lesson.steps || !lesson.steps.length) {
@@ -6003,14 +6030,23 @@ views['/kidvideo'] = function (root, arg) {
     return;
   }
   root.innerHTML = '<div class="wrap">' + appbar(v.title_en + ' · ' + v.title_ar, '/videos') +
-    '<div class="card" style="padding:0;overflow:hidden">' +
-    '<video id="kv" controls playsinline preload="metadata" poster="kids-' + v.id + '.jpg?v=2" ' +
+    /* الفيديو بيشتغل من غير صوت ومن غير لمسة: iOS بيمنع التشغيل التلقائي بالصوت،
+       فبنسيبه مكتوم (مسموح) وبنفتح الصوت بأول لمسة على الشاشة. الصور بتتغير
+       حتى لو الطفل لمسش حاجة، والكليب بيلف على نفسه. */
+    '<div class="card" style="padding:0;overflow:hidden;position:relative">' +
+    '<video id="kv" autoplay muted loop playsinline webkit-playsinline preload="auto" ' +
+    'poster="kids-' + v.id + '.jpg?v=2" ' +
     'style="width:100%;display:block;aspect-ratio:1/1;background:#000">' +
-    '<source src="kids-' + v.id + '.mp4?v=2" type="video/mp4" /></video></div>' +
+    '<source src="kids-' + v.id + '.mp4?v=2" type="video/mp4" /></video>' +
+    '<button id="kv-sound" aria-label="' + t('Sound', 'الصوت') + '" ' +
+    'style="position:absolute;inset-inline-end:12px;bottom:12px;z-index:2;border:0;border-radius:999px;' +
+    'padding:9px 14px;font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(0,0,0,.62);' +
+    'backdrop-filter:blur(6px)">🔇 ' + t('Sound off · tap for sound', 'الصوت مقفول · دوس للصوت') + '</button>' +
+    '</div>' +
     '<div class="card"><h3 style="margin:0 0 8px">' + t('Words in this clip', 'كلمات الكليب') + '</h3>' +
     v.words.map(function (w) {
       return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--hair)">' +
-        '<b>' + esc(w[0]) + '</b><span class="tiny">' + esc(w[1]) + '</span></div>';
+        '<b>' + esc(w[0]) + '</b><span class="tiny" data-notrans>' + esc(w[1]) + '</span></div>';
     }).join('') +
     '<p class="tiny" style="margin:10px 0 0">' + t('Tap the speaker to hear the word again.', 'دوس على السماعة تسمع الكلمة تاني.') + '</p>' +
     '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">' +
@@ -6019,6 +6055,37 @@ views['/kidvideo'] = function (root, arg) {
   root.querySelectorAll('[data-say]').forEach(function (b) {
     b.onclick = function () { try { speak(b.getAttribute('data-say'), 'en'); } catch (e) {} };
   });
+
+  var vd = root.querySelector('#kv');
+  var sb = root.querySelector('#kv-sound');
+  function kick() { try { var pr = vd.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+  function soundOn() {
+    try { vd.muted = false; vd.volume = 1; } catch (e) {}
+    kick();
+    if (sb) { sb.textContent = '🔊 ' + t('Sound on', 'الصوت شغال'); }
+  }
+  function soundOff() {
+    try { vd.muted = true; } catch (e) {}
+    if (sb) { sb.textContent = '🔇 ' + t('Sound off · tap for sound', 'الصوت مقفول · دوس للصوت'); }
+  }
+  if (vd) {
+    kick();
+    vd.addEventListener('canplay', kick);
+    vd.addEventListener('loadeddata', kick);
+    /* أول لمسة في أي مكان في الشاشة بتفتح الصوت — مش لازم الطفل يدوس على الفيديو */
+    var firstTouch = function () {
+      document.removeEventListener('pointerdown', firstTouch, true);
+      document.removeEventListener('touchstart', firstTouch, true);
+      if (vd.muted) soundOn();
+    };
+    document.addEventListener('pointerdown', firstTouch, true);
+    document.addEventListener('touchstart', firstTouch, true);
+    vd.addEventListener('click', function () { if (vd.muted) soundOn(); else soundOff(); });
+  }
+  if (sb) sb.onclick = function (ev) {
+    ev.stopPropagation();
+    if (vd && vd.muted) soundOn(); else soundOff();
+  };
 };
 
 views['/videos'] = function (root) {
