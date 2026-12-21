@@ -483,6 +483,25 @@ window.CONFIG = {
 <!-- ============ كود قاعدة البيانات (للنسخ من تبويب الإعدادات) ============ -->
 <script>
 /* الـseed مابيوقفش الرسم: بنحمّله بعد أول رسمة، وأي شاشة محتاجة محتوى بتستنى الوعد ده. */
+/* شخصيات الأطفال: ملف منفصل، بيتحمّل بعد الرسم زي الـseed. */
+window.KIDS_READY = new Promise(function (resolve) {
+  var done = false;
+  function finish(ok) { if (done) return; done = true; resolve(ok); }
+  function go() {
+    var sc = document.createElement('script');
+    sc.src = 'kids-characters.js';
+    sc.async = true;
+    sc.onload = function () {
+      finish(true);
+      try { if (location.hash.indexOf('/settings') >= 0 || location.hash === '' || location.hash === '#/' || location.hash.indexOf('/app') >= 0) route(); } catch (e) {}
+    };
+    sc.onerror = function () { finish(false); };
+    (document.head || document.documentElement).appendChild(sc);
+  }
+  function after() { setTimeout(go, 0); }
+  if (document.readyState === 'complete') after();
+  else window.addEventListener('load', after, { once: true });
+});
 window.SEED_READY = new Promise(function (resolve) {
   var done = false;
   function finish(ok) { if (done) return; done = true; resolve(ok); }
@@ -755,6 +774,32 @@ function applyKidTheme() {
     if (v === 'boy' || v === 'girl') document.documentElement.setAttribute('data-kid', v);
     else document.documentElement.removeAttribute('data-kid');
   } catch (e) {}
+}
+/* شخصية الطفل: بتتحفظ لكل بروفايل، والافتراضي بيتوزّع من الـid */
+function kidCharKey(pid) { return 'lisan.kidchar.' + (pid || 'anon'); }
+function kidCharPool() {
+  var t = kidThemeNow();
+  return t === 'girl' ? ['g1', 'g2', 'g3', 'g4'] : ['b1', 'b2', 'b3', 'b4'];
+}
+function kidCharId(pid) {
+  var C = window.KID_CHARS;
+  if (!C) return '';
+  var saved = readLS(kidCharKey(pid), '');
+  if (saved && C[saved]) return saved;
+  var pool = kidCharPool(), h = 0, str = String(pid || 'kid');
+  for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 9973;
+  for (var k = 0; k < pool.length; k++) if (C[pool[k]]) return pool[(h + k) % pool.length];
+  return '';
+}
+function kidCharImg(pid, size, radius) {
+  var C = window.KID_CHARS, id = kidCharId(pid);
+  if (!C || !id || !C[id]) return '';
+  var r = radius === undefined ? '50%' : radius;
+  return '<img alt="" src="' + C[id] + '" style="width:' + size + 'px;height:' + size + 'px;object-fit:contain;border-radius:' + r + ';background:var(--brand-soft);flex:none" />';
+}
+function setKidChar(pid, id) {
+  if (!pid || !id) return;
+  writeLS(kidCharKey(pid), id);
 }
 function setKidTheme(v) {
   var p = activeKid();
@@ -4512,6 +4557,8 @@ views['/app'] = function (root) {
   });
   var p = S.profile || {};
   var level = p.level || 'A1';
+    /* الطفل بيشوف شريطه (k1-8) مش A0 */
+    var levelShown = (activeKid() ? String(levelIdForProfile(activeKid()) || level) : level).toUpperCase();
   var doneIds = S.completions.map(function (c) { return c.lessonId; });
   var lesson = nextLesson(level, doneIds);
   var due = ALL_VOCAB.filter(function (v) { return isDue(S.progress[v.itemId]); }).length;
@@ -4527,11 +4574,11 @@ views['/app'] = function (root) {
     '<div class="appbar"><span class="brand mark">' + BRAND_SVG + '</span>' + streakTop() + userPill() + '</div>' +
     tabs('/app') + demoBanner() + installBanner() +
     '<div class="card hero-card"><div class="row between">' +
-    '<div><div class="row" style="gap:8px;align-items:center"><span class="hero-tongue" aria-hidden="true">' + TONGUE_SVG + '</span>' +
+    '<div><div class="row" style="gap:8px;align-items:center"><span class="hero-tongue" aria-hidden="true">' + (activeKid() && kidCharImg(activeKid().id, 52, '18px') ? kidCharImg(activeKid().id, 52, '18px') : TONGUE_SVG) + '</span>' +
     '<h2 style="margin:0">' + t('Hello ', 'أهلاً ') + esc(name) + '</h2></div>' +
-    '<p class="muted" style="margin:2px 0 0">' + t('Your level ', 'مستواك ') + esc(level) + ' — ' + esc(levelLabel(level)) +
+    '<p class="muted" style="margin:2px 0 0">' + t('Your level ', 'مستواك ') + esc(levelShown) + ' — ' + esc(levelLabel(level)) +
     ' · ' + t('station', esc(LISAN_W.maqam)) + ': ' + esc(GAME.maqamName ? GAME.maqamName(GAME.maqam()) : GAME.maqam().name) + '</p></div>' +
-    '<span class="badge">' + esc(level) + '</span></div></div>' +
+    '<span class="badge">' + esc(levelShown) + '</span></div></div>' +
     GAME.streakCard() +
     GAME.questsCard() +
 
@@ -5385,6 +5432,14 @@ views['/settings'] = function (root) {
         '<div class="row" style="gap:10px">' +
         '<button class="btn ' + (cur === 'boy' ? 'teal' : 'ghost') + '" data-kidtheme="boy" style="flex:1;background:' + (cur === 'boy' ? '#2f7fc4' : '') + '">' + t('Blue', 'أزرق') + '</button>' +
         '<button class="btn ' + (cur === 'girl' ? 'teal' : 'ghost') + '" data-kidtheme="girl" style="flex:1;background:' + (cur === 'girl' ? '#cf4a85' : '') + '">' + t('Pink', 'وردي') + '</button>' +
+        '</div>' +
+        '<p class="tiny" style="margin:14px 0 6px">' + t('Pick your character', 'اختار شخصيتك') + '</p>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap">' +
+        (window.KID_CHARS ? kidCharPool().map(function (cid) {
+          var on = kidCharId(kid.id) === cid;
+          return '<button data-kidchar="' + cid + '" aria-label="' + cid + '" style="padding:0;border:3px solid ' + (on ? 'var(--brand)' : 'transparent') + ';border-radius:16px;background:none;cursor:pointer;line-height:0">' +
+            '<img alt="" src="' + window.KID_CHARS[cid] + '" style="width:56px;height:56px;object-fit:contain;border-radius:13px;background:var(--brand-soft)" /></button>';
+        }).join('') : '<span class="tiny">' + t('Loading characters...', 'بنحمّل الشخصيات...') + '</span>') +
         '</div></div>';
     })() +
 
@@ -5448,7 +5503,8 @@ views['/settings'] = function (root) {
       var on = p.id === activeId;
       return '<div class="row between" data-pid="' + esc(p.id) + '" style="padding:10px 0;border-bottom:1px solid var(--hair);gap:10px;cursor:pointer">' +
         '<span class="row" style="gap:10px;align-items:center;min-width:0">' +
-        '<span style="width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand);font-weight:800;flex:none">' + esc((p.display_name || '?').slice(0, 1).toUpperCase()) + '</span>' +
+        (p.is_child && kidCharImg(p.id, 38) ? '<span style="flex:none">' + kidCharImg(p.id, 38) + '</span>'
+          : '<span style="width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand);font-weight:800;flex:none">' + esc((p.display_name || '?').slice(0, 1).toUpperCase()) + '</span>') +
         '<span style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.display_name || '') + '</b>' +
         '<span class="tiny">' + esc(p.is_child ? t('Child', 'طفل') : t('You', 'أنت')) + ' · ' + esc(p.level || 'A0') + '</span></span></span>' +
         '<span class="row" style="gap:6px;flex:none">' +
@@ -5553,6 +5609,14 @@ views['/settings'] = function (root) {
         : t('Could not turn reminders on right now.', 'مش قادرين نشغل التذكير دلوقتي.');
     });
   };
+  $$('[data-kidchar]', root).forEach(function (b) {
+    b.onclick = function () {
+      var kid = activeKid();
+      if (!kid) return;
+      setKidChar(kid.id, b.getAttribute('data-kidchar'));
+      views['/settings'](root);
+    };
+  });
   $$('[data-kidtheme]', root).forEach(function (b) {
     b.onclick = function () {
       setKidTheme(b.getAttribute('data-kidtheme'));
