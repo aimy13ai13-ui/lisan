@@ -4427,6 +4427,7 @@ function rescuePool() {
   var list = learned.length >= 10 ? learned : ALL_VOCAB.map(function (v) { return v.itemId; });
   return list.slice();
 }
+function capWord(w) { var s = String(w || ''); return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 function shuffle(a) {
   for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; }
   return a;
@@ -6608,7 +6609,7 @@ function startGame(kind, words, root) {
       var opts = shuffle([it].concat(pickN(words, 3, it)));
       if (kind === 'match') {
         paint('<div class="card" style="text-align:center"><p class="tiny">' + t('Which picture is this?', 'أنهي صورة دي؟') + '</p>' +
-          '<h2 style="font-size:30px;margin:6px 0 14px">' + esc(it.en) + '</h2>' +
+          '<h2 style="font-size:30px;margin:6px 0 14px">' + esc(capWord(it.en)) + '</h2>' +
           '<div class="row" style="gap:10px;flex-wrap:wrap;justify-content:center">' +
           opts.map(function (o) {
             return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="font-size:34px;width:74px;height:74px;padding:0">' + o.emoji + '</button>';
@@ -6618,7 +6619,7 @@ function startGame(kind, words, root) {
           '<button class="btn teal" id="g-play" style="font-size:22px;margin:8px 0 14px">🔊 ' + t('Play again', 'شغّلها تاني') + '</button>' +
           '<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">' +
           opts.map(function (o) {
-            return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="min-width:110px">' + esc(o.en) + '</button>';
+            return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="min-width:110px">' + esc(capWord(o.en)) + '</button>';
           }).join('') + '</div><p class="tiny" id="g-fb" style="margin:12px 0 0"></p></div>');
         var say = function () { try { speak(it.en, 'en'); } catch (e) {} };
         var pb = root.querySelector('#g-play'); if (pb) pb.onclick = say;
@@ -6629,7 +6630,7 @@ function startGame(kind, words, root) {
           var ok = b.getAttribute('data-pick') === it.en;
           total++; if (ok) score++;
           var fb = root.querySelector('#g-fb');
-          if (fb) { fb.textContent = ok ? t('Right!', 'صح!') : t('The right one is ', 'الصح هو ') + it.en; fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+          if (fb) { fb.textContent = ok ? t('Right!', 'صح!') : t('The right one is ', 'الصح هو ') + capWord(it.en); fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
           root.querySelectorAll('[data-pick]').forEach(function (x) { x.disabled = true; });
           setTimeout(function () { i++; next(); }, ok ? 500 : 1100);
         };
