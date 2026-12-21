@@ -6439,14 +6439,28 @@ var GAME_EMOJI = {
 };
 function gameWords(d, limit) {
   var out = [], seen = {};
+  /* الكلمات بتيجي من قاموس المستوى (glosses) وقاموس المسار التراكمي،
+     وبعدين من عناصر الخطوات لو موجودة. اللي مالوش صورة في القائمة بيتخطى. */
+  function take(it) {
+    var en = String((it && it.en) || '').toLowerCase().trim();
+    if (!en || !GAME_EMOJI[en] || seen[en]) return;
+    seen[en] = 1;
+    out.push({ en: en, ar: (it && it.ar) || '', emoji: GAME_EMOJI[en] });
+  }
+  var lists = [(d && d.glosses) || [], (d && d.items) || []];
   ((d && d.lessons) || []).forEach(function (l) {
-    (l.steps || []).forEach(function (st) {
-      (st.items || []).forEach(function (it) {
-        var en = String(it.en || '').toLowerCase().trim();
-        if (GAME_EMOJI[en] && !seen[en]) { seen[en] = 1; out.push({ en: en, ar: it.ar || '', emoji: GAME_EMOJI[en] }); }
-      });
-    });
+    (l.steps || []).forEach(function (st) { (st.items || []).forEach(take); });
   });
+  lists.forEach(function (arr) { (arr || []).forEach(take); });
+  /* قاموس المسار الكامل كاحتياطي لو المستوى نفسه فقير في الصور */
+  if (out.length < 12 && d && d.glossAll) (d.glossAll || []).forEach(take);
+  /* لو المستوى كله كلام مجرّد (مستويات الكبار)، بنكمل من قائمة الصور الأساسية
+     عشان الألعاب تفضل شغالة — الكلمات دي مش محتوى درس، دي بس صور للعب. */
+  if (out.length < 8) {
+    Object.keys(GAME_EMOJI).forEach(function (en) {
+      if (out.length < 24 && !seen[en]) { seen[en] = 1; out.push({ en: en, ar: '', emoji: GAME_EMOJI[en] }); }
+    });
+  }
   return out.slice(0, limit || 40);
 }
 function shuffle(a) {
