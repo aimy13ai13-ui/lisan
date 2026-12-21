@@ -5074,8 +5074,7 @@ function lickSound() {
 var SPLASH_RED = '#cf3f3c';
 function runSplash() {
   try {
-    if (sessionStorage.getItem('lisan.splash.done') === '1') return;
-    sessionStorage.setItem('lisan.splash.done', '1');
+    if (localStorage.getItem('lisan.intro.done') === '1') return;
   } catch (e) {}
   var h = (location.hash || '').replace(/^#/, '');
   if (/^\/(lesson|exam|rescue)/.test(h)) return;   /* مش بنقطع حد في نص الدرس */
@@ -5104,6 +5103,7 @@ function runSplash() {
   var tongue = el.querySelector('.s-tongue');
   var mark = el.querySelector('.s-mark');
   var done = function () {
+    try { localStorage.setItem('lisan.intro.done', '1'); } catch (e) {}
     el.classList.add('gone');
     document.documentElement.classList.remove('cold-boot');
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 280);
@@ -5143,10 +5143,12 @@ function runSplash() {
     vidStarted = true;
     clearTimeout(vidWatchdog);
     flood.style.display = 'none'; tongue.style.display = 'none'; mark.style.display = 'none';
-    /* سقف ثانيتين من أول فريم: بنقطع في الآخر حتى لو الكليب أطول */
-    setTimeout(done, 2000);
+    /* الكليب المعتمد ٦.٨ ثانية؛ بنقفل على نهايته، وسقف أمان لو النهاية ماجتش */
+    setTimeout(done, 9000);
   });
   vid.addEventListener('ended', done);
+  /* ضغطة في أي حتة تخطّي الافتتاحية */
+  el.addEventListener('click', function () { if (vidStarted) done(); });
   vid.addEventListener('error', function () {
     if (vidStarted) return;
     clearTimeout(vidWatchdog);
