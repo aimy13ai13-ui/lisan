@@ -269,6 +269,8 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 .terms-body{max-height:none;}
 .terms-body p{font-size:15px;line-height:1.85;margin:0 0 12px;}
 .terms-body h4{font-size:15px;margin:14px 0 6px;}
+.btn.danger{background:var(--red-soft);color:var(--red);border-color:var(--red);}
+.danger-box{border:1px solid var(--red);background:var(--red-soft);border-radius:var(--r-sm);padding:12px 14px;}
 </style>
 </head>
 <body>
@@ -1057,6 +1059,29 @@ var store = {
     }).catch(function () { return {}; });
   },
 
+  deleteAccount: function () {
+    if (DEMO) return Promise.reject(new Error('الحذف محتاج حساب حقيقي على Supabase.'));
+    var token = '';
+    return loadSupabase().then(function (c) { return c.auth.getSession(); }).then(function (res) {
+      token = res && res.data && res.data.session && res.data.session.access_token;
+      if (!token) throw new Error('مش مسجل دخول.');
+      return fetch(SUPABASE_URL + '/functions/v1/delete-account', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'apikey': SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: '{}'
+      });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || j.error) throw new Error(j.error || ('فشل الحذف (' + r.status + ')'));
+        return j;
+      });
+    });
+  },
+
   googleUrl: function (redirectTo) {
     if (DEMO) return Promise.reject(new Error('الميزة دي محتاجة Supabase. امشي على خطوات الإعداد الأول.'));
     return loadSupabase().then(function (c) {
@@ -1136,6 +1161,49 @@ function askAI(mode, level, topic, messages) {
    ============================================================ */
 var S = { user: null, profile: null, progress: {}, completions: [] };
 var views = {};
+
+views['/delete-account'] = function (root) {
+  if (!S.user) return needLogin(root);
+  root.innerHTML = '<div class="wrap">' + appbar('حذف الحساب', '/tools') +
+    '<div class="card"><div class="danger-box">' +
+    '<p style="margin:0;font-weight:700">ده بيمسح كل حاجة، ومفيش رجوع.</p></div>' +
+    '<ul class="muted" style="padding-inline-start:20px;margin:12px 0">' +
+    '<li>حسابك نفسه، ومش هتقدر تسجل دخول تاني بيه.</li>' +
+    '<li>تقدمك، والسلسلة، والكوينز، والشارات، ومهام النهارده.</li>' +
+    '<li>موافقاتك المسجلة.</li>' +
+    '<li>رسايل المحادثة اللي اتبعتت للتصحيح.</li>' +
+    '</ul>' +
+    '<p class="muted">لو عايز تحتفظ بتقدمك، متكملش. مفيش نسخة احتياطية بعد الحذف.</p>' +
+    '<label for="f-del">اكتب كلمة «حذف» عشان تأكد</label>' +
+    '<input id="f-del" autocomplete="off" placeholder="حذف" style="margin-top:6px" />' +
+    '<p class="err" id="d-err" style="margin-top:8px"></p>' +
+    '<button class="btn danger" id="b-del" disabled style="margin-top:10px">احذف حسابي نهائي</button>' +
+    '</div>' +
+    '<button class="btn ghost" id="b-cancel">رجوع من غير حذف</button>' +
+    '</div>';
+
+  var input = $('#f-del'), btn = $('#b-del');
+  input.oninput = function () { btn.disabled = input.value.trim() !== 'حذف'; };
+  $('#b-cancel').onclick = function () { go('/tools'); };
+  btn.onclick = function () {
+    if (input.value.trim() !== 'حذف') return;
+    btn.disabled = true;
+    btn.textContent = 'بنحذف...';
+    $('#d-err').textContent = '';
+    store.deleteAccount().then(function () {
+      Object.keys(LS).forEach(function (k) { try { localStorage.removeItem(LS[k]); } catch (e) {} });
+      try { localStorage.removeItem('lisan.game.v1.' + ((S.learner && S.learner.id) || (S.user && S.user.id))); } catch (e) {}
+      S.user = null; S.profile = null; S.learner = null; S.progress = {}; S.completions = [];
+      toast('اتحذف الحساب. لو حبيت ترجع، اعمل حساب جديد في أي وقت.');
+      go('/');
+    }).catch(function (e) {
+      $('#d-err').textContent = arError(e.message || String(e));
+      btn.disabled = false;
+      btn.textContent = 'احذف حسابي نهائي';
+    });
+  };
+};
+
 /* ============================================================
    6ب) اللعب: السلسلة، العملات، الشارات، مهام النهارده
    الأرقام بتيجي من الدوال في Supabase:
@@ -2865,7 +2933,11 @@ views['/tools'] = function (root) {
     '<p class="muted" id="test-out" style="margin-top:10px"></p></div>' +
 
     (DEMO ? '<button class="btn ghost" id="b-wipe">امسح بيانات التجربة من المتصفح</button>' : '') +
-    '</div>';
+    '</div>' +
+
+    '<div class="card"><h3>حذف الحساب</h3>' +
+    '<p class="muted">بيمسح حسابك وكل بياناتك من عندنا، ومفيش رجوع. الشروط بتوعد بده، والزرار ده اللي بينفذه.</p>' +
+    '<button class="btn ghost" id="b-del-acc" style="color:var(--red);border-color:var(--red)">حذف الحساب</button></div>';
 
   var segBtns = $$('#theme-seg button');
   function paintThemeSeg() {
@@ -2930,6 +3002,7 @@ views['/tools'] = function (root) {
       .then(function (r) { out.textContent = 'شغالة: ' + r; })
       .catch(function (e) { out.textContent = 'مش شغالة: ' + (e.message || e); });
   };
+  if ($('#b-del-acc')) $('#b-del-acc').onclick = function () { go('/delete-account'); };
   if ($('#b-wipe')) {
     $('#b-wipe').onclick = function () {
       [LS.users, LS.session, LS.profiles, LS.progress, LS.completions, LS.messages].forEach(function (k) {
