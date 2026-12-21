@@ -3699,7 +3699,7 @@ function levelPickerCard(who, activeId) {
     var open = i <= ci;
     var prev = i > 0 ? list[i - 1] : null;
     var lockTxt = prev ? (t('Opens after the ', 'بيفتح بعد امتحان ') + prev.cefr + t(' exam', '')) : t('Locked', 'مقفول');
-    return '<button class="option" data-setlvl="' + esc(x.id) + '"' + (open ? '' : ' disabled') +
+    return '<button class="option" data-setlvl="' + esc(x.id) + '"' + (open ? '' : ' data-locked="1"') +
       ' style="text-align:right;margin:0 0 6px' + (on ? ';outline:2px solid var(--brand)' : '') + (open ? '' : ';opacity:.55') + '">' +
       '<div class="row between"><span>' + (open ? '' : '🔒 ') + esc(x.cefr) + ' · ' + esc(x.title || x.title_en || '') + '</span>' +
       (on ? '<span class="pill" style="background:var(--brand-soft);color:var(--brand);border-color:var(--brand)">' + t('current', 'شغال') + '</span>'
@@ -3745,7 +3745,7 @@ views['/levels'] = function (root) {
 
       var lessonsHtml = s.lessons.map(function (l) {
         var isDone = !!done[l.id];
-        return '<button class="option" data-lesson="' + esc(l.id) + '"' + (locked ? ' disabled style="opacity:.55;text-align:right"' : ' style="text-align:right"') + '>' +
+        return '<button class="option" data-lesson="' + esc(l.id) + '"' + (locked ? ' data-locked="1" style="opacity:.55;text-align:right"' : ' style="text-align:right"') + '>' +
           '<div class="row between"><span>' + (l.ordinal) + '. ' + esc(l.title_ar) + '</span>' +
           '<span class="pill">' + (isDone ? 'خلصته' : (l.minutes || 15) + ' د') + '</span></div>' +
           '<span class="tiny">' + esc(l.goal_ar || '') + '</span></button>';
@@ -3791,7 +3791,7 @@ views['/levels'] = function (root) {
           ? '<p class="tiny" style="margin:8px 0 0">إعادة بعد ' + hoursLeft(lvlLeft) + ' ساعة</p>'
           : '<button class="btn ghost" id="ex-level" style="margin-top:10px">عيد اختبار المستوى</button>';
       } else if (!allStagesPassed) {
-        levelExamBtn = '<p class="tiny" style="margin:8px 0 0">مقفول: لازم تعدّي اختبار كل مرحلة الأول.</p>';
+        levelExamBtn = '<button class="btn ghost" id="ex-locked" style="margin-top:10px;opacity:.6">اختبار المستوى (مقفول)</button>';
       } else if (lvlLeft > 0) {
         levelExamBtn = '<p class="tiny" style="margin:8px 0 0">إعادة بعد ' + hoursLeft(lvlLeft) + ' ساعة</p>';
       } else {
@@ -3822,9 +3822,17 @@ views['/levels'] = function (root) {
       '<p class="tiny" style="margin:6px 0 0">' + (lvlPassed ? 'النجاح في اختبار المستوى فتح الباب للمستوى اللي بعده. المحتوى بينزل من فريق المنهج.' : 'بيفتح لما تعدّي اختبار المستوى ده، بعد ما تعدّي المراحل التلاتة.') + '</p></div>' +
       '</div>';
 
+    var exLocked = root.querySelector('#ex-locked');
+    if (exLocked) exLocked.onclick = function () {
+      toast(t('Locked: pass all three stage exams first.', 'مقفول: عدّي امتحانات المراحل التلاتة الأول.'));
+    };
     Array.prototype.forEach.call(root.querySelectorAll('[data-setlvl]'), function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-setlvl');
+        if (b.getAttribute('data-locked') === '1') {
+          toast(t('Locked: pass the exam of the level before it first.', 'مقفول: عدّي امتحان المستوى اللي قبله الأول.'));
+          return;
+        }
         S.profile = Object.assign({}, S.profile || {}, { level: id });
         if (S.learner) S.learner = Object.assign({}, S.learner, { level: id });
         try { if (S.user) store.saveProfile(S.user.id, { level: id }).catch(function () {}); } catch (e) {}
@@ -3833,8 +3841,13 @@ views['/levels'] = function (root) {
       };
     });
     Array.prototype.forEach.call(root.querySelectorAll('[data-lesson]'), function (b) {
-      if (b.disabled) return;
-      b.onclick = function () { go('/course/' + b.getAttribute('data-lesson')); };
+      b.onclick = function () {
+        if (b.getAttribute('data-locked') === '1') {
+          toast(t('Locked: finish the lesson before it first.', 'مقفول: خلّص الدرس اللي قبله الأول.'));
+          return;
+        }
+        go('/course/' + b.getAttribute('data-lesson'));
+      };
     });
     st.list.forEach(function (s, i) {
       var el = document.getElementById('ex-' + i);
@@ -4309,11 +4322,84 @@ views['/course'] = function (root) {
   });
 };
 
+/* اختبار بعد كل درس: ٥ أسئلة من كلمات الدرس نفسه (معنى). النجاح ٣ من ٥،
+   والفشل بيعيد على طول. النجاح هو اللي بيسجّل الدرس ويفتح اللي بعده. */
+function lessonQuiz(root, lesson) {
+  var words = [];
+  (lesson.steps || []).forEach(function (st) {
+    (st.items || []).forEach(function (it) { if (it && it.en && it.ar) words.push({ en: it.en, ar: it.ar }); });
+  });
+  if (words.length < 2) {
+    completeCourseLesson(lesson, 100).catch(function () {});
+    toast(t('Lesson done.', 'خلصت الدرس.'));
+    go('/levels');
+    return;
+  }
+  var d = COURSE.data() || {};
+  var pool = [];
+  var gl = (d.level && d.glosses) || [];
+  if (gl && !Array.isArray(gl)) gl = Object.keys(gl).map(function (k) { return gl[k]; });
+  (gl || []).forEach(function (g) { if (g && g.ar && g.en) pool.push({ en: g.en, ar: g.ar }); });
+  words.forEach(function (w) { pool.push(w); });
+  var qs = shuffle(words).slice(0, Math.min(5, words.length));
+  var i = 0, score = 0;
+
+  function paint() {
+    if (i >= qs.length) return done();
+    var q = qs[i];
+    var opts = [{ ar: q.ar, ok: true }];
+    var used = {}; used[q.ar] = 1;
+    var cand = shuffle(pool);
+    for (var k = 0; k < cand.length && opts.length < 4; k++) {
+      var c = cand[k];
+      if (!c.ar || used[c.ar] || c.ar === q.ar) continue;
+      used[c.ar] = 1; opts.push({ ar: c.ar, ok: false });
+    }
+    opts = shuffle(opts);
+    root.innerHTML = '<div class="wrap">' + appbar(lesson.title_ar, '/levels') +
+      '<div class="card"><div class="row between"><h3 style="margin:0">' + t('Lesson quiz', 'اختبار الدرس') + '</h3>' +
+      '<span class="pill">' + (i + 1) + ' / ' + qs.length + '</span></div>' +
+      '<p class="tiny" style="margin:6px 0 12px">' + t('What does this mean?', 'الكلمة دي معناها إيه؟') + '</p>' +
+      '<p class="en" style="font-size:30px;font-weight:800;margin:0 0 14px">' + esc(q.en) + '</p>' +
+      opts.map(function (o, j) {
+        return '<button class="option" data-q="' + j + '" data-ok="' + (o.ok ? '1' : '') + '" style="text-align:right;margin:0 0 8px"><span data-notrans>' + esc(o.ar) + '</span></button>';
+      }).join('') +
+      '<p class="tiny" id="q-err" style="margin:6px 0 0"></p></div></div>';
+    Array.prototype.forEach.call(root.querySelectorAll('[data-q]'), function (b) {
+      b.onclick = function () {
+        var ok = b.getAttribute('data-ok') === '1';
+        if (ok) score++;
+        var err = root.querySelector('#q-err');
+        if (err) err.textContent = ok ? t('Right.', 'صح.') : t('Not this one.', 'مش دي.');
+        setTimeout(function () { i++; paint(); }, ok ? 450 : 800);
+      };
+    });
+  }
+  function done() {
+    var pass = score >= Math.ceil(qs.length * 0.6);
+    root.innerHTML = '<div class="wrap">' + appbar(lesson.title_ar, '/levels') +
+      '<div class="card" style="text-align:center"><h2 style="margin:0">' + (pass ? t('You passed', 'عدّيت') : t('Try again', 'حاول تاني')) + '</h2>' +
+      '<p class="muted" style="margin:8px 0 0">' + score + ' / ' + qs.length + '</p>' +
+      (pass ? '<button class="btn teal" data-next style="margin-top:12px">' + t('Next lesson', 'الدرس اللي بعده') + '</button>'
+            : '<button class="btn teal" data-retry style="margin-top:12px">' + t('Retry now', 'عيد من غير انتظار') + '</button>') +
+      '</div></div>';
+    if (pass) {
+      completeCourseLesson(lesson, Math.round(score * 100 / qs.length)).catch(function () {});
+      var nx = root.querySelector('[data-next]');
+      if (nx) nx.onclick = function () { go('/levels'); };
+    } else {
+      var rt = root.querySelector('[data-retry]');
+      if (rt) rt.onclick = function () { lessonQuiz(root, lesson); };
+    }
+  }
+  paint();
+}
+
 function lessonDone(root, lesson) {
   var s = LESSON_SCORE[lesson.id] || { sum: 0, n: 0 };
   var score = s.n ? Math.round(s.sum * 100 / s.n) : 100;
   var already = !!doneLessonIds()[lesson.id];
-  var credit = already ? Promise.resolve(null) : completeCourseLesson(lesson, score);
+  var credit = Promise.resolve(null);   /* التسجيل بقى بعد اختبار الدرس، مش بمجرد الوصول */
   root.innerHTML = '<div class="wrap">' +
     '<div class="appbar"><a class="btn ghost" style="min-height:38px;padding:6px 12px" href="#/levels">‹ المستويات</a>' +
     '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
@@ -4321,9 +4407,12 @@ function lessonDone(root, lesson) {
     '<p class="muted" style="margin:6px 0 0">' + esc(lesson.title_ar) + '</p>' +
     '<p class="tiny" style="margin:6px 0 0">' + (s.n ? 'نتيجة التمارين: ' + score + '%' : 'الدرس اتقرا') + '</p>' +
     '<div data-gain class="tiny" style="margin-top:10px"></div>' +
-    '<button class="btn teal" data-next style="margin-top:12px">الدرس اللي بعده</button>' +
+    '<button class="btn teal" data-quiz style="margin-top:12px">اختبار الدرس (٥ أسئلة)</button>' +
+    '<button class="btn ghost" data-next style="margin-top:8px">الدرس اللي بعده من غير اختبار</button>' +
     '<button class="btn ghost" data-back style="margin-top:8px">رجوع للمستويات</button></div></div>';
   q('[data-back]', root).onclick = function () { go('/levels'); };
+  var qb = q('[data-quiz]', root);
+  if (qb) qb.onclick = function () { lessonQuiz(root, lesson); };
   q('[data-next]', root).onclick = function () {
     var d = COURSE.data(), next = null;
     for (var i = 0; i < d.lessons.length; i++) {
