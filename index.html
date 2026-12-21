@@ -1130,6 +1130,15 @@ var store = {
       return r.data;
     });
   },
+  setLearnerAge: function (id, age) {
+    var by = new Date().getFullYear() - Number(age);
+    var child = Number(age) > 0 && Number(age) < 13;
+    if (DEMO) return Promise.resolve({ id: id, birth_year: by, is_child: child });
+    return loadSupabase().then(function (c) {
+      return c.from('learner_profiles').update({ birth_year: by, is_child: child })
+        .eq('id', id).select('id,display_name,level,is_child,birth_year').maybeSingle();
+    }).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; });
+  },
   removeLearner: function (id) {
     if (DEMO) return Promise.resolve();
     return loadSupabase().then(function (c) {
@@ -3096,7 +3105,7 @@ function answerMatch(given, expected) {
 
 var COURSE = (function () {
   var C = { ready: false, err: null, data: null };
-  function cacheKey(id) { return 'lisan.course.v5.' + id; }
+  function cacheKey(id) { return 'lisan.course.v6.' + id; }
 
   /* خريطة المسار: نتيجة اختبار المستوى بتفتح أنهي مستوى فرعي، والطفل بالسن بيفتح شريطه */
   var LEVEL_MAP = {
@@ -3107,9 +3116,9 @@ var COURSE = (function () {
     order_adult: ['a0-1', 'a0-2', 'a0-3', 'a0-4', 'a1-1', 'a1-2', 'a1-3', 'a2-1', 'a2-2', 'a2-3', 'b1-1', 'b1-2', 'b1-3', 'b2-1', 'b2-2', 'b2-3', 'c1-1', 'c1-2', 'c1-3', 'c2-1', 'c2-2', 'c2-3'],
     order_child: ['k1-1', 'k1-2', 'k1-3', 'k1-4', 'k1-5', 'k1-6', 'k1-7', 'k1-8', 'k1-9', 'k1-10', 'k1-11', 'k1-12'],
     next_of: { 'a0-1': 'a0-2', 'a0-2': 'a0-3', 'a0-3': 'a0-4', 'a0-4': 'a1-1', 'a1-1': 'a1-2', 'a1-2': 'a1-3', 'a1-3': 'a2-1', 'a2-1': 'a2-2', 'a2-2': 'a2-3', 'a2-3': 'b1-1', 'b1-1': 'b1-2', 'b1-2': 'b1-3', 'b1-3': 'b2-1', 'b2-1': 'b2-2', 'b2-2': 'b2-3', 'b2-3': 'c1-1', 'c1-1': 'c1-2', 'c1-2': 'c1-3', 'c1-3': 'c2-1', 'c2-1': 'c2-2', 'c2-2': 'c2-3', 'c2-3': 'k1-1', 'k1-1': 'k1-2', 'k1-2': 'k1-3', 'k1-3': 'k1-4', 'k1-4': 'k1-5', 'k1-5': 'k1-6', 'k1-6': 'k1-7', 'k1-7': 'k1-8', 'k1-8': 'k1-9', 'k1-9': 'k1-10', 'k1-10': 'k1-11', 'k1-11': 'k1-12' },
-    existing: ['a0-1', 'a0-2', 'a0-3', 'a0-4', 'a1-1', 'a1-2', 'a1-3', 'k1-1', 'k1-2', 'k1-3'],
-    missing: ['a2-1', 'a2-2', 'a2-3', 'b1-1', 'b1-2', 'b1-3', 'b2-1', 'b2-2', 'b2-3', 'c1-1', 'c1-2', 'c1-3', 'c2-1', 'c2-2', 'c2-3', 'k1-4', 'k1-5', 'k1-6', 'k1-7', 'k1-8', 'k1-9', 'k1-10', 'k1-11', 'k1-12']
-  };;;
+    existing: ['a0-1', 'a0-2', 'a0-3', 'a0-4', 'a1-1', 'a1-2', 'a1-3', 'k1-1', 'k1-2', 'k1-3', 'k1-4', 'k1-5', 'k1-6'],
+    missing: ['a2-1', 'a2-2', 'a2-3', 'b1-1', 'b1-2', 'b1-3', 'b2-1', 'b2-2', 'b2-3', 'c1-1', 'c1-2', 'c1-3', 'c2-1', 'c2-2', 'c2-3', 'k1-7', 'k1-8', 'k1-9', 'k1-10', 'k1-11', 'k1-12']
+  };;;;
   function isLevelId(x) { return LEVEL_MAP.order_adult.indexOf(x) >= 0 || LEVEL_MAP.order_child.indexOf(x) >= 0; }
   function entryForLevel(level) {
     if (isLevelId(level)) return level;
@@ -3424,10 +3433,48 @@ function backBar(href, label) {
 function hashParts() { return location.hash.replace(/^#/, '').split('/').filter(Boolean); }
 
 /* ---- خريطة المستوى: مراحل، دروس، اختبار كل مرحلة، واختبار المستوى ---- */
+/* سن الطفل من birth_year، والمستوى اللي بيتفتح له من الخريطة (k1-*) */
+function profileAge(p) {
+  if (!p || !p.birth_year) return 0;
+  var a = new Date().getFullYear() - Number(p.birth_year);
+  return (a > 0 && a < 100) ? a : 0;
+}
+function levelIdForProfile(p) {
+  if (p && p.is_child) {
+    var a = profileAge(p);
+    if (a) { var kid = COURSE.entryForAge(a); if (kid) return kid; }
+  }
+  return COURSE.entryForLevel((p && p.level) || 'A0');
+}
+function askChildAge(root) {
+  root.innerHTML = '<div class="wrap"><div class="card"><h2>كام سنة؟</h2>' +
+    '<p class="muted">عشان نفتح المسار المناسب. بتتسأل مرة واحدة وبتتحفظ في البروفايل.</p>' +
+    '<div class="field"><label for="kid-age">السن</label>' +
+    '<input id="kid-age" type="number" inputmode="numeric" min="1" max="12" placeholder="6" /></div>' +
+    '<button class="btn teal" id="kid-age-save" style="width:100%">يلا</button></div></div>';
+  var inp = root.querySelector('#kid-age'), bt = root.querySelector('#kid-age-save');
+  if (inp) setTimeout(function () { inp.focus(); }, 60);
+  if (!bt) return;
+  bt.onclick = function () {
+    var v = Number(inp && inp.value);
+    if (!(v >= 1 && v <= 12)) { if (inp) inp.focus(); return; }
+    bt.disabled = true; bt.textContent = 'بنحفظ...';
+    store.setLearnerAge(S.profile.id, v).then(function (row) {
+      S.profile = Object.assign({}, S.profile, row || { birth_year: new Date().getFullYear() - v, is_child: true });
+      if (S.learner) S.learner = Object.assign({}, S.learner, { birth_year: S.profile.birth_year, is_child: true });
+      views['/levels'](root);
+    }).catch(function (e) {
+      bt.disabled = false; bt.textContent = 'يلا';
+      alert((e && e.message) || 'مش قادر أحفظ السن');
+    });
+  };
+}
 views['/levels'] = function (root) {
   if (!S.user) return needLogin(root);
+  /* الطفل من غير سن محفوظ: نسأله مرة وبنوجّهه على شريطه */
+  if (S.profile && S.profile.is_child && !profileAge(S.profile)) return askChildAge(root);
   root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنحمّل المستوى...</p></div></div>';
-  var wantId = COURSE.entryForLevel((S.profile && S.profile.level) || 'A0');
+  var wantId = levelIdForProfile(S.profile);
   COURSE.load(wantId).then(function (d) {
     var L = d.level || {};
     var pr = COURSE.progress();
