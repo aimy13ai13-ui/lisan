@@ -419,6 +419,16 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 #splash .s-tongue svg{width:100%;height:100%;display:block;transform:translateX(-10.5%);filter:drop-shadow(0 10px 34px rgba(0,0,0,.55))}
 #splash .s-tongue path{fill:#d8423b}
 #splash .s-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#07090b;display:block}
+#splash .s-video::-webkit-media-controls,
+#splash .s-video::-webkit-media-controls-enclosure,
+#splash .s-video::-webkit-media-controls-panel,
+#splash .s-video::-webkit-media-controls-play-button,
+#splash .s-video::-webkit-media-controls-start-playback-button,
+#splash .s-video::-webkit-media-controls-overlay-play-button,
+#splash .s-video::-webkit-media-controls-overlay-enclosure,
+#splash .s-video::-webkit-media-text-track-container{display:none!important;-webkit-appearance:none;appearance:none;opacity:0!important;pointer-events:none!important}
+#splash .s-video::-internal-media-controls-overlay-cast-button{display:none!important}
+video::-webkit-media-controls{display:none!important}
 #splash .s-mark{position:absolute;left:50%;top:50%;width:min(62vw,260px);transform:translate(-50%,-50%);opacity:0;color:#f4f6f8}
 #splash .s-mark svg{width:100%;height:auto;display:block}
 </style>
@@ -5130,6 +5140,11 @@ function runSplash() {
   vid.setAttribute('playsinline', '');
   vid.setAttribute('webkit-playsinline', '');
   vid.setAttribute('preload', 'auto');
+  vid.controls = false;
+  vid.removeAttribute('controls');
+  vid.setAttribute('disablepictureinpicture', '');
+  vid.setAttribute('disableremoteplayback', '');
+  vid.setAttribute('x-webkit-airplay', 'deny');
   vid.src = 'cold-open.mp4';
   el.insertBefore(vid, el.firstChild);
   var vidStarted = false;
