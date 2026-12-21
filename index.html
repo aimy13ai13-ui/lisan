@@ -4213,6 +4213,23 @@ function mountStep(host, step, done) {
 /* ---- الدرس: خطوة ورا خطوة ---- */
 var LESSON_SCORE = {};
 
+/* فيديو لكل درس: بيتولد من كلمات الدرس نفسها. اللي متسجل هنا بس هو اللي بيتعرض،
+   عشان مفيش طلب لملف مش موجود. */
+var LESSON_VIDEOS = {
+  'k1-1-l01': 'lesson-k1-1-l01.mp4',
+  'k1-1-l02': 'lesson-k1-1-l02.mp4',
+  'k1-1-l03': 'lesson-k1-1-l03.mp4'
+};
+function lessonVideoHtml(lessonId, idx) {
+  var src = LESSON_VIDEOS[lessonId];
+  if (!src || idx !== 0) return '';
+  return '<div class="card" style="padding:0;overflow:hidden">' +
+    '<video id="lv" src="' + src + '" poster="' + src.replace(/\.mp4$/, '.jpg') + '" controls playsinline preload="metadata" ' +
+    'style="width:100%;display:block;aspect-ratio:1/1;background:#000"></video>' +
+    '<div style="padding:10px 14px 12px"><b>' + t('Lesson video', 'فيديو الدرس') + '</b>' +
+    '<p class="tiny" style="margin:4px 0 0">' + t('Watch the words of this lesson, then do the steps.', 'شوف كلمات الدرس الأول، وبعد كده كمّل الخطوات.') + '</p></div></div>';
+}
+
 views['/course'] = function (root) {
   if (!S.user) return needLogin(root);
   var parts = hashParts();
@@ -4236,6 +4253,7 @@ views['/course'] = function (root) {
       '<div class="appbar"><a class="btn ghost" style="min-height:38px;padding:6px 12px" href="#/levels">‹ المستويات</a>' +
       '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
       stepsBar(lesson.steps.length, idx) +
+      lessonVideoHtml(lesson.id, idx) +
       '<p class="tiny" style="margin:0 0 8px">' + esc(lesson.title_ar) + ' · خطوة ' + (idx + 1) + ' من ' + lesson.steps.length + ' · ' + esc(kindLabel(step.kind)) + '</p>' +
       '<div class="card"><h3 style="margin:0 0 10px">' + esc(step.prompt_ar) + '</h3><div data-stage></div></div>' +
       '<button class="btn ghost" data-skip>' + t('Skip step', 'تخطّي الخطوة') + '</button>' +
