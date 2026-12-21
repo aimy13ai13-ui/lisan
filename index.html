@@ -1115,7 +1115,7 @@ var store = {
     });
   },
   addLearner: function (user, name, age) {
-    var child = Number(age) > 0 && Number(age) < 13;
+    var child = Number(age) > 0 && Number(age) < 18;
     if (DEMO) return Promise.resolve({ id: user.id + ':' + Date.now(), display_name: name, is_child: child });
     return loadSupabase().then(function (c) {
       return c.from('learner_profiles').insert({
@@ -1132,7 +1132,7 @@ var store = {
   },
   setLearnerAge: function (id, age) {
     var by = new Date().getFullYear() - Number(age);
-    var child = Number(age) > 0 && Number(age) < 13;
+    var child = Number(age) > 0 && Number(age) < 18;
     if (DEMO) return Promise.resolve({ id: id, birth_year: by, is_child: child });
     return loadSupabase().then(function (c) {
       return c.from('learner_profiles').update({ birth_year: by, is_child: child })
@@ -1361,6 +1361,26 @@ var store = {
     });
   },
 
+  inviteUser: function (email) {
+    return loadSupabase().then(function (c) {
+      return c.auth.getSession().then(function (r) {
+        var tok = r && r.data && r.data.session && r.data.session.access_token;
+        return fetch(SUPABASE_URL + '/functions/v1/invite-user', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: 'Bearer ' + (tok || SUPABASE_ANON_KEY)
+          },
+          body: JSON.stringify({ email: email, redirectTo: pageUrl() })
+        }).then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (b) {
+            return { status: res.status, body: b || {} };
+          });
+        });
+      });
+    });
+  },
   resetPassword: function (email, redirectTo) {
     if (DEMO) return Promise.reject(new Error('الميزة دي محتاجة Supabase. امشي على خطوات الإعداد الأول.'));
     return loadSupabase().then(function (c) {
@@ -2542,66 +2562,24 @@ views['/'] = function (root) {
     '</div>' +
     '<div class="landing-actions">' +
     '<button class="btn teal big" id="b-login">' + t('Sign in', 'تسجيل دخول') + '</button>' +
-    '<button class="btn ghost big" id="b-signup">' + t('Create an account', 'إنشاء حساب') + '</button>' +
     '</div>' +
     '</div>';
   $('#b-login').onclick = function () { go('/login'); };
-  $('#b-signup').onclick = function () { go('/signup'); };
 };
 
 /* ============================================================
    9) التسجيل
    ============================================================ */
 views['/signup'] = function (root) {
-  /* التسجيل بيفتح ويقفل من السيرفر (Supabase). الشاشة بتفضل موجودة،
-     ولو التسجيل مقفول السيرفر بيرجّع رسالة واضحة بالعربي. */
-  var langs = (typeof LANGUAGES !== 'undefined' ? LANGUAGES : []).filter(function (l) { return l.active; });
-  var langOpts = langs.map(function (l) {
-    return '<option value="' + esc(l.code) + '">' + esc(UI_LANG === 'en' ? (l.nameEn || l.nameAr) : l.nameAr) + '</option>';
-  }).join('');
-  root.innerHTML = '<div class="wrap">' + appbar('حساب جديد', '/') +
-    '<div class="card"><h2>أهلاً بيك</h2><p class="muted">دقيقتين وتكون جوه.</p>' +
-    '<div class="field"><label for="f-name">اسمك</label><input id="f-name" autocomplete="name" placeholder="مصطفي" /></div>' +
-    '<div class="field"><label for="f-email">الإيميل</label><input id="f-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" /></div>' +
-    '<div class="field"><label for="f-pass">الباسورد</label>' +
-    '<input id="f-pass" type="password" autocomplete="new-password" />' +
-    '<p class="tiny" style="margin:6px 0 0">٨ حروف على الأقل، وفيه حرف كبير وحرف صغير ورقم ورمز زي ! أو @.</p>' +
-    '<div class="pw-meter" id="pw-meter" data-lv="0"><i></i><i></i><i></i><i></i><i></i></div>' +
-    '<p class="pw-msg" id="pw-msg"></p>' +
-    '</div>' +
-    '<div class="grid2">' +
-    '<div class="field"><label for="f-age">السن</label><input id="f-age" type="number" inputmode="numeric" min="1" max="100" placeholder="28" /></div>' +
-    '<div class="field"><label for="f-lang">عايز تتعلم</label><select id="f-lang">' + langOpts + '</select></div>' +
-    '</div>' +
-    '<p class="err" id="err"></p>' +
-    '<button class="btn teal" id="b-go">اعمل الحساب</button>' +
-    googleButton() +
-    '<p class="tiny" style="margin-top:12px">عندك حساب؟ <a href="#/login">سجل دخول</a></p>' +
-    '</div></div>';
-
-  initPwField('f-pass', 'pw-meter', 'pw-msg', 'err');
-  var gb = $('#b-google'); if (gb) gb.onclick = function () { startGoogle($('#err')); };
-
-  $('#b-go').onclick = function () {
-    var name = $('#f-name').value.trim();
-    var email = $('#f-email').value.trim();
-    var pass = $('#f-pass').value;
-    var age = $('#f-age').value;
-    var lang = $('#f-lang').value;
-    var err = $('#err');
-    err.textContent = '';
-    if (name.length < 2) { err.textContent = 'اكتب اسمك.'; return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'الإيميل شكله مش صح.'; return; }
-    var missing = pwMissing(pass);
-    if (missing.length) { err.textContent = 'الباسورد ناقص: ' + missing.join('، ') + '.'; return; }
-    S.pendingSignup = { name: name, email: email, pass: pass, age: age, lang: lang };
-    go('/consent');
-  };
+  /* التسجيل العام مقفول. الدخول بالدعوة بس، فالشاشة دي بترجع لتسجيل الدخول. */
+  root.innerHTML = '<div class="wrap"><div class="card"><h2>الدخول بالدعوة</h2>' +
+    '<p class="muted">الحساب بيتعمل بدعوة من صاحب التطبيق. لو وصلك لينك دعوة، افتحه وحدد باسوردك.</p>' +
+    '<button class="btn teal" id="b-back">تسجيل الدخول</button></div></div>';
+  var bb = root.querySelector('#b-back');
+  if (bb) bb.onclick = function () { go('/login'); };
 };
 
-/* ============================================================
-   10) تسجيل الدخول
-   ============================================================ */
+
 views['/login'] = function (root) {
   root.innerHTML = '<div class="wrap">' + appbar('تسجيل الدخول', '/') +
     '<div class="card">' +
@@ -2611,7 +2589,6 @@ views['/login'] = function (root) {
     '<button class="btn teal" id="b-login">ادخل</button>' +
     googleButton() +
     '<p class="tiny" style="margin-top:12px"><a href="#/forgot">نسيت الباسورد؟</a></p>' +
-    '<p class="tiny">مش عندك حساب؟ <a href="#/signup">اعمل حساب</a></p>' +
     '</div></div>';
   var gb = $('#b-google'); if (gb) gb.onclick = function () { startGoogle($('#err')); };
 
@@ -3109,15 +3086,15 @@ var COURSE = (function () {
 
   /* خريطة المسار: نتيجة اختبار المستوى بتفتح أنهي مستوى فرعي، والطفل بالسن بيفتح شريطه */
   var LEVEL_MAP = {
-    handover_age: 13,
+    handover_age: 18,
     entry_adult: { 'A0': 'a0-1', 'A1': 'a1-1', 'A2': 'a2-1', 'B1': 'b1-1', 'B2': 'b2-1', 'C1': 'c1-1', 'C2': 'c2-1' },
-    entry_child: { '1-2': 'k1-1', '2-3': 'k1-2', '3-4': 'k1-3', '4-5': 'k1-4', '5-6': 'k1-5', '6-7': 'k1-6', '7-8': 'k1-7', '8-9': 'k1-8', '9-10': 'k1-9', '10-11': 'k1-10', '11-12': 'k1-11', '12-13': 'k1-12' },
-    child_bands: [ { id: 'k1-1', from: 1, to: 2 }, { id: 'k1-2', from: 2, to: 3 }, { id: 'k1-3', from: 3, to: 4 }, { id: 'k1-4', from: 4, to: 5 }, { id: 'k1-5', from: 5, to: 6 }, { id: 'k1-6', from: 6, to: 7 }, { id: 'k1-7', from: 7, to: 8 }, { id: 'k1-8', from: 8, to: 9 }, { id: 'k1-9', from: 9, to: 10 }, { id: 'k1-10', from: 10, to: 11 }, { id: 'k1-11', from: 11, to: 12 }, { id: 'k1-12', from: 12, to: 13 } ],
+    entry_child: { '1-2': 'k1-1', '2-3': 'k1-2', '3-4': 'k1-3', '4-5': 'k1-4', '5-6': 'k1-5', '6-7': 'k1-6', '7-8': 'k1-7', '8-9': 'k1-8', '9-10': 'k1-9', '10-11': 'k1-10', '11-12': 'k1-11', '12-13': 'k1-12', '13-14': 'k1-13', '14-15': 'k1-14', '15-16': 'k1-15', '16-17': 'k1-16', '17-18': 'k1-17', '18-19': 'k1-18' },
+    child_bands: [ { id: 'k1-1', from: 1, to: 2 }, { id: 'k1-2', from: 2, to: 3 }, { id: 'k1-3', from: 3, to: 4 }, { id: 'k1-4', from: 4, to: 5 }, { id: 'k1-5', from: 5, to: 6 }, { id: 'k1-6', from: 6, to: 7 }, { id: 'k1-7', from: 7, to: 8 }, { id: 'k1-8', from: 8, to: 9 }, { id: 'k1-9', from: 9, to: 10 }, { id: 'k1-10', from: 10, to: 11 }, { id: 'k1-11', from: 11, to: 12 }, { id: 'k1-12', from: 12, to: 13 }, { id: 'k1-13', from: 13, to: 14 }, { id: 'k1-14', from: 14, to: 15 }, { id: 'k1-15', from: 15, to: 16 }, { id: 'k1-16', from: 16, to: 17 }, { id: 'k1-17', from: 17, to: 18 }, { id: 'k1-18', from: 18, to: 19 } ],
     order_adult: ['a0-1', 'a0-2', 'a0-3', 'a0-4', 'a1-1', 'a1-2', 'a1-3', 'a2-1', 'a2-2', 'a2-3', 'b1-1', 'b1-2', 'b1-3', 'b2-1', 'b2-2', 'b2-3', 'c1-1', 'c1-2', 'c1-3', 'c2-1', 'c2-2', 'c2-3'],
-    order_child: ['k1-1', 'k1-2', 'k1-3', 'k1-4', 'k1-5', 'k1-6', 'k1-7', 'k1-8', 'k1-9', 'k1-10', 'k1-11', 'k1-12'],
-    next_of: { 'a0-1': 'a0-2', 'a0-2': 'a0-3', 'a0-3': 'a0-4', 'a0-4': 'a1-1', 'a1-1': 'a1-2', 'a1-2': 'a1-3', 'a1-3': 'a2-1', 'a2-1': 'a2-2', 'a2-2': 'a2-3', 'a2-3': 'b1-1', 'b1-1': 'b1-2', 'b1-2': 'b1-3', 'b1-3': 'b2-1', 'b2-1': 'b2-2', 'b2-2': 'b2-3', 'b2-3': 'c1-1', 'c1-1': 'c1-2', 'c1-2': 'c1-3', 'c1-3': 'c2-1', 'c2-1': 'c2-2', 'c2-2': 'c2-3', 'c2-3': 'k1-1', 'k1-1': 'k1-2', 'k1-2': 'k1-3', 'k1-3': 'k1-4', 'k1-4': 'k1-5', 'k1-5': 'k1-6', 'k1-6': 'k1-7', 'k1-7': 'k1-8', 'k1-8': 'k1-9', 'k1-9': 'k1-10', 'k1-10': 'k1-11', 'k1-11': 'k1-12' },
+    order_child: ['k1-1', 'k1-2', 'k1-3', 'k1-4', 'k1-5', 'k1-6', 'k1-7', 'k1-8', 'k1-9', 'k1-10', 'k1-11', 'k1-12', 'k1-13', 'k1-14', 'k1-15', 'k1-16', 'k1-17', 'k1-18'],
+    next_of: { 'a0-1': 'a0-2', 'a0-2': 'a0-3', 'a0-3': 'a0-4', 'a0-4': 'a1-1', 'a1-1': 'a1-2', 'a1-2': 'a1-3', 'a1-3': 'a2-1', 'a2-1': 'a2-2', 'a2-2': 'a2-3', 'a2-3': 'b1-1', 'b1-1': 'b1-2', 'b1-2': 'b1-3', 'b1-3': 'b2-1', 'b2-1': 'b2-2', 'b2-2': 'b2-3', 'b2-3': 'c1-1', 'c1-1': 'c1-2', 'c1-2': 'c1-3', 'c1-3': 'c2-1', 'c2-1': 'c2-2', 'c2-2': 'c2-3', 'c2-3': 'k1-1' },
     existing: ['a0-1', 'a0-2', 'a0-3', 'a0-4', 'a1-1', 'a1-2', 'a1-3', 'k1-1', 'k1-2', 'k1-3', 'k1-4', 'k1-5', 'k1-6'],
-    missing: ['a2-1', 'a2-2', 'a2-3', 'b1-1', 'b1-2', 'b1-3', 'b2-1', 'b2-2', 'b2-3', 'c1-1', 'c1-2', 'c1-3', 'c2-1', 'c2-2', 'c2-3', 'k1-7', 'k1-8', 'k1-9', 'k1-10', 'k1-11', 'k1-12']
+    missing: ['k1-7', 'k1-8', 'k1-9', 'k1-10', 'k1-11', 'k1-12', 'k1-13', 'k1-14', 'k1-15', 'k1-16', 'k1-17', 'k1-18', 'a2-1', 'a2-2', 'a2-3', 'b1-1', 'b1-2', 'b1-3', 'b2-1', 'b2-2', 'b2-3', 'c1-1', 'c1-2', 'c1-3', 'c2-1', 'c2-2', 'c2-3']
   };;;;
   function isLevelId(x) { return LEVEL_MAP.order_adult.indexOf(x) >= 0 || LEVEL_MAP.order_child.indexOf(x) >= 0; }
   function entryForLevel(level) {
@@ -3439,21 +3416,12 @@ function profileAge(p) {
   var a = new Date().getFullYear() - Number(p.birth_year);
   return (a > 0 && a < 100) ? a : 0;
 }
-/* أقرب شريط أطفال مبني: لو شريط السن لسه مش موجود، الطفل مايقفش على «المحتوى مش جاي» */
-function nearestBuiltChild(id) {
-  var o = (COURSE.levelMap && COURSE.levelMap.order_child) || [], i = o.indexOf(id);
-  if (i < 0) i = o.length - 1;
-  for (var k = i; k >= 0; k--) if (COURSE.levelBuilt(o[k])) return o[k];
-  for (var j = i + 1; j < o.length; j++) if (COURSE.levelBuilt(o[j])) return o[j];
-  return '';
-}
 function levelIdForProfile(p) {
+  /* الطفل بيتوجّه على شريط سنّه بالظبط. لو الشريط مش مبني، الشاشة بتقول
+     «المحتوى مش جاي» — مفيش فتح لأقرب شريط، عشان السن يبقى واضح. */
   if (p && p.is_child) {
     var a = profileAge(p);
-    if (a) {
-      var kid = COURSE.entryForAge(a);
-      if (kid) return COURSE.levelBuilt(kid) ? kid : (nearestBuiltChild(kid) || kid);
-    }
+    if (a) { var kid = COURSE.entryForAge(a); if (kid) return kid; }
   }
   return COURSE.entryForLevel((p && p.level) || 'A0');
 }
@@ -3461,14 +3429,14 @@ function askChildAge(root) {
   root.innerHTML = '<div class="wrap"><div class="card"><h2>كام سنة؟</h2>' +
     '<p class="muted">عشان نفتح المسار المناسب. بتتسأل مرة واحدة وبتتحفظ في البروفايل.</p>' +
     '<div class="field"><label for="kid-age">السن</label>' +
-    '<input id="kid-age" type="number" inputmode="numeric" min="1" max="12" placeholder="6" /></div>' +
+    '<input id="kid-age" type="number" inputmode="numeric" min="1" max="18" placeholder="6" /></div>' +
     '<button class="btn teal" id="kid-age-save" style="width:100%">يلا</button></div></div>';
   var inp = root.querySelector('#kid-age'), bt = root.querySelector('#kid-age-save');
   if (inp) setTimeout(function () { inp.focus(); }, 60);
   if (!bt) return;
   bt.onclick = function () {
     var v = Number(inp && inp.value);
-    if (!(v >= 1 && v <= 12)) { if (inp) inp.focus(); return; }
+    if (!(v >= 1 && v <= 18)) { if (inp) inp.focus(); return; }
     bt.disabled = true; bt.textContent = 'بنحفظ...';
     store.setLearnerAge(S.profile.id, v).then(function (row) {
       S.profile = Object.assign({}, S.profile, row || { birth_year: new Date().getFullYear() - v, is_child: true });
@@ -5300,12 +5268,20 @@ views['/settings'] = function (root) {
     '<div id="profile-rows"></div>' +
     '<div id="profile-add" style="margin-top:10px;display:none">' +
     '<div class="field"><label>' + t('Child name', 'اسم الطفل') + '</label><input id="pc-name" /></div>' +
-    '<div class="field"><label>' + t('Age', 'السن') + '</label><input id="pc-age" type="number" min="4" max="12" inputmode="numeric" /></div>' +
+    '<div class="field"><label>' + t('Age', 'السن') + '</label><input id="pc-age" type="number" min="1" max="18" inputmode="numeric" /></div>' +
     '<div class="row" style="gap:8px"><button class="btn teal" id="pc-save">' + t('Add child', 'ضيف الطفل') + '</button>' +
     '<button class="btn ghost" id="pc-cancel">' + t('Cancel', 'إلغاء') + '</button></div>' +
     '<p class="tiny" id="pc-err" style="margin:8px 0 0"></p></div>' +
     '<button class="btn ghost" id="pc-open" style="margin-top:10px">' + t('Add a child profile', 'ضيف حساب طفل') + '</button>' +
     '</div>' +
+
+    /* ٠) دعوة حد */
+    '<div class="card" id="invite-card"><h3 style="margin:0 0 4px">' + t('Invite someone', 'ادعو حد') + '</h3>' +
+    '<p class="tiny" style="margin:0 0 10px">' + t('Registration is closed. An invite email lets one person set a password and get in.', 'التسجيل مقفول. الدعوة بتوصل على الإيميل، وصاحبها يحط باسوورد ويدخل.') + '</p>' +
+    '<div class="field"><label for="inv-email">' + t('Their email', 'إيميل الشخص') + '</label>' +
+    '<input id="inv-email" type="email" inputmode="email" autocomplete="off" placeholder="name@example.com" /></div>' +
+    '<button class="btn teal" id="b-invite" style="width:100%">' + t('Send invite', 'ابعت الدعوة') + '</button>' +
+    '<p class="tiny" id="inv-msg" style="margin:8px 0 0"></p></div>' +
 
     /* ١) لغة الواجهة */
     '<div class="card"><h3 style="margin:0 0 4px">' + t('Interface language', 'لغة الواجهة') + '</h3>' +
@@ -5406,7 +5382,7 @@ views['/settings'] = function (root) {
     var ag = ($('#pc-age', root).value || '').trim();
     var err = $('#pc-err', root);
     if (nm.length < 2) { err.textContent = t('Write the child name.', 'اكتب اسم الطفل.'); return; }
-    if (!(Number(ag) >= 4 && Number(ag) <= 12)) { err.textContent = t('Age from 4 to 12.', 'السن من ٤ لـ ١٢.'); return; }
+    if (!(Number(ag) >= 1 && Number(ag) <= 18)) { err.textContent = t('Age from 1 to 18.', 'السن من سنة لـ ١٨.'); return; }
     pSave.disabled = true;
     store.addLearner(S.user, nm, ag).then(function () { return store.learners(S.user); }).then(function (l) {
       pSave.disabled = false;
@@ -5448,6 +5424,46 @@ views['/settings'] = function (root) {
         : t('Could not turn reminders on right now.', 'مش قادرين نشغل التذكير دلوقتي.');
     });
   };
+  var bInv = $('#b-invite'), invEmail = $('#inv-email'), invMsg = $('#inv-msg');
+  if (bInv) bInv.onclick = function () {
+    var email = (invEmail && invEmail.value || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      invMsg.style.color = '#c0392b';
+      invMsg.textContent = t('Write a valid email.', 'اكتب إيميل صح.');
+      return;
+    }
+    bInv.disabled = true; bInv.textContent = t('Sending...', 'بنبعت...');
+    invMsg.style.color = ''; invMsg.textContent = '';
+    store.inviteUser(email).then(function (r) {
+      bInv.disabled = false; bInv.textContent = t('Send invite', 'ابعت الدعوة');
+      var st = r.status, b = r.body || {};
+      if (st === 200 && b.ok) {
+        invMsg.style.color = '#1e7d4f';
+        invMsg.textContent = t('Invite sent to ' + email + '. If it is not in the inbox, check Spam.',
+                               'الدعوة اتبعتت على ' + email + '. لو مش لاقيها في الإنبوكس، بص في Spam.');
+        if (invEmail) invEmail.value = '';
+        return;
+      }
+      if (b.error === 'already_exists' || st === 409) {
+        invMsg.style.color = '#b26a00';
+        invMsg.textContent = t('This email already has an account. They can sign in, or use "Forgot password".',
+                               'الإيميل ده عنده حساب بالفعل. يدخل من شاشة الدخول، أو يستخدم «نسيت الباسورد».');
+        return;
+      }
+      if (st === 403) {
+        invMsg.style.color = '#c0392b';
+        invMsg.textContent = t('Only the account owner can send invites.', 'الدعوات من حساب صاحب التطبيق بس.');
+        return;
+      }
+      invMsg.style.color = '#c0392b';
+      invMsg.textContent = (b.message || b.error || t('The invite did not go out.', 'الدعوة مابعتتش.')) + ' (' + st + ')';
+    }).catch(function (e) {
+      bInv.disabled = false; bInv.textContent = t('Send invite', 'ابعت الدعوة');
+      invMsg.style.color = '#c0392b';
+      invMsg.textContent = (e && e.message) || t('The invite did not go out.', 'الدعوة مابعتتش.');
+    });
+  };
+
   var ab = $('#b-add-acc');
   if (ab) ab.onclick = function () {
     ab.disabled = true;
@@ -6029,7 +6045,7 @@ views['/tools'] = function (root) {
       var btn = $('#b-add-save');
       btn.disabled = true; btn.textContent = 'بنضيف...';
       store.addLearner(S.user, name, age).then(function (lp) {
-        var child = Number(age) > 0 && Number(age) < 13;
+        var child = Number(age) > 0 && Number(age) < 18;
         if (child && lp && lp.id) {
           return store.addConsents(S.user.id, [{ type: 'child_data', decision: 'granted', method: 'guardian' }]);
         }
@@ -6248,7 +6264,7 @@ function ensureProfile() {
 
 var rawHash = location.hash || '';
 var authHash = /access_token=|refresh_token=|error_description=|[#&]error=/.test(rawHash);
-var isRecovery = /type=recovery/.test(rawHash);
+var isRecovery = /type=recovery|type=invite/.test(rawHash);
 var oauthErr = /error_description=([^&]*)/.exec(rawHash);
 
 store.getSession().then(function (u) {
