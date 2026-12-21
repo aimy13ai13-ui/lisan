@@ -2974,7 +2974,11 @@ views['/placement'] = function (root) {
 (function () {
   try {
     var st = window.COURSE_SEED_STAMP, sds = window.COURSE_SEEDS;
-    if (!st || !st.counts) { window.LISAN_SEED_OK = false; console.warn('LISAN seed: no stamp'); return; }
+    if (!st || !st.counts) {
+      window.LISAN_SEED_OK = false;
+      if (window.SEED_READY) window.SEED_READY.then(function (ok) { if (ok) { try { checkSeedStamp(); } catch (e) {} } });
+      return;
+    }
     var bad = [];
     Object.keys(st.counts).forEach(function (id) {
       var c = st.counts[id], x = sds[id];
@@ -5894,9 +5898,69 @@ function videosForLevel(level) {
     .sort(function (a, b) { return a.order - b.order; });
 }
 
+
+/* ============================================================
+   كليبات الأطفال: محتوى من إنتاجنا، ملفات في الريبو، صوت إنجليزي وعربي.
+   مفيش تشغيل تلقائي: الطفل بيدوس على الكارت.
+   ============================================================ */
+var KID_VIDEOS = [
+  { id: 'colors', title_en: 'Colors', title_ar: 'الألوان', dur: 19,
+    words: [['Red', 'أحمر'], ['Blue', 'أزرق'], ['Green', 'أخضر'], ['Yellow', 'أصفر']] },
+  { id: 'animals', title_en: 'Animals', title_ar: 'الحيوانات', dur: 19,
+    words: [['Cat', 'قطة'], ['Dog', 'كلب'], ['Duck', 'بطة'], ['Fish', 'سمكة']] },
+  { id: 'numbers', title_en: 'Numbers', title_ar: 'الأرقام', dur: 24,
+    words: [['One', 'واحد'], ['Two', 'اتنين'], ['Three', 'تلاتة'], ['Four', 'أربعة'], ['Five', 'خمسة']] },
+  { id: 'shapes', title_en: 'Shapes', title_ar: 'الأشكال', dur: 19,
+    words: [['Circle', 'دايرة'], ['Square', 'مربع'], ['Triangle', 'مثلث'], ['Star', 'نجمة']] }
+];
+function kidVideoById(id) {
+  for (var i = 0; i < KID_VIDEOS.length; i++) if (KID_VIDEOS[i].id === id) return KID_VIDEOS[i];
+  return null;
+}
+function kidVideoCards() {
+  return '<h3 style="margin:18px 0 8px">' + t('Videos for kids', 'فيديوهات للأطفال') + '</h3>' +
+    '<p class="tiny" style="margin:0 0 10px">' + t('Short clips with English and Arabic. Tap one to play.', 'كليبات قصيرة بإنجليزي وعربي. دوس على واحد يشغّل.') + '</p>' +
+    KID_VIDEOS.map(function (v) {
+      return '<a href="#/kidvideo/' + v.id + '" style="display:block;text-decoration:none;color:inherit;margin-bottom:12px">' +
+        '<div class="card" style="margin:0;padding:0;overflow:hidden">' +
+        '<img src="kids-' + v.id + '.jpg" alt="" loading="lazy" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:var(--page2)" />' +
+        '<div style="padding:12px 14px">' +
+        '<div class="row between"><b>' + esc(v.title_en) + '</b><span class="pill">0:' + (v.dur < 10 ? '0' : '') + v.dur + '</span></div>' +
+        '<div class="tiny" style="margin-top:2px">' + esc(v.title_ar) + ' · ' + v.words.length + ' ' + t('words', 'كلمات') + '</div>' +
+        '</div></div></a>';
+    }).join('');
+}
+views['/kidvideo'] = function (root, arg) {
+  if (!S.user) return needLogin(root);
+  var v = kidVideoById(arg);
+  if (!v) {
+    root.innerHTML = '<div class="wrap">' + appbar(t('Videos', 'فيديوهات'), '/videos') +
+      '<div class="card"><h2>' + t('Clip not found', 'الكليب مش موجود') + '</h2></div></div>';
+    return;
+  }
+  root.innerHTML = '<div class="wrap">' + appbar(v.title_en + ' · ' + v.title_ar, '/videos') +
+    '<div class="card" style="padding:0;overflow:hidden">' +
+    '<video id="kv" controls playsinline preload="metadata" poster="kids-' + v.id + '.jpg" ' +
+    'style="width:100%;display:block;aspect-ratio:1/1;background:#000">' +
+    '<source src="kids-' + v.id + '.mp4" type="video/mp4" /></video></div>' +
+    '<div class="card"><h3 style="margin:0 0 8px">' + t('Words in this clip', 'كلمات الكليب') + '</h3>' +
+    v.words.map(function (w) {
+      return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--hair)">' +
+        '<b>' + esc(w[0]) + '</b><span class="tiny">' + esc(w[1]) + '</span></div>';
+    }).join('') +
+    '<p class="tiny" style="margin:10px 0 0">' + t('Tap the speaker to hear the word again.', 'دوس على السماعة تسمع الكلمة تاني.') + '</p>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">' +
+    v.words.map(function (w) { return '<button class="btn ghost" data-say="' + esc(w[0]) + '">🔊 ' + esc(w[0]) + '</button>'; }).join('') +
+    '</div></div>';
+  root.querySelectorAll('[data-say]').forEach(function (b) {
+    b.onclick = function () { try { speak(b.getAttribute('data-say'), 'en'); } catch (e) {} };
+  });
+};
+
 views['/videos'] = function (root) {
   if (!S.user) return needLogin(root);
 
+  var kidTop = activeKid() ? kidVideoCards() : '';
   var levels = ['A1', 'A2', 'B1', 'B2', 'C1'];
   var blocks = levels.map(function (lv) {
     var list = videosForLevel(lv);
@@ -5930,6 +5994,7 @@ views['/videos'] = function (root) {
   root.innerHTML = '<div class="wrap">' +
     '<div class="appbar"><span class="brand">فيديوهات</span>' + userPill() + '</div>' +
     tabs('/videos') +
+    kidTop +
     '<div class="card"><p class="muted" style="margin:0">كل فيديو درس، وبعده اختبار قصير على اللي سمعته. ' +
     'دروس A1–B2 من VOA Learning English (ملك عام)، ودروس C1 من BBC Learning English بتضمين يوتيوب الرسمي. ' +
     'المصدر والرخصة وطريقة العرض مكتوبين تحت كل فيديو.</p></div>' +
@@ -6447,13 +6512,15 @@ function gameWords(d, limit) {
     seen[en] = 1;
     out.push({ en: en, ar: (it && it.ar) || '', emoji: GAME_EMOJI[en] });
   }
-  var lists = [(d && d.glosses) || [], (d && d.items) || []];
+  var lists = [];
+  if (d && Array.isArray(d.glosses)) lists.push(d.glosses);
+  if (d && Array.isArray(d.items)) lists.push(d.items);
   ((d && d.lessons) || []).forEach(function (l) {
     (l.steps || []).forEach(function (st) { (st.items || []).forEach(take); });
   });
-  lists.forEach(function (arr) { (arr || []).forEach(take); });
+  lists.forEach(function (arr) { if (Array.isArray(arr)) arr.forEach(take); });
   /* قاموس المسار الكامل كاحتياطي لو المستوى نفسه فقير في الصور */
-  if (out.length < 12 && d && d.glossAll) (d.glossAll || []).forEach(take);
+  if (out.length < 12 && d && Array.isArray(d.glossAll)) d.glossAll.forEach(take);
   /* لو المستوى كله كلام مجرّد (مستويات الكبار)، بنكمل من قائمة الصور الأساسية
      عشان الألعاب تفضل شغالة — الكلمات دي مش محتوى درس، دي بس صور للعب. */
   if (out.length < 8) {
@@ -6503,7 +6570,8 @@ views['/games'] = function (root) {
     root.querySelectorAll('[data-game]').forEach(function (b) {
       b.onclick = function () { startGame(b.getAttribute('data-game'), words, root); };
     });
-  }).catch(function () {
+  }).catch(function (e) {
+    try { console.warn('games:load', (e && e.message) || e, 'lvl=', lvl); } catch (x) {}
     root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/app') +
       '<div class="card"><h2>' + t('Content is not here yet', 'المحتوى مش جاي') + '</h2></div></div>';
   });
