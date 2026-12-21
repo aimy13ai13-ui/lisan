@@ -6553,8 +6553,9 @@ function freeSourcesHtml() {
     }
     if (!body) return '';
     var count = (VOA_VIDEOS[lv] || []).length;
+    var sub = count ? (count + ' ' + t('videos', 'فيديو')) : t('opens their site', 'بيفتح على موقعهم');
     return '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:800;padding:8px 0">' + title +
-      ' <span class="tiny">· ' + count + ' ' + t('videos', 'فيديو') + '</span></summary>' +
+      ' <span class="tiny">· ' + sub + '</span></summary>' +
       (extra ? '<p class="tiny" style="margin:2px 0 0">' + extra + '</p>' : '') + body + '</details>';
   }
   return '<div class="card" id="free-sources">' +
