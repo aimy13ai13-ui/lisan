@@ -733,6 +733,35 @@ function toast(msg) {
 }
 function go(hash) { if (location.hash !== '#' + hash) location.hash = hash; else route(); }
 
+/* مشغل فيديوهات VOA جوه التطبيق (المحتوى ملك عام من VOA Learning English). */
+function playVoa(url) {
+  var el = document.getElementById('voa-player');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'voa-player';
+    el.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:300;background:#060a0e;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;box-sizing:border-box';
+    el.innerHTML = '<div style="width:100%;max-width:860px">' +
+      '<video id="voa-v" controls playsinline preload="metadata" style="display:block;width:100%;height:auto;max-height:64vh;border-radius:14px;background:#000"></video>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px">' +
+      '<span style="font-size:12px;color:#c8d4dd">VOA Learning English · public domain</span>' +
+      '<button id="voa-close" style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700">' + t('Close', 'اقفل') + '</button></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) {
+      if (e.target === el || e.target.id === 'voa-close') {
+        var v = document.getElementById('voa-v');
+        if (v) { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (err) {} }
+        el.remove();
+      }
+    });
+  }
+  var v2 = document.getElementById('voa-v');
+  if (v2) { v2.src = url; v2.play().catch(function () {}); }
+}
+document.addEventListener('click', function (e) {
+  var b = e.target && e.target.closest ? e.target.closest('[data-voa]') : null;
+  if (b) { e.preventDefault(); playVoa(b.getAttribute('data-voa')); }
+});
+
 var LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 /* ============================================================
@@ -6373,6 +6402,7 @@ views['/kidvideo'] = function (root, arg) {
   });
 };
 
+var VOA_VIDEOS = {"A1":[{"n":1,"t":"Lesson 1: Welcome!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/5/5f/5f00c78a-0f84-41e6-949d-bd808bcadf50_480p.mp4"},{"n":2,"t":"Lesson 2: Hello, I'm Anna!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/4/42/4298a2ba-d665-4b1c-aaa1-502bbcb9b88d_480p.mp4"},{"n":3,"t":"Lesson 3: I'm Here!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2016/05/0/02/027f8fdd-e9b0-409c-8618-45be49fcefe8_hq.mp4"},{"n":4,"t":"Lesson 4: What Is It?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2016/05/c/c8/c829a13b-9764-4b89-ad70-1edbdc3d8013_hq.mp4"},{"n":5,"t":"Lesson 5: Where Are You?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2016/05/c/ce/ce630bdd-1ffd-4c63-aca7-4bdff50fc7ba_hq.mp4"},{"n":6,"t":"Lesson 6: Where Is the Gym?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2016/05/1/17/17b61020-32a1-4021-9575-adbf9ee76979_hq.mp4"},{"n":7,"t":"Lesson 7: What Are You Doing?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2016/05/5/54/54ebe82e-9578-4c39-9ca9-42dae639be4f_hq.mp4"},{"n":8,"t":"Lesson 8: Are You Busy?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2016/05/e/ee/ee277d1c-017b-4b98-9491-8de08a76122e_hq.mp4"},{"n":9,"t":"Lesson 9: Is It Cold?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2016/05/4/44/44b5b429-02aa-45c0-ac5a-cde704945b4b_hq.mp4"},{"n":10,"t":"Lesson 10: Come Over to My Place","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2016/06/3/3e/3ec2bbef-f064-4545-bbdd-74f2a695e141_hq.mp4"},{"n":11,"t":"Lesson 11: This Is My Neighborhood","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2016/05/9/93/932ae001-a462-4158-8e25-399289a46ec9_hq.mp4"},{"n":12,"t":"Lesson 12: Meet My Family","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2016/05/6/67/671fbaf2-668e-49a3-9828-a0639d1ce3d5_hq.mp4"},{"n":13,"t":"Lesson 13: Happy Birthday, William Shakespeare!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/7/73/73103ed5-8133-4a1a-9219-cfef86973f25_480p.mp4"},{"n":14,"t":"Lesson 14: How About This?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/3/3d/3d8d63a8-2984-4469-9737-d34b0d519506_480p.mp4"},{"n":15,"t":"Lesson 15: I Love People Watching!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/b/b0/b07eac5a-cc3a-4f3e-821c-ecae337b5415_480p.mp4"},{"n":16,"t":"Lesson 16: Where Are You From?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/d/dd/ddc153c2-e1b2-4d09-b8ba-67172e1f88fe_480p.mp4"},{"n":17,"t":"Lesson 17: Are You Free on Friday?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/f/fb/fbb85647-eaa9-4ca4-801e-c4c085593d89_480p.mp4"},{"n":18,"t":"Lesson 18: She Always Does That","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/a/aa/aa81937e-fc02-4d62-9f34-e8b432538615_480p.mp4"},{"n":19,"t":"Lesson 19: When Do I Start?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/8/87/87817c7f-1ceb-47ae-9e56-c90081179223_480p.mp4"},{"n":20,"t":"Lesson 20: What Can You Do?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2016/06/5/5d/5d078c81-3fa1-4101-9d0f-9cbab2c671ce_hq.mp4"},{"n":21,"t":"Lesson 21: Can You Come to the Party?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/3/38/38946ff6-eee8-4acc-a3fc-759121fd6313_480p.mp4"},{"n":22,"t":"Lesson 22: Next Summer…","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/6/6f/6f09d624-a8a7-4ce8-a972-1a7bfed06679_480p.mp4"},{"n":23,"t":"Lesson 23: What Do You Want?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/e/e7/e7759765-b3e3-4624-a927-0cc2326eb311_480p.mp4"},{"n":24,"t":"Lesson 24: Yesterday Was Amazing!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/2/24/240be8a1-701d-4fd2-b6f0-5fa9dda5d188_480p.mp4"},{"n":25,"t":"Lesson 25: Watch Out!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/3/35/35095de1-0ff5-48bf-815c-5dab66a55a2f_480p.mp4"},{"n":26,"t":"Lesson 26: This Game Is Fun!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/b/b9/b9ddf673-07ec-4557-b33d-37cf6315e3e3_480p.mp4"},{"n":27,"t":"Lesson 27: I Can't Come In","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/0/00/0025af70-3442-45fb-8417-f12d5592761a_480p.mp4"},{"n":28,"t":"Lesson 28","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/d/d2/d2a1c2bf-0655-4eab-b4dc-60e15cd64ed9_480p.mp4"},{"n":29,"t":"Lesson 29: A Long Time Ago…","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/4/44/4448c192-ea38-4ddd-a68b-dc1adf515180_480p.mp4"},{"n":30,"t":"Lesson 30: Rolling on the River","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/c/cc/cc4d97ac-b23a-4c71-a915-205f1bac86fc_480p.mp4"},{"n":31,"t":"Lesson 31: Take Me Out to the Ball Game!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/2/2f/2f34a0bc-9aad-45d3-b918-748706bad539_480p.mp4"},{"n":32,"t":"Lesson 32: Welcome to the Treehouse!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/8/8e/8e1a9678-e224-4d51-b9ac-fa05d9991d16_480p.mp4"},{"n":33,"t":"Lesson 33","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/0/0c/0c930ce2-1638-4d5d-a528-a4390e235a16_480p.mp4"},{"n":34,"t":"Lesson 33: What Will I Do?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2016/10/5/58/58320812-fc3c-4304-9a00-f2a54f99bc1a_hq.mp4"},{"n":35,"t":"Lesson 35: Let's Make Dinner!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/9/96/961080a9-4397-411e-a79f-dfa874e4c5ca_480p.mp4"},{"n":36,"t":"Lesson 36: I Can Fix This!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/6/6f/6f867a3f-a8f1-4a89-b18c-892f85e60d35_480p.mp4"},{"n":37,"t":"Lesson 37: Let's Agree to Disagree!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/4/46/4619beb2-18dd-45cb-a55a-42989d3beeec_480p.mp4"},{"n":38,"t":"Lesson 38: She's My Best Friend!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/1/1d/1d74e0d6-82c0-4782-bebd-e5bbd65a8057_480p.mp4"},{"n":39,"t":"Lesson 39: It’s Unbelievable!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/0/08/088b68c0-58b8-46dc-9796-d6c542e3d44e_480p.mp4"},{"n":40,"t":"Lesson 40","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/a/ac/ac4d5f85-718e-433f-a4e6-989e842db20a_480p.mp4"},{"n":41,"t":"Lesson 41: Teamwork Works Best With a Team","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/b/bb/bb252e9e-dc85-4281-9e24-133f65290c88_480p.mp4"},{"n":42,"t":"Lesson 42: I Was Minding My Own Business","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/e/e7/e7e1cf42-37e1-440d-b1fa-de80ec67283d_480p.mp4"},{"n":43,"t":"Lesson 43: Time for Plan B","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/9/9b/9b044a43-6f81-4c9d-9724-f48a5e1a6da7_480p.mp4"},{"n":44,"t":"Lesson 44: Making Healthy Choices","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/1/1b/1b5c7537-8259-49ea-870c-abec2a1b94d1_480p.mp4"},{"n":45,"t":"Lesson 45: This Land is Your Land","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/6/64/646ddd6d-a051-4cd9-b694-21a0f69a073a_480p.mp4"},{"n":46,"t":"Lesson 46: May I Borrow That?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/1/13/13db3058-03d4-44b8-910e-d344aa823b34_480p.mp4"},{"n":47,"t":"Lesson 47: How Can I Help?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/5/5c/5cb0595a-5299-4b58-bdcc-b8541b468cf3_480p.mp4"},{"n":48,"t":"Lesson 48","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/0/0a/0a211e31-97d1-4192-b60d-4de9a153000e_480p.mp4"},{"n":49,"t":"Lesson 49: Operation Spy!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/a/a4/a49eae09-d90d-4d8e-a62c-0a718b8f32be_480p.mp4"},{"n":50,"t":"Lesson 50: Back to School","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/b/b7/b76551c9-f6b7-4a36-b8b8-013060087617_480p.mp4"},{"n":51,"t":"Lesson 51 Thumbnail","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/8/89/89e2abe4-1e50-4a83-b771-b3623fffb590_480p.mp4"},{"n":52,"t":"Lesson 52 Preview","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/6/6d/6dfd5f69-746e-45bd-86b1-1dba49c23a48_480p.mp4"}],"A2":[{"n":1,"t":"Lesson 1","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/7/7a/7a055fd0-0345-41e4-b24d-37df1736f3d1_480p.mp4"},{"n":2,"t":"Lesson 2: The Interview","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/1/17/1706ec69-afcc-40bb-a79c-4a053b5c77ad_480p.mp4"},{"n":3,"t":"Lesson 3","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/e/ee/ee3e6fb5-9ea6-4f8b-88b4-c24e14fb2780_480p.mp4"},{"n":4,"t":"Lesson 4: Run Away With the Circus!","d":313,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/8/8e/8e6a25fe-1336-4f85-901d-95d0dcabc112_480p.mp4"},{"n":5,"t":"Lesson 5: Greatest Vacation of All Time","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/3/3f/3f51d054-13af-46ae-a027-e469d65197b9_480p.mp4"},{"n":6,"t":"Lesson 6: Will It Float?","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/7/77/776e11ee-dd39-46b3-a75c-6d56c0e4ccdd_480p.mp4"},{"n":7,"t":"Lesson 7: Tip Your Tour Guide","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/2/26/263b6553-9229-4c76-8c64-90ea037c2a8e_480p.mp4"},{"n":8,"t":"Lesson 8: The Best Barbecue","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/6/6a/6a264ff8-5d3a-4460-8d09-b56daf6ebe65_480p.mp4"},{"n":9,"t":"Lesson 9: Pets Are Family, Too!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/c/cd/cd492745-6461-4501-9f3e-5e59269f5655_480p.mp4"},{"n":10,"t":"Lesson 10: Visit to Peru","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/7/78/785c4ee4-6b29-45d8-a060-65bcfbcc1f16_480p.mp4"},{"n":11,"t":"Lesson 11: The Big Snow","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/a/a4/a461d037-2f47-4d6e-b971-86c661a4cb8d_480p.mp4"},{"n":12,"t":"Lesson 12: Run! Bees!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/b/b4/b442094f-e869-4a7f-9c14-d335957eafbc_480p.mp4"},{"n":13,"t":"Lesson 13: Save the Bees!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/d/d7/d71f7385-7af3-4032-b1a8-3e543cf0cac0_480p.mp4"},{"n":14,"t":"Lesson 14: Made for Each Other","d":287,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/b/b0/b0230cad-9353-42b1-8d57-d64a8e5c7c5a_480p.mp4"},{"n":15,"t":"Lesson 15: Before and After","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/5/5c/5c124a10-74f5-4641-a72b-7f8efdbc8fa9_480p.mp4"},{"n":16,"t":"Lesson 16: Find Your Joy!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/e/e2/e28c9b49-99f9-4443-87ab-12329eccbdf1_480p.mp4"},{"n":17,"t":"Lesson 17: Flour Baby, Part 1","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/9/99/99b14704-c92c-4969-9b69-cba7e81ed310_480p.mp4"},{"n":18,"t":"Lesson 18: Flour Baby, Part 2","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/2/20/2098556b-efbc-46af-b466-ec35e553d691_480p.mp4"},{"n":19,"t":"Lesson 19: Movie Night","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/7/72/72d73c46-9f5a-47ba-96dc-4a2e460ce714_480p.mp4"},{"n":20,"t":"Lesson 20: The Test Drive","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/a/ab/ab7dd50e-b4fa-412f-b50d-e7b0e81221ff_480p.mp4"},{"n":21,"t":"Lesson 21: Trash to Treasure, Part 1","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/3/33/33288430-6fd2-49ab-aa0d-e7bcca6f13d8_480p.mp4"},{"n":22,"t":"Lesson 22: Trash to Treasure, Part 2","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/d/d1/d122dfe7-5f99-4ef9-980f-1ac4aa6a4865_480p.mp4"},{"n":23,"t":"Lesson 23: Rock Star","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/0/0e/0e75964c-a547-4867-81bc-23c1a81ac2e2_480p.mp4"},{"n":24,"t":"Lesson 24: I Feel Super!","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/5/52/5234adeb-50d6-4f72-8a68-42beb3b26a82_480p.mp4"},{"n":25,"t":"Lesson 25: Only Human","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/4/4d/4d8e7b5e-ee13-4a0e-a743-5db22ceb979c_480p.mp4"},{"n":26,"t":"Lesson 26: Look-alikes","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/d/de/de2c2542-eef8-44b2-b2c0-baf24135549a_480p.mp4"},{"n":27,"t":"Lesson 27: Fish out of Water","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/1/1f/1f94874c-4395-4a61-b536-714406498f46_480p.mp4"},{"n":28,"t":"Lesson 28: For the Birds","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/b/bb/bb0da721-de99-49ad-be0b-2441ad716410_480p.mp4"},{"n":29,"t":"Lesson 29: Where There's Smoke...","d":304,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2018/06/1/15/15611607-f9f6-4091-ab7b-7252258452fa_hq.mp4"},{"n":30,"t":"Lesson 30: Dream a Little Dream","d":300,"u":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/2/24/243c881f-4bee-45a7-b181-d3c8b4156c30_480p.mp4"}]};
 var FREE_SOURCES = {
   voa1: [
     { t: "Lesson 1: Welcome!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-one/3111026.html" },
@@ -6492,13 +6522,49 @@ function freeSourcesHtml() {
         return '<li style="margin:4px 0"><a href="' + it.h + '" target="_blank" rel="noopener noreferrer">' + esc(it.t) + '</a></li>';
       }).join('') + '</ul></details>';
   }
+  function mmss(sec) {
+    if (!sec) return '';
+    var m = Math.floor(sec / 60), ss = sec % 60;
+    return m + ':' + (ss < 10 ? '0' : '') + ss;
+  }
+  function voaRows(lv) {
+    var list = VOA_VIDEOS[lv] || [];
+    if (!list.length) return '';
+    return list.map(function (it) {
+      return '<button class="lvl-lesson" data-voa="' + esc(it.u) + '" style="width:100%;text-align:start;display:flex;gap:10px;align-items:center;padding:10px 2px;border:0;border-bottom:1px solid var(--hair);background:none">' +
+        '<span class="pill" style="min-width:34px;justify-content:center">' + it.n + '</span>' +
+        '<span style="flex:1;font-weight:600">' + esc(it.t) + '</span>' +
+        '<span class="tiny">' + mmss(it.d) + ' · ▶</span></button>';
+    }).join('');
+  }
+  function levelBlock(lv, title, extra) {
+    var bc = FREE_SOURCES.bc.filter(function (b) { return b.lvl === lv; });
+    var voa = voaRows(lv);
+    var body = voa ? voa : '';
+    body += bc.map(function (b) {
+      return '<a href="' + b.h + '" target="_blank" rel="noopener noreferrer" style="display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--hair)">' +
+        '<span class="pill" style="min-width:34px;justify-content:center">BC</span>' +
+        '<span style="flex:1;font-weight:600">British Council · ' + lv + '</span><span class="tiny">↗</span></a>';
+    }).join('');
+    if (lv === 'B1') {
+      body += '<a href="' + FREE_SOURCES.teded + '" target="_blank" rel="noopener noreferrer" style="display:flex;gap:10px;align-items:center;padding:10px 2px">' +
+        '<span class="pill" style="min-width:34px;justify-content:center">TED</span>' +
+        '<span style="flex:1;font-weight:600">TED-Ed</span><span class="tiny">↗</span></a>';
+    }
+    if (!body) return '';
+    var count = (VOA_VIDEOS[lv] || []).length;
+    return '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:800;padding:8px 0">' + title +
+      ' <span class="tiny">· ' + count + ' ' + t('videos', 'فيديو') + '</span></summary>' +
+      (extra ? '<p class="tiny" style="margin:2px 0 0">' + extra + '</p>' : '') + body + '</details>';
+  }
   return '<div class="card" id="free-sources">' +
     '<h3 style="margin:0 0 6px">' + t('Free sources', 'مصادر مجانية') + '</h3>' +
-    '<p class="tiny" style="margin:0 0 4px">' + t('These open outside the app, on the owner\'s own site. We do not host or copy their content.', 'اللينكات دي بتفتح برّه التطبيق على موقع صاحبها. إحنا مش بنستضيف محتواهم ولا بننسخه.') + '</p>' +
-    '<div style="margin-top:8px"><b>British Council</b>' + FREE_SOURCES.bc.map(bcRow).join('') + '</div>' +
-    voaBlock('VOA · Let\'s Learn English 1 (A1)', FREE_SOURCES.voa1, '') +
-    voaBlock('VOA · Let\'s Learn English 2 (A2–B1)', FREE_SOURCES.voa2, t('30 of 52 links on the series page; the rest are on later pages.', '٣٠ لينك من ٥٢ على صفحة السلسلة، والباقي في صفحات بعدها.')) +
-    '<div class="row between" style="padding:10px 0 0"><a href="' + FREE_SOURCES.teded + '" target="_blank" rel="noopener noreferrer" style="font-weight:700">TED-Ed (B1+)</a><span class="tiny">›</span></div>' +
+    '<p class="tiny" style="margin:0 0 4px">' + t('Tap a level to open its lessons. VOA lessons play here; British Council and TED-Ed open on their own site.', 'دوس على المستوى يفتح دروسه. دروس VOA بتشتغل هنا، وبريتيش كانسل وTED-Ed بيفتحوا على موقعهم.') + '</p>' +
+    levelBlock('A1', 'A1 · VOA Let\'s Learn English 1') +
+    levelBlock('A2', 'A2 · VOA Let\'s Learn English 2') +
+    levelBlock('B1', 'B1 · British Council + TED-Ed') +
+    levelBlock('B2', 'B2 · British Council') +
+    levelBlock('C1', 'C1 · British Council') +
     '</div>';
 }
 
