@@ -1947,11 +1947,8 @@ views['/'] = function (root) {
    9) التسجيل
    ============================================================ */
 views['/signup'] = function (root) {
-  /* التسجيل العام مقفول: الحسابات بتتعمل من المالك بس. */
-  go('/login');
-  return;
-};
-views['/signup_old'] = function (root) {
+  /* التسجيل بيفتح ويقفل من السيرفر (Supabase). الشاشة بتفضل موجودة،
+     ولو التسجيل مقفول السيرفر بيرجّع رسالة واضحة بالعربي. */
   var langs = (typeof LANGUAGES !== 'undefined' ? LANGUAGES : []).filter(function (l) { return l.active; });
   var langOpts = langs.map(function (l) {
     return '<option value="' + esc(l.code) + '">' + esc(l.nameAr) + '</option>';
