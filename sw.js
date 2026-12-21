@@ -2,7 +2,7 @@
    وبيعدّي أي طلب برّه الموقع (Supabase وGroq والخطوط) زي ما هو.
    الصفحة والأيقونات والمانيفست بيتجابوا من الشبكة الأول،
    عشان أي تحديث في التطبيق أو الأيقونة يوصل من غير ما الكاش يعلّق عليه. */
-const CACHE = 'lisan-v4';
+const CACHE = 'lisan-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -28,7 +28,7 @@ self.addEventListener('fetch', (e) => {
   const isMedia = /\.(mp4|webm|m4v|mov|mp3|ogg|wav|m4a)$/i.test(url.pathname);
   if (isMedia || req.headers.get('range')) return;
 
-  const isAsset = /\.(png|svg|webmanifest)$/i.test(url.pathname);
+  const isAsset = /\.(png|svg|webmanifest|js)$/i.test(url.pathname);
 
   if (req.mode === 'navigate' || isAsset) {
     e.respondWith(
