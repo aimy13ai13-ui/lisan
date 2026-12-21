@@ -1,0 +1,2005 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#f4efec" />
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiM0Zjg1NzgiLz48dGV4dCB4PSIzMiIgeT0iNDYiIGZvbnQtc2l6ZT0iMzQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNmZmZmZmYiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLHNlcmlmIj5MPC90ZXh0Pjwvc3ZnPg==" />
+<title>لسان — تعلّم إنجليزي</title>
+
+<!-- ============================================================
+     الجزء اللي بتعدله انت — وبس.
+     سيب القيمتين فاضيين لو لسه مش عامل Supabase:
+     التطبيق هيشتغل في "وضع التجربة" على تليفونك بس.
+     لما تحط القيمتين، البيانات هتتحفظ في حسابك على النت.
+     ============================================================ -->
+<script>
+  const CONFIG = {
+    // (1) رابط مشروعك في Supabase — شكله: https://abcdefgh.supabase.co
+    SUPABASE_URL: "",
+    // (2) الـ anon key (أو publishable key) — من Settings → API Keys
+    SUPABASE_ANON_KEY: "",
+    // (3) اسم الدالة اللي هتعملها في Supabase — سيبها زي ما هي
+    GROQ_FUNCTION: "groq-chat"
+  };
+</script>
+<!-- ============================================================ -->
+
+<style>
+:root{
+  --sand:#f4efec; --page:#fff; --ink:#251f21; --ink2:#585254; --ink3:#8b8687;
+  --hair:#eae9ea; --teal:#4f8578; --teal-soft:#e8f1ee; --red:#c62b36;
+  --amber:#8a5a12; --amber-soft:#faf3e6; --r:16px;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--sand);color:var(--ink);
+  font-family:"Noto Sans Arabic","Segoe UI",Tahoma,"Geeza Pro",-apple-system,system-ui,sans-serif;
+  font-size:16px;line-height:1.8;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none;}
+a{color:var(--teal);text-decoration:none;}
+h1,h2,h3{line-height:1.45;margin:0 0 12px;}
+h1{font-size:26px;} h2{font-size:20px;} h3{font-size:17px;} p{margin:0 0 12px;}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom));}
+.card{background:var(--page);border-radius:var(--r);padding:18px;margin-bottom:12px;
+  box-shadow:0 1px 2px rgba(37,31,33,.05);}
+.muted{color:var(--ink2);font-size:14px;}
+.tiny{color:var(--ink3);font-size:13px;}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  min-height:52px;padding:12px 18px;border-radius:12px;border:1px solid var(--ink);
+  background:var(--ink);color:#fff;font:inherit;font-size:16px;cursor:pointer;}
+.btn:active{opacity:.85;}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--hair);}
+.btn.teal{background:var(--teal);border-color:var(--teal);}
+.btn:disabled{opacity:.45;}
+.btn.small{min-height:44px;padding:8px 14px;font-size:14px;width:auto;}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:14px;color:var(--ink2);margin-bottom:6px;}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;
+  border:1px solid var(--hair);border-radius:12px;padding:12px 14px;min-height:52px;}
+textarea{min-height:96px;line-height:1.7;}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--teal);outline-offset:1px;}
+.row{display:flex;gap:10px;align-items:center;}
+.row.between{justify-content:space-between;}
+.stack>*+*{margin-top:10px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--teal-soft);
+  color:var(--teal);font-size:13px;font-weight:600;}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:#f2f0f0;
+  color:var(--ink2);font-size:13px;}
+.option{display:block;width:100%;text-align:right;font:inherit;cursor:pointer;background:#fff;
+  border:1px solid var(--hair);border-radius:12px;padding:14px 16px;min-height:54px;
+  margin-bottom:8px;color:var(--ink);}
+.option.ltr{direction:ltr;text-align:left;}
+.option.correct{border-color:var(--teal);background:var(--teal-soft);}
+.option.wrong{border-color:var(--red);background:#fdf0f1;}
+.en{direction:ltr;text-align:left;unicode-bidi:isolate;font-family:Georgia,"Times New Roman",serif;font-size:18px;}
+.en.big{font-size:22px;line-height:1.5;}
+.bubble{padding:12px 14px;border-radius:14px;margin-bottom:10px;max-width:92%;white-space:pre-wrap;}
+.bubble.a{background:#f4f2f1;}
+.bubble.me{background:var(--teal-soft);margin-inline-start:auto;}
+.bubble .en{font-size:17px;}
+.progress{height:6px;background:var(--hair);border-radius:999px;overflow:hidden;}
+.progress>span{display:block;height:100%;background:var(--teal);}
+.note{background:var(--amber-soft);color:var(--amber);border-radius:12px;padding:12px 14px;font-size:14px;}
+.err{color:var(--red);font-size:14px;}
+.ok{color:var(--teal);font-size:14px;font-weight:600;}
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 0 10px;border-bottom:1px solid var(--hair);margin-bottom:14px;}
+.brand{font-size:22px;font-weight:700;}
+.tabs{display:flex;gap:14px;overflow-x:auto;padding:0 0 10px;border-bottom:1px solid var(--hair);
+  margin-bottom:16px;font-size:14px;scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tabs a{color:var(--ink2);white-space:nowrap;padding-bottom:2px;}
+.tabs a[aria-current="page"]{color:var(--ink);font-weight:600;border-bottom:2px solid var(--teal);}
+.hero{text-align:center;padding:26px 0 8px;}
+.hero h1{font-size:34px;margin-bottom:4px;letter-spacing:-1px;}
+.or{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--ink3);font-size:13px;}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--hair);}
+.list{list-style:none;padding:0;margin:0;}
+.list li{padding:12px 0;border-bottom:1px solid var(--hair);display:flex;
+  justify-content:space-between;gap:12px;align-items:center;}
+.list li:last-child{border-bottom:0;}
+.composer{position:sticky;bottom:0;background:var(--sand);padding:10px 0 calc(10px + env(safe-area-inset-bottom));}
+.composer .row{gap:8px;}
+.composer input{flex:1;}
+.icon{width:52px;min-width:52px;min-height:52px;padding:0;border-radius:12px;border:1px solid var(--hair);background:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);}
+.composer .icon{width:52px;min-width:52px;min-height:52px;padding:0;border-radius:12px;
+  border:1px solid var(--hair);background:#fff;font-size:20px;display:flex;align-items:center;
+  justify-content:center;cursor:pointer;}
+.composer .icon.rec{background:#fdf0f1;border-color:var(--red);}
+pre.code{background:#1f1b1d;color:#f2eeef;padding:12px;border-radius:12px;overflow-x:auto;
+  font-size:12px;line-height:1.55;direction:ltr;text-align:left;max-height:340px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;}
+#toast{position:fixed;inset-inline:0;bottom:24px;margin:auto;width:max-content;max-width:86%;
+  background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;
+  opacity:0;transform:translateY(8px);transition:.22s;pointer-events:none;z-index:50;}
+#toast.show{opacity:1;transform:translateY(0);}
+.steps{display:flex;gap:6px;margin-bottom:14px;}
+.steps i{flex:1;height:5px;border-radius:999px;background:var(--hair);}
+.steps i.on{background:var(--teal);}
+.done{color:var(--teal);font-weight:700;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<!-- ============ كود قاعدة البيانات (للنسخ من تبويب الإعدادات) ============ -->
+<script type="text/plain" id="src-sql">
+-- لسان: مخطط قاعدة البيانات
+-- الصقه كله في Supabase → SQL Editor → New query → Run
+-- كل جدول عليه RLS، يعني كل مستخدم بيشوف بياناته بس.
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  display_name text,
+  age int,
+  age_band text,
+  goal text,
+  target_lang text default 'en',
+  level text,
+  placement jsonb,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+create table if not exists public.progress (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  item_id text not null,
+  box int not null default 0,
+  due_at timestamptz,
+  reps int default 0,
+  updated_at timestamptz default now(),
+  primary key (user_id, item_id)
+);
+
+create table if not exists public.lesson_completions (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  lesson_id text not null,
+  score int,
+  completed_at timestamptz default now()
+);
+
+create table if not exists public.messages (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  kind text not null,
+  role text not null,
+  content text not null,
+  created_at timestamptz default now()
+);
+
+create index if not exists messages_user_kind_idx on public.messages (user_id, kind, created_at);
+create index if not exists completions_user_idx on public.lesson_completions (user_id, completed_at desc);
+create index if not exists progress_due_idx on public.progress (user_id, due_at);
+
+alter table public.profiles enable row level security;
+alter table public.progress enable row level security;
+alter table public.lesson_completions enable row level security;
+alter table public.messages enable row level security;
+
+drop policy if exists profiles_own on public.profiles;
+create policy profiles_own on public.profiles
+  for all using (auth.uid() = id) with check (auth.uid() = id);
+
+drop policy if exists progress_own on public.progress;
+create policy progress_own on public.progress
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists completions_own on public.lesson_completions;
+create policy completions_own on public.lesson_completions
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists messages_own on public.messages;
+create policy messages_own on public.messages
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+</script>
+
+<!-- ============ كود دالة Groq (للنسخ من تبويب الإعدادات) ============ -->
+<script type="text/plain" id="src-fn">
+// ============================================================
+//  groq-chat — Supabase Edge Function
+//  الصق الملف ده كله في محرر الدالة في لوحة Supabase، وبعدين Deploy.
+//  لازم يكون فيه Secret اسمه GROQ_API_KEY (Settings → Edge Functions → Secrets).
+//  المفتاح ده بيفضل في السيرفر، عمره ما بيوصل للمتصفح.
+// ============================================================
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const LEVEL_RULES: Record<string, string> = {
+  A0: "The learner knows almost nothing. Use 3 to 5 word sentences and only the 100 most common English words.",
+  A1: "The learner is a beginner. Use short simple sentences, present tense, and very common vocabulary.",
+  A2: "The learner is elementary. Use simple sentences about daily life, past and future with common verbs.",
+  B1: "The learner is intermediate. Use clear standard English, everyday topics, and some linking words.",
+  B2: "The learner is upper intermediate. Speak naturally, with a wider vocabulary and occasional idiom.",
+  C1: "The learner is advanced. Speak naturally and precisely, and challenge them with abstract topics.",
+};
+
+function systemPrompt(mode: string, level: string, topic: string): string {
+  const rule = LEVEL_RULES[level] || LEVEL_RULES.A1;
+  const base = [
+    "You are a patient language tutor inside a learning app. The learner speaks Egyptian Arabic and is learning English.",
+    rule,
+    "Reply in English only, except when the learner asks for a translation or says they do not understand; then give one short Arabic explanation.",
+    "Keep every reply to three sentences at most, and end with exactly one question so the conversation continues.",
+    "Never give a lecture and never list grammar rules.",
+    "Correct at most one mistake per reply, and correct it by repeating the sentence correctly, not by explaining.",
+    "Never invent facts about the learner. Ask, do not assume.",
+  ];
+  if (mode === "friend") {
+    base.push("You are chatting as a friendly companion, not a teacher. Do not correct mistakes at all. React naturally and ask about their day, interests and plans.");
+  }
+  if (mode === "comprehension") {
+    base.push("The learner will tell you in Arabic what they understood from an English sentence. Judge whether the meaning is right. Reply in Arabic in two short lines: first say صح or مش دقيق, then give the correct meaning in Arabic, then one short English sentence using the same idea.");
+  }
+  if (topic) base.push("Today's topic is: " + topic + ". Stay on it unless the learner changes it.");
+  return base.join("\n");
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json" },
+  });
+}
+
+// حد بسيط لكل مستخدم: 60 رسالة في الساعة. مش مثالي (كل نسخة من الدالة ليها الذاكرة بتاعتها)
+// بس بيمنع الاستخدام الغلط الواضح وبيحافظ على الفري تير.
+const hits = new Map<string, number[]>();
+function overLimit(key: string): boolean {
+  const now = Date.now();
+  const list = (hits.get(key) || []).filter((t) => now - t < 3600000);
+  list.push(now);
+  hits.set(key, list);
+  return list.length > 60;
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "POST بس" }, 405);
+
+  const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+  const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
+  const GROQ_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
+  const MODEL = Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-20b";
+
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!token) return json({ error: "محتاج تسجل دخول الأول." }, 401);
+
+  // نتأكد إن اللي بيطلب مستخدم مسجل فعلاً، مش أي حد لاقى رابط الدالة
+  const authHeaders: Record<string, string> = { Authorization: "Bearer " + token };
+  if (ANON) authHeaders.apikey = ANON;
+  try {
+    const who = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: authHeaders });
+    if (!who.ok) return json({ error: "الجلسة انتهت. سجل دخول تاني." }, 401);
+  } catch (_e) {
+    return json({ error: "مش قادر أتأكد من الجلسة." }, 401);
+  }
+
+  if (!GROQ_KEY) return json({ error: "مفتاح Groq مش متسجل في الدالة. ضيف GROQ_API_KEY في Secrets." }, 500);
+  if (overLimit(token.slice(-24))) return json({ error: "استخدمت الحد المسموح دلوقتي. جرّب بعد شوية." }, 429);
+
+  let body: any;
+  try {
+    body = await req.json();
+  } catch (_e) {
+    return json({ error: "طلب غير صالح." }, 400);
+  }
+
+  const mode = String(body?.mode || "conversation");
+  const level = String(body?.level || "A1");
+  const topic = String(body?.topic || "");
+  const messages = Array.isArray(body?.messages) ? body.messages.slice(-10) : [];
+  if (!messages.length) return json({ error: "مفيش رسالة." }, 400);
+
+  const payload = {
+    model: MODEL,
+    temperature: mode === "friend" ? 0.8 : 0.6,
+    max_tokens: 220,
+    messages: [
+      { role: "system", content: systemPrompt(mode, level, topic) },
+      ...messages.map((m: any) => ({
+        role: m?.role === "assistant" ? "assistant" : "user",
+        content: String(m?.content ?? "").slice(0, 1200),
+      })),
+    ],
+  };
+
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + GROQ_KEY },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const detail = await res.text();
+      const friendly = res.status === 429
+        ? "الحد المجاني لـ Groq خلص دلوقتي. جرّب بعد شوية."
+        : "مش قادر أوصل للموديل دلوقتي.";
+      return json({ error: friendly, detail: detail.slice(0, 300) }, 502);
+    }
+    const data = await res.json();
+    const reply = data?.choices?.[0]?.message?.content?.trim();
+    if (!reply) return json({ error: "الرد رجع فاضي." }, 502);
+    return json({ reply });
+  } catch (_e) {
+    return json({ error: "حصلت مشكلة في الاتصال بـ Groq." }, 502);
+  }
+});
+</script>
+<script>
+(function () {
+'use strict';
+
+/* ============================================================
+   1) الإعداد
+   ============================================================ */
+var SUPABASE_URL = String((typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_URL) || '').trim().replace(/\/+$/, '');
+var SUPABASE_ANON_KEY = String((typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_ANON_KEY) || '').trim();
+var FN_NAME = String((typeof CONFIG !== 'undefined' && CONFIG.GROQ_FUNCTION) || 'groq-chat').trim() || 'groq-chat';
+var DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY;
+
+/* ============================================================
+   2) المحتوى (30 درس + اختبار المستوى + اللغات)
+   ============================================================ */
+var LANGUAGES = [{"code":"en","nameAr":"إنجليزي","nameEn":"English","dir":"ltr","active":true},{"code":"ar","nameAr":"عربي فصحى","nameEn":"Arabic","dir":"rtl","active":false},{"code":"fr","nameAr":"فرنساوي","nameEn":"French","dir":"ltr","active":false},{"code":"de","nameAr":"ألماني","nameEn":"German","dir":"ltr","active":false},{"code":"es","nameAr":"إسباني","nameEn":"Spanish","dir":"ltr","active":false},{"code":"it","nameAr":"إيطالي","nameEn":"Italian","dir":"ltr","active":false},{"code":"tr","nameAr":"تركي","nameEn":"Turkish","dir":"ltr","active":false}];
+var DEFAULT_TARGET = "en";
+var LESSONS = [{"id":"en-01","level":"A1","order":1,"title":"التحيات والتعريف بالنفس","goal":"تعرف نفسك وتسأل عن اللي قدامك","dialogue":[{"s":"A","en":"Hi, I'm Sara.","ar":"أهلاً، أنا سارة."},{"s":"B","en":"Nice to meet you, Sara. I'm Omar.","ar":"تشرّفنا يا سارة، أنا عمر."},{"s":"A","en":"Where are you from?","ar":"انت منين؟"},{"s":"B","en":"I'm from Egypt. And you?","ar":"أنا من مصر. وانت؟"},{"s":"A","en":"I'm from Spain, but I live here.","ar":"أنا من إسبانيا، بس ساكنة هنا."},{"s":"B","en":"Do you like Cairo?","ar":"بتحب القاهرة؟"}],"vocab":[{"en":"hello","ar":"أهلاً"},{"en":"nice to meet you","ar":"تشرّفنا"},{"en":"where","ar":"فين"},{"en":"from","ar":"من"},{"en":"live","ar":"يسكن"},{"en":"but","ar":"بس / لكن"}],"speak":[{"ar":"قول اسمك","en":"My name is Mostafa."},{"ar":"قول انت منين","en":"I am from Egypt."},{"ar":"اسأل اللي قدامك عن بلده","en":"Where are you from?"}],"read":{"en":"Hello. My name is Nadia. I am from Morocco, but I live in Cairo with my family. I work in a small shop near the market.","q":"نادية منين؟ وهي ساكنة فين دلوقتي؟","a":"She is from Morocco, and she lives in Cairo."},"summary":["hello / nice to meet you","where are you from?","I'm from ... , but I live in ..."]},{"id":"en-02","level":"A1","order":2,"title":"الأرقام والوقت","goal":"تقول الوقت وتفهم المواعيد والأرقام","dialogue":[{"s":"A","en":"Excuse me, what time is it?","ar":"لو سمحت، الساعة كام؟"},{"s":"B","en":"It's half past seven.","ar":"الساعة سبعة ونص."},{"s":"A","en":"Thanks. What time does the shop open?","ar":"شكراً. المحل بيفتح الساعة كام؟"},{"s":"B","en":"It opens at eight o'clock.","ar":"بيفتح الساعة تمانية."},{"s":"A","en":"And when does it close?","ar":"وبيقفل امتى؟"},{"s":"B","en":"It closes at nine in the evening.","ar":"بيقفل الساعة تسعة بالليل."}],"vocab":[{"en":"what time is it?","ar":"الساعة كام؟"},{"en":"half past","ar":"ونص"},{"en":"o'clock","ar":"بالظبط"},{"en":"open","ar":"يفتح"},{"en":"close","ar":"يقفل"},{"en":"evening","ar":"مساء / بليل"}],"speak":[{"ar":"قول الساعة دلوقتي","en":"It's ten o'clock."},{"ar":"اسأل عن ميعاد فتح المحل","en":"What time does the shop open?"},{"ar":"قول إنك هتوصل الساعة 6","en":"I will arrive at six."}],"read":{"en":"The library opens at nine in the morning and closes at five in the afternoon. On Friday it opens at two o'clock.","q":"المكتبة بتقفل الساعة كام؟ والجمعة بتفتح امتى؟","a":"It closes at five in the afternoon, and on Friday it opens at two."},"summary":["what time is it?","at + الساعة","half past seven"]},{"id":"en-03","level":"A1","order":3,"title":"العيلة","goal":"تحكي عن عيلتك وتسأل حد عن عيلته","dialogue":[{"s":"A","en":"Do you have brothers or sisters?","ar":"عندك إخوات؟"},{"s":"B","en":"Yes, I have one brother and two sisters.","ar":"أيوه، عندي أخ واحد وأختين."},{"s":"A","en":"Are they older or younger?","ar":"هما أكبر منك ولا أصغر؟"},{"s":"B","en":"My brother is older. My sisters are younger.","ar":"أخويا أكبر، وأختي أصغر."},{"s":"A","en":"Do you all live together?","ar":"كلكم ساكنين مع بعض؟"},{"s":"B","en":"No, my brother lives in another city.","ar":"لأ، أخويا ساكن في مدينة تانية."}],"vocab":[{"en":"brother","ar":"أخ"},{"en":"sister","ar":"أخت"},{"en":"older","ar":"أكبر"},{"en":"younger","ar":"أصغر"},{"en":"together","ar":"مع بعض"},{"en":"another","ar":"تاني"}],"speak":[{"ar":"قول عندك كام أخ وأخت","en":"I have two brothers and one sister."},{"ar":"قول مين أكبر منك","en":"My sister is older than me."},{"ar":"اسأل حد إذا كان متجوز","en":"Are you married?"}],"read":{"en":"My name is Huda. I live with my husband and our two children. My mother lives near us, and my father lives in Alexandria with my older brother.","q":"هدى ساكنة مع مين؟","a":"She lives with her husband and their two children."},"summary":["I have ...","older / younger","live with"]},{"id":"en-04","level":"A1","order":4,"title":"الأكل والمطعم","goal":"تطلب أكل في مطعم وتسأل عن الطلب","dialogue":[{"s":"A","en":"A table for two, please.","ar":"طرابيزة لاتنين، لو سمحت."},{"s":"B","en":"Here you are. Would you like to see the menu?","ar":"اتفضل. تحب تشوف المنيو؟"},{"s":"A","en":"Yes, please. What do you recommend?","ar":"أيوه لو سمحت. بتنصح بإيه؟"},{"s":"B","en":"The grilled chicken is very good.","ar":"الفراخ المشوية حلوة جداً."},{"s":"A","en":"I'll take that, and a bottle of water.","ar":"هاخد ده، وزجاجة مياه."},{"s":"B","en":"Anything else?","ar":"حاجة تانية؟"}],"vocab":[{"en":"menu","ar":"المنيو"},{"en":"recommend","ar":"ينصح"},{"en":"grilled","ar":"مشوي"},{"en":"bottle","ar":"زجاجة"},{"en":"please","ar":"لو سمحت"},{"en":"anything else","ar":"حاجة تانية"}],"speak":[{"ar":"اطلب طاولة لاتنين","en":"A table for two, please."},{"ar":"اسأل عن أحسن حاجة في المنيو","en":"What do you recommend?"},{"ar":"اطلب الحساب","en":"Can I have the bill, please?"}],"read":{"en":"The restaurant is small and quiet. It serves Egyptian food, and the bread is fresh every morning. Lunch is from twelve to three.","q":"المطعم بيقدم أكل إيه؟ والغداء من امتى لامتى؟","a":"It serves Egyptian food, and lunch is from twelve to three."},"summary":["a table for two","I'll take ...","the bill, please"]},{"id":"en-05","level":"A1","order":5,"title":"المشتريات والسوق","goal":"تسأل عن السعر وتشتري حاجة","dialogue":[{"s":"A","en":"How much is this shirt?","ar":"القميص ده بكام؟"},{"s":"B","en":"It's two hundred pounds.","ar":"بميتين جنيه."},{"s":"A","en":"That's a bit expensive. Do you have a cheaper one?","ar":"ده غالي شوية. عندك أرخص؟"},{"s":"B","en":"Yes, this one is one hundred and fifty.","ar":"أيوه، ده بمية وخمسين."},{"s":"A","en":"Do you have it in blue?","ar":"عندك منه أزرق؟"},{"s":"B","en":"Sorry, only black and white.","ar":"للأسف، أسود وأبيض بس."}],"vocab":[{"en":"how much","ar":"بكام"},{"en":"expensive","ar":"غالي"},{"en":"cheaper","ar":"أرخص"},{"en":"only","ar":"بس"},{"en":"size","ar":"مقاس"},{"en":"cash","ar":"كاش"}],"speak":[{"ar":"اسأل عن سعر حاجة","en":"How much is this bag?"},{"ar":"قول إن ده غالي","en":"That's too expensive."},{"ar":"اسأل لو عندهم لون تاني","en":"Do you have it in another colour?"}],"read":{"en":"The market opens early on Saturday. You can buy fruit, bread and clothes there. Prices are lower than in the shops, but you must pay in cash.","q":"السوق بيفتح امتى؟ وإيه طريقة الدفع؟","a":"It opens early on Saturday, and you must pay in cash."},"summary":["how much is ...?","too expensive / cheaper","Do you have it in ...?"]},{"id":"en-06","level":"A1","order":6,"title":"الاتجاهات والمواصلات","goal":"تسأل عن الطريق وتفهم الإجابة","dialogue":[{"s":"A","en":"Excuse me, how do I get to the station?","ar":"لو سمحت، أوصل للمحطة إزاي؟"},{"s":"B","en":"Go straight, then turn left at the bank.","ar":"امشي على طول، بعدين خد شمال عند البنك."},{"s":"A","en":"Is it far?","ar":"هي بعيدة؟"},{"s":"B","en":"No, it's about ten minutes on foot.","ar":"لأ، حوالي عشر دقايق مشي."},{"s":"A","en":"Can I take a bus?","ar":"أقدر أركب أتوبيس؟"},{"s":"B","en":"Yes, the number 12 bus stops there.","ar":"أيوه، الأتوبيس رقم 12 بيقف هناك."}],"vocab":[{"en":"go straight","ar":"امشي على طول"},{"en":"turn left","ar":"خد شمال"},{"en":"far","ar":"بعيد"},{"en":"on foot","ar":"مشي"},{"en":"bus stop","ar":"موقف الأتوبيس"},{"en":"near","ar":"قريب"}],"speak":[{"ar":"اسأل عن الطريق للمحطة","en":"How do I get to the station?"},{"ar":"اسأل لو المكان بعيد","en":"Is it far from here?"},{"ar":"قول إنك هتمشي","en":"I'll walk, thank you."}],"read":{"en":"The hotel is next to the pharmacy, opposite the bank. From the airport, take a taxi for about twenty minutes, or the train to the city centre.","q":"الفندق جنب إيه؟","a":"It is next to the pharmacy, opposite the bank."},"summary":["go straight / turn left","on foot","How do I get to ...?"]},{"id":"en-07","level":"A1","order":7,"title":"الشغل والمقابلة","goal":"تحكي عن شغلك وتسأل عن شغل","dialogue":[{"s":"A","en":"What do you do?","ar":"بتشتغل إيه؟"},{"s":"B","en":"I'm a teacher. I teach English at a school.","ar":"أنا مدرس. بدرّس إنجليزي في مدرسة."},{"s":"A","en":"How long have you worked there?","ar":"بقالك قد إيه بتشتغل هناك؟"},{"s":"B","en":"For three years.","ar":"من تلات سنين."},{"s":"A","en":"Do you like your job?","ar":"بتحب شغلك؟"},{"s":"B","en":"Yes, I like the students, but the hours are long.","ar":"أيوه، بحب الطلبة، بس الساعات طويلة."}],"vocab":[{"en":"what do you do?","ar":"بتشتغل إيه؟"},{"en":"teach","ar":"يدرّس"},{"en":"work","ar":"يشتغل"},{"en":"hours","ar":"ساعات العمل"},{"en":"company","ar":"شركة"},{"en":"manager","ar":"مدير"}],"speak":[{"ar":"قول بتشتغل إيه","en":"I work as an engineer."},{"ar":"قول بقالك قد إيه في الشغل","en":"I have worked here for two years."},{"ar":"اسأل حد عن شغله","en":"What do you do?"}],"read":{"en":"I work in a small company in Cairo. I start at nine and finish at five. My manager is friendly, but the work is hard in summer.","q":"بيبدأ الشغل الساعة كام؟ وبيقفل امتى؟","a":"He starts at nine and finishes at five."},"summary":["What do you do?","I work as ...","for + مدة"]},{"id":"en-08","level":"A1","order":8,"title":"الروتين اليومي","goal":"تحكي يومك من الصبح للليل","dialogue":[{"s":"A","en":"What time do you wake up?","ar":"بتصحى الساعة كام؟"},{"s":"B","en":"I wake up at six and have breakfast at seven.","ar":"بصحى ستة وبفطر سبعة."},{"s":"A","en":"Do you go to work by car?","ar":"بتروح الشغل بالعربية؟"},{"s":"B","en":"No, I take the metro. It's faster.","ar":"لأ، بركب المترو. أسرع."},{"s":"A","en":"What do you do in the evening?","ar":"بتعمل إيه بالليل؟"},{"s":"B","en":"I usually study English for half an hour.","ar":"عادةً بدرس إنجليزي نص ساعة."}],"vocab":[{"en":"wake up","ar":"يصحى"},{"en":"have breakfast","ar":"يفطر"},{"en":"usually","ar":"عادةً"},{"en":"take the metro","ar":"يركب المترو"},{"en":"faster","ar":"أسرع"},{"en":"half an hour","ar":"نص ساعة"}],"speak":[{"ar":"قول بتصحى امتى","en":"I wake up at seven."},{"ar":"قول بتروح الشغل إزاي","en":"I go to work by bus."},{"ar":"قول بتعمل إيه بالليل","en":"In the evening I study English."}],"read":{"en":"On weekdays I wake up early, pray, and have a quick breakfast. I start work at nine. After work I go to the gym, then I go home and sleep at eleven.","q":"بيقعد في الجيم امتى؟ بينام الساعة كام؟","a":"He goes to the gym after work and sleeps at eleven."},"summary":["wake up / have breakfast","by car / by metro","usually"]},{"id":"en-09","level":"A1","order":9,"title":"البيت والغرف","goal":"توصف بيتك والأوض اللي فيه","dialogue":[{"s":"A","en":"Do you live in a flat or a house?","ar":"ساكن في شقة ولا بيت؟"},{"s":"B","en":"I live in a small flat on the third floor.","ar":"ساكن في شقة صغيرة في الدور التالت."},{"s":"A","en":"How many rooms are there?","ar":"فيها كام أوضة؟"},{"s":"B","en":"There are two bedrooms, a kitchen and a living room.","ar":"فيها أوضتين نوم، ومطبخ، وأوضة معيشة."},{"s":"A","en":"Is there a balcony?","ar":"فيها بلكونة؟"},{"s":"B","en":"Yes, but it's very small.","ar":"أيوه، بس صغيرة جداً."}],"vocab":[{"en":"flat","ar":"شقة"},{"en":"floor","ar":"دور"},{"en":"bedroom","ar":"أوضة نوم"},{"en":"kitchen","ar":"مطبخ"},{"en":"balcony","ar":"بلكونة"},{"en":"there is / there are","ar":"فيه"}],"speak":[{"ar":"قول ساكن في شقة ولا بيت","en":"I live in a flat."},{"ar":"قول عندك كام أوضة","en":"There are three rooms."},{"ar":"اسأل لو فيه بلكونة","en":"Is there a balcony?"}],"read":{"en":"Our flat is on the fifth floor and there is no lift. The kitchen is small but bright. My favourite place is the balcony, where I drink tea in the morning.","q":"الشقة في الدور الكام؟ وأحسن مكان فيه إيه؟","a":"It is on the fifth floor, and the balcony is his favourite place."},"summary":["there is / there are","on the third floor","a flat with two bedrooms"]},{"id":"en-10","level":"A1","order":10,"title":"الطقس والفصول","goal":"تتكلم عن الجو والفصول","dialogue":[{"s":"A","en":"What's the weather like today?","ar":"الجو عامل إيه النهارده؟"},{"s":"B","en":"It's very hot and sunny.","ar":"حر جداً وشمس."},{"s":"A","en":"Is it always this hot in summer?","ar":"الصيف دايماً بالحر ده؟"},{"s":"B","en":"Yes, July is the hottest month.","ar":"أيوه، يوليو هو أحر شهر."},{"s":"A","en":"Does it rain in winter?","ar":"بتمطر في الشتا؟"},{"s":"B","en":"Sometimes, but not much.","ar":"أحياناً، بس مش كتير."}],"vocab":[{"en":"weather","ar":"الجو"},{"en":"hot","ar":"حر"},{"en":"cold","ar":"برد"},{"en":"rain","ar":"مطر"},{"en":"summer / winter","ar":"صيف / شتا"},{"en":"sometimes","ar":"أحياناً"}],"speak":[{"ar":"اسأل عن الجو","en":"What's the weather like?"},{"ar":"قول الجو حر النهارده","en":"It's hot today."},{"ar":"قول بتحب أي فصل","en":"I like winter more than summer."}],"read":{"en":"In Alexandria the summer is hot and humid, and the winter is cool and rainy. The best time to visit is October, when the weather is mild.","q":"أحسن شهر لزيارة إسكندرية ليه؟","a":"October, because the weather is mild."},"summary":["What's the weather like?","It's hot / cold / rainy","the hottest month"]},{"id":"en-11","level":"A1","order":11,"title":"السفر والمطار","goal":"تعمل إجراءات السفر وتفهم أسئلة المطار","dialogue":[{"s":"A","en":"Good morning. Your passport, please.","ar":"صباح الخير. الجواز، لو سمحت."},{"s":"B","en":"Here you are.","ar":"اتفضل."},{"s":"A","en":"Where are you flying today?","ar":"مسافر فين النهارده؟"},{"s":"B","en":"To Istanbul. Here is my ticket.","ar":"إسطنبول. ده التذكرة."},{"s":"A","en":"Do you have any bags to check in?","ar":"عندك شنط تتشيّك؟"},{"s":"B","en":"Just one suitcase and this small bag.","ar":"شنطة واحدة بس، والشنتة الصغيرة دي."}],"vocab":[{"en":"passport","ar":"جواز السفر"},{"en":"ticket","ar":"تذكرة"},{"en":"flight","ar":"رحلة"},{"en":"suitcase","ar":"شنطة سفر"},{"en":"check in","ar":"يسجل / يشيّك"},{"en":"boarding","ar":"الصعود للطيارة"}],"speak":[{"ar":"قول رايح فين","en":"I'm flying to Istanbul."},{"ar":"قول عندك شنطة واحدة","en":"I have one suitcase."},{"ar":"اسأل البوابة رقم كام","en":"Which gate is it?"}],"read":{"en":"The flight leaves at 6:30 in the morning. Passengers must arrive two hours early. Boarding starts forty minutes before the flight.","q":"لازم توصل قبل الطيارة بكام؟ والصعود بيبدأ امتى؟","a":"Passengers must arrive two hours early, and boarding starts forty minutes before the flight."},"summary":["I'm flying to ...","one suitcase","which gate?"]},{"id":"en-12","level":"A1","order":12,"title":"الفندق","goal":"تحجز غرفة وتحل مشكلة في الفندق","dialogue":[{"s":"A","en":"Good evening. I have a reservation.","ar":"مساء الخير. عندي حجز."},{"s":"B","en":"What's your name, please?","ar":"اسم حضرتك إيه؟"},{"s":"A","en":"Mostafa Ali. A double room for three nights.","ar":"مصطفي علي. غرفة مزدوجة لتلات ليالي."},{"s":"B","en":"Yes, room 304. Breakfast is included.","ar":"أيوه، غرفة 304. الفطار مشمول."},{"s":"A","en":"Is there Wi-Fi?","ar":"في واي فاي؟"},{"s":"B","en":"Yes, the password is on the card.","ar":"أيوه، الباسورد على الكارت."}],"vocab":[{"en":"reservation","ar":"حجز"},{"en":"double room","ar":"غرفة مزدوجة"},{"en":"night","ar":"ليلة"},{"en":"included","ar":"مشمول"},{"en":"key card","ar":"كارت الغرفة"},{"en":"check out","ar":"مغادرة"}],"speak":[{"ar":"قول عندك حجز","en":"I have a reservation."},{"ar":"اطلب غرفة لمدة ليلتين","en":"A room for two nights, please."},{"ar":"اسأل عن الفطار","en":"Is breakfast included?"}],"read":{"en":"The hotel is near the beach. Rooms on the top floor are quieter. Check-out is at twelve, but you can leave your bags at reception.","q":"المغادرة الساعة كام؟ وأقدر أسيب شنطي فين؟","a":"Check-out is at twelve, and you can leave your bags at reception."},"summary":["I have a reservation","a room for two nights","is breakfast included?"]},{"id":"en-13","level":"A1","order":13,"title":"الدكتور والصحة","goal":"تحكي عن وجع عندك وتفهم نصيحة الدكتور","dialogue":[{"s":"A","en":"Good morning, doctor. I have a headache.","ar":"صباح الخير يا دكتور. عندي صداع."},{"s":"B","en":"How long have you had it?","ar":"بقالك قد إيه؟"},{"s":"A","en":"Since yesterday evening.","ar":"من امبارح بالليل."},{"s":"B","en":"Do you sleep well?","ar":"بتنام كويس؟"},{"s":"A","en":"Not really. I sleep five hours a night.","ar":"مش قوي. بنام خمس ساعات في اليوم."},{"s":"B","en":"Drink more water and sleep eight hours.","ar":"اشرب مياه أكتر ونام تمان ساعات."}],"vocab":[{"en":"headache","ar":"صداع"},{"en":"pain","ar":"وجع"},{"en":"since","ar":"من (وقت)"},{"en":"medicine","ar":"دوا"},{"en":"rest","ar":"يرتاح"},{"en":"appointment","ar":"ميعاد"}],"speak":[{"ar":"قول عندك صداع","en":"I have a headache."},{"ar":"قول بقالك قد إيه","en":"I have had it since yesterday."},{"ar":"اطلب ميعاد عند الدكتور","en":"I'd like an appointment, please."}],"read":{"en":"Take this medicine twice a day, after food. If the pain continues for more than three days, come back to the clinic.","q":"الدوا يتاخد امتى؟ وامتى ترجع للعيادة؟","a":"Twice a day after food, and come back if the pain continues for more than three days."},"summary":["I have a headache","since yesterday","twice a day"]},{"id":"en-14","level":"A1","order":14,"title":"التليفون والمواعيد","goal":"تتكلم في التليفون وتحدد ميعاد","dialogue":[{"s":"A","en":"Hello, can I speak to Mr Ahmed, please?","ar":"ألو، ممكن أكلم أستاذ أحمد؟"},{"s":"B","en":"Speaking. Who is this?","ar":"أنا. مين معايا؟"},{"s":"A","en":"This is Mostafa from the clinic.","ar":"أنا مصطفي من العيادة."},{"s":"B","en":"Sorry, I can't hear you well.","ar":"معلش، مش سامعك كويس."},{"s":"A","en":"Can we meet on Tuesday at four?","ar":"نقدر نتقابل التلات الساعة أربعة؟"},{"s":"B","en":"Tuesday is difficult. Is Wednesday okay?","ar":"التلات صعب. الأربع ينفع؟"}],"vocab":[{"en":"can I speak to","ar":"ممكن أكلم"},{"en":"who is this?","ar":"مين معايا؟"},{"en":"can't hear","ar":"مش سامع"},{"en":"meet","ar":"يتقابل"},{"en":"appointment","ar":"ميعاد"},{"en":"okay","ar":"تمام"}],"speak":[{"ar":"اطلب تكلم حد في التليفون","en":"Can I speak to Sara, please?"},{"ar":"قول مش سامع كويس","en":"Sorry, I can't hear you."},{"ar":"اقترح ميعاد","en":"Can we meet on Wednesday at four?"}],"read":{"en":"I called the dentist three times this morning, but the line was busy. I left a message and they called me back in the afternoon. My appointment is on Sunday at ten.","q":"الميعاد يوم إيه والساعة كام؟","a":"The appointment is on Sunday at ten."},"summary":["Can I speak to ...?","Can we meet on ...?","I can't hear you"]},{"id":"en-15","level":"A1","order":15,"title":"الهوايات والوقت الفاضي","goal":"تحكي بتحب تعمل إيه في وقتك","dialogue":[{"s":"A","en":"What do you do in your free time?","ar":"بتعمل إيه في وقت فراغك؟"},{"s":"B","en":"I play football and read books.","ar":"بلعب كورة وبقرا كتب."},{"s":"A","en":"How often do you play?","ar":"بتلعب كل قد إيه؟"},{"s":"B","en":"Twice a week, with my friends.","ar":"مرتين في الأسبوع، مع أصحابي."},{"s":"A","en":"Do you like music?","ar":"بتحب الموسيقى؟"},{"s":"B","en":"Yes, I listen to music every day.","ar":"أيوه، بسمع موسيقى كل يوم."}],"vocab":[{"en":"free time","ar":"وقت الفراغ"},{"en":"play","ar":"يلعب"},{"en":"how often","ar":"كل قد إيه"},{"en":"twice a week","ar":"مرتين في الأسبوع"},{"en":"listen","ar":"يسمع"},{"en":"enjoy","ar":"يستمتع"}],"speak":[{"ar":"قول بتحب تعمل إيه","en":"I like reading and swimming."},{"ar":"قول بتلعب كل قد إيه","en":"I play twice a week."},{"ar":"اسأل حد عن هوايته","en":"What do you do in your free time?"}],"read":{"en":"On Fridays I usually go to the club with my family. My children swim, and I read on the balcony. In the evening we watch a film together.","q":"بيعمل إيه يوم الجمعة؟","a":"He goes to the club with his family, and in the evening they watch a film."},"summary":["in my free time","how often?","twice a week"]},{"id":"en-16","level":"A2","order":16,"title":"السيرة الذاتية والانترفيو","goal":"تتكلم عن خبرتك وشغلك القديم","dialogue":[{"s":"A","en":"Tell me about your experience.","ar":"احكيلي عن خبرتك."},{"s":"B","en":"I've worked in sales for four years.","ar":"اشتغلت في المبيعات أربع سنين."},{"s":"A","en":"What were your main responsibilities?","ar":"كانت مسؤولياتك الأساسية إيه؟"},{"s":"B","en":"I managed a small team and talked to clients every day.","ar":"كنت بدر مدير فريق صغير وبتكلم مع العملاء كل يوم."},{"s":"A","en":"Why do you want to leave your current job?","ar":"ليه عايز تسيب شغلك الحالي؟"},{"s":"B","en":"I'm looking for more responsibility and a better salary.","ar":"بدور على مسؤولية أكبر ومرتب أحسن."}],"vocab":[{"en":"experience","ar":"خبرة"},{"en":"responsibility","ar":"مسؤولية"},{"en":"manage","ar":"يدير"},{"en":"client","ar":"عميل"},{"en":"salary","ar":"مرتب"},{"en":"look for","ar":"يبحث عن"}],"speak":[{"ar":"قول خبرتك في سطر","en":"I've worked in marketing for three years."},{"ar":"قول ليه عايز تغير شغلك","en":"I'm looking for a new challenge."},{"ar":"اسأل عن ساعات العمل","en":"What are the working hours?"}],"read":{"en":"The company is looking for someone with at least two years of experience in customer service. Good English is necessary, and the ability to work under pressure is important.","q":"الشروط الأساسية إيه؟","a":"At least two years of experience in customer service, good English, and the ability to work under pressure."},"summary":["I've worked in ... for ...","responsibilities","I'm looking for ..."]},{"id":"en-17","level":"A2","order":17,"title":"البنك والفلوس","goal":"تفتح حساب وتفهم مشاكل الفلوس","dialogue":[{"s":"A","en":"I'd like to open a bank account.","ar":"عايز أفتح حساب في البنك."},{"s":"B","en":"Do you have your ID and proof of address?","ar":"معاك البطاقة وإثبات العنوان؟"},{"s":"A","en":"Yes, here they are. Is there a monthly fee?","ar":"أيوه، اتفضل. فيه رسوم شهرية؟"},{"s":"B","en":"No, if you keep a minimum balance.","ar":"لأ، لو حافظت على حد أدنى في الحساب."},{"s":"A","en":"Can I use the card abroad?","ar":"أقدر أستخدم الكارت بره البلد؟"},{"s":"B","en":"Yes, but there is a small fee for each payment.","ar":"أيوه، بس فيه رسوم صغيرة على كل عملية."}],"vocab":[{"en":"account","ar":"حساب"},{"en":"fee","ar":"رسوم"},{"en":"balance","ar":"رصيد"},{"en":"withdraw","ar":"يسحب"},{"en":"transfer","ar":"يحوّل"},{"en":"abroad","ar":"بره البلد"}],"speak":[{"ar":"قول عايز تفتح حساب","en":"I'd like to open an account."},{"ar":"اسأل عن الرسوم","en":"Are there any monthly fees?"},{"ar":"قول عايز تحوّل فلوس","en":"I'd like to transfer some money."}],"read":{"en":"You can withdraw money from any machine, but the bank charges a fee if you use another bank's machine. Transfers between accounts in the same bank are free.","q":"امتى البنك بياخد رسوم؟","a":"When you use another bank's machine."},"summary":["open an account","monthly fee","transfer money"]},{"id":"en-18","level":"A2","order":18,"title":"السكن والإيجار","goal":"تتفاوض على إيجار وتفهم شروط العقد","dialogue":[{"s":"A","en":"I saw the flat online. Is it still available?","ar":"شفت الشقة على النت. لسه موجودة؟"},{"s":"B","en":"Yes, it is. The rent is six thousand a month.","ar":"أيوه موجودة. الإيجار ستة آلاف في الشهر."},{"s":"A","en":"Does that include bills?","ar":"ده شامل الفواتير؟"},{"s":"B","en":"Water and gas are included, but electricity is not.","ar":"المياه والغاز شاملين، بس الكهربا لأ."},{"s":"A","en":"How long is the contract?","ar":"العقد لمدة قد إيه؟"},{"s":"B","en":"One year, and you pay a deposit of one month.","ar":"سنة، وبتدفع تأمين شهر."}],"vocab":[{"en":"rent","ar":"إيجار"},{"en":"available","ar":"متاح"},{"en":"bills","ar":"فواتير"},{"en":"contract","ar":"عقد"},{"en":"deposit","ar":"تأمين"},{"en":"landlord","ar":"صاحب العقار"}],"speak":[{"ar":"اسأل لو الشقة لسه موجودة","en":"Is the flat still available?"},{"ar":"اسأل لو الإيجار شامل الفواتير","en":"Does the rent include bills?"},{"ar":"قول عايز تشوف الشقة","en":"I'd like to see the flat."}],"read":{"en":"The flat is on the ground floor with a small garden. It is quiet, but it is twenty minutes from the metro. The landlord asks for two months' deposit.","q":"عايز تأمين قد إيه؟ والعيب في الشقة إيه؟","a":"Two months' deposit, and it is twenty minutes from the metro."},"summary":["rent / deposit","Does the rent include bills?","one-year contract"]},{"id":"en-19","level":"A2","order":19,"title":"الأكل الصحي والعادات","goal":"تتكلم عن عاداتك وتغيرها","dialogue":[{"s":"A","en":"I'm trying to eat less sugar.","ar":"بحاول آكل سكر أقل."},{"s":"B","en":"That's a good idea. Do you cook at home?","ar":"دي فكرة حلوة. بتطبخ في البيت؟"},{"s":"A","en":"Not often. I usually order food.","ar":"مش كتير. عادةً بطلب أكل."},{"s":"B","en":"Cooking is cheaper and healthier.","ar":"الطبخ أرخص وأصح."},{"s":"A","en":"I know, but I don't have time.","ar":"عارف، بس مش عندي وقت."},{"s":"B","en":"You can cook once and eat for two days.","ar":"تقدر تطبخ مرة وتاكل يومين."}],"vocab":[{"en":"healthy","ar":"صحي"},{"en":"sugar","ar":"سكر"},{"en":"cook","ar":"يطبخ"},{"en":"habit","ar":"عادة"},{"en":"instead of","ar":"بدل من"},{"en":"try","ar":"يحاول"}],"speak":[{"ar":"قول بتحاول تغير عادة","en":"I'm trying to eat less sugar."},{"ar":"قول بتطبخ كل قد إيه","en":"I cook three times a week."},{"ar":"قول نصيحة لحد","en":"You should walk every day."}],"read":{"en":"Many people eat too fast and drink too little water. Small changes help: a glass of water before each meal, and a short walk after dinner.","q":"إيه التغييرات الصغيرة اللي بتساعد؟","a":"A glass of water before each meal and a short walk after dinner."},"summary":["I'm trying to ...","healthy / cheaper","instead of"]},{"id":"en-20","level":"A2","order":20,"title":"الماضي: احكي يوم حصل","goal":"تحكي حكاية في الماضي بالترتيب","dialogue":[{"s":"A","en":"How was your weekend?","ar":"الويك اند كان عامل إيه؟"},{"s":"B","en":"It was busy. I visited my parents on Friday.","ar":"كان مشغول. زرت أهلي يوم الجمعة."},{"s":"A","en":"What did you do there?","ar":"عملت إيه هناك؟"},{"s":"B","en":"We had lunch together, then we walked by the sea.","ar":"اتغدينا مع بعض، بعدين مشينا على البحر."},{"s":"A","en":"Did you stay late?","ar":"قعدت لحد متأخر؟"},{"s":"B","en":"No, I went home at eight because I was tired.","ar":"لأ، روحت الساعة تمانية عشان كنت تعبان."}],"vocab":[{"en":"was / were","ar":"كان"},{"en":"visited","ar":"زار"},{"en":"had lunch","ar":"اتغدى"},{"en":"then","ar":"بعدين"},{"en":"because","ar":"عشان"},{"en":"tired","ar":"تعبان"}],"speak":[{"ar":"احكي عملت إيه امبارح","en":"Yesterday I worked and then met a friend."},{"ar":"قول روحت امتى","en":"I went home at nine."},{"ar":"اسأل حد عن يومه","en":"How was your day?"}],"read":{"en":"Last Thursday I missed the bus, so I arrived late to the meeting. My manager was not happy. After the meeting, I stayed an hour to finish the report.","q":"ليه اتأخر على الاجتماع؟","a":"Because he missed the bus."},"summary":["was / were","regular past verbs","then / because"]},{"id":"en-21","level":"A2","order":21,"title":"المستقبل: الخطط والوعود","goal":"تحكي عن خططك الجاية","dialogue":[{"s":"A","en":"What are you doing next week?","ar":"هتعمل إيه الأسبوع الجاي؟"},{"s":"B","en":"I'm going to start a new course on Monday.","ar":"هبدأ كورس جديد يوم الاتنين."},{"s":"A","en":"How long is it?","ar":"مدته قد إيه؟"},{"s":"B","en":"Three months. I'll study two hours a day.","ar":"تلات شهور. هدرس ساعتين في اليوم."},{"s":"A","en":"That's a big plan. Will you have time?","ar":"دي خطة كبيرة. هيكون عندك وقت؟"},{"s":"B","en":"I think so. I'll wake up earlier.","ar":"أعتقد أيوه. هصحى بدري."}],"vocab":[{"en":"going to","ar":"هيعمل (نية)"},{"en":"will","ar":"ه (وعد)"},{"en":"plan","ar":"خطة"},{"en":"course","ar":"كورس"},{"en":"earlier","ar":"بدري أكتر"},{"en":"I think so","ar":"أعتقد كده"}],"speak":[{"ar":"قول خطة عندك الأسبوع الجاي","en":"I'm going to visit my family next week."},{"ar":"وعد حد بحاجة","en":"I'll call you tomorrow."},{"ar":"اسأل حد عن خططه","en":"What are you doing next week?"}],"read":{"en":"Next month I'm going to move to a new flat. I'll need help with the furniture, so I'm going to ask two friends. After that, I'll invite everyone for dinner.","q":"هينقل امتى؟ وهيعمل إيه بعد النقل؟","a":"He is going to move next month, and after that he will invite everyone for dinner."},"summary":["going to + خطة","will + وعد","next week / next month"]},{"id":"en-22","level":"A2","order":22,"title":"المقارنة والاختيار","goal":"تقارن بين حاجتين وتختار","dialogue":[{"s":"A","en":"Which is better, the metro or the bus?","ar":"إيه أحسن، المترو ولا الأتوبيس؟"},{"s":"B","en":"The metro is faster, but it's more crowded.","ar":"المترو أسرع، بس أزحم."},{"s":"A","en":"And which is cheaper?","ar":"وإيه أرخص؟"},{"s":"B","en":"The bus is cheaper, but it takes much longer.","ar":"الأتوبيس أرخص، بس بياخد وقت أطول بكتير."},{"s":"A","en":"So the metro is better in the morning.","ar":"يعني المترو أحسن الصبح."},{"s":"B","en":"Exactly. I take the bus only at night.","ar":"بالظبط. أنا بركب الأتوبيس بالليل بس."}],"vocab":[{"en":"better","ar":"أحسن"},{"en":"faster","ar":"أسرع"},{"en":"more crowded","ar":"أزحم"},{"en":"much longer","ar":"وقت أطول بكتير"},{"en":"exactly","ar":"بالظبط"},{"en":"the best","ar":"الأحسن"}],"speak":[{"ar":"قارن بين حاجتين","en":"The metro is faster than the bus."},{"ar":"قول إيه الأحسن ليك","en":"I think the train is the best option."},{"ar":"اسأل عن المقارنة","en":"Which one is cheaper?"}],"read":{"en":"The old phone is cheaper but slower. The new one has a better camera and more memory, but it costs twice as much. For photos, the new phone is clearly better.","q":"إيه الفرق بين التليفونين؟","a":"The new phone has a better camera and more memory, but it costs twice as much."},"summary":["faster / cheaper / more crowded","than","the best"]},{"id":"en-23","level":"A2","order":23,"title":"التعبير عن الرأي","goal":"تقول رأيك وتوافق وتختلف بأدب","dialogue":[{"s":"A","en":"What do you think about working from home?","ar":"رأيك إيه في الشغل من البيت؟"},{"s":"B","en":"I think it's great. I save two hours a day.","ar":"أنا شايف إنه حلو. بوفر ساعتين في اليوم."},{"s":"A","en":"I agree, but I miss the office.","ar":"أوافقك، بس بفتقد المكتب."},{"s":"B","en":"That's true. It can be lonely.","ar":"صح. ممكن يكون وحدة."},{"s":"A","en":"In my opinion, two days at home is enough.","ar":"في رأيي، يومين في البيت كفاية."},{"s":"B","en":"I see your point.","ar":"فاهم وجهة نظرك."}],"vocab":[{"en":"I think","ar":"أنا شايف"},{"en":"I agree","ar":"أوافقك"},{"en":"in my opinion","ar":"في رأيي"},{"en":"that's true","ar":"صح"},{"en":"I see your point","ar":"فاهم وجهة نظرك"},{"en":"lonely","ar":"وحيد"}],"speak":[{"ar":"قول رأيك في حاجة","en":"I think this is a good idea."},{"ar":"وافق حد","en":"I agree with you."},{"ar":"اختلف بأدب","en":"I see your point, but I disagree."}],"read":{"en":"Some people say social media connects us, and others say it makes us more alone. In my opinion, the truth is in the middle: it depends on how we use it.","q":"رأي الكاتب إيه؟","a":"The truth is in the middle: it depends on how we use it."},"summary":["I think / in my opinion","I agree / I disagree","I see your point"]},{"id":"en-24","level":"A2","order":24,"title":"الشكوى وحل المشاكل","goal":"تشتكي من مشكلة وتطلب حل","dialogue":[{"s":"A","en":"Excuse me, my room is very noisy.","ar":"لو سمحت، أوضتي فيها دوشة كبيرة."},{"s":"B","en":"I'm sorry about that. Where is your room?","ar":"معلش على ده. أوضتك فين؟"},{"s":"A","en":"Room 210, next to the lift.","ar":"أوضة 210، جنب الأسانسير."},{"s":"B","en":"I can move you to a quieter room.","ar":"أقدر أنقلك لأوضة أهدى."},{"s":"A","en":"That would be great, thank you.","ar":"ده هيبقى حلو، شكراً."},{"s":"B","en":"I'll send someone with the new key in five minutes.","ar":"هبعت حد بالمفتاح الجديد في خمس دقايق."}],"vocab":[{"en":"noisy","ar":"فيه دوشة"},{"en":"I'm sorry about that","ar":"معلش على ده"},{"en":"move","ar":"ينقل"},{"en":"quieter","ar":"أهدى"},{"en":"solve","ar":"يحل"},{"en":"refund","ar":"استرداد"}],"speak":[{"ar":"اشتكي من مشكلة","en":"My order hasn't arrived yet."},{"ar":"اطلب حل","en":"Could you send someone to fix it?"},{"ar":"اطلب استرداد","en":"I'd like a refund, please."}],"read":{"en":"The customer wrote that the delivery arrived two days late and the box was open. The shop apologised and offered a full refund or a new item.","q":"المتجر عرض إيه؟","a":"A full refund or a new item."},"summary":["I'm sorry about that","Could you ...?","a refund"]},{"id":"en-25","level":"A2","order":25,"title":"الدراسة والامتحانات","goal":"تتكلم عن مذاكرتك وامتحاناتك","dialogue":[{"s":"A","en":"When is your exam?","ar":"امتحانك امتى؟"},{"s":"B","en":"Next Sunday. I'm a bit nervous.","ar":"الأحد الجاي. متوتر شوية."},{"s":"A","en":"How are you preparing?","ar":"بتذاكر إزاي؟"},{"s":"B","en":"I study for an hour every night and do old exams.","ar":"بذاكر ساعة كل ليلة وبعمل امتحانات قديمة."},{"s":"A","en":"That's a good method. Do you study with friends?","ar":"دي طريقة حلوة. بتذاكر مع أصحابك؟"},{"s":"B","en":"Sometimes. Explaining things to them helps me.","ar":"أحياناً. شرح الحاجات ليهم بيساعدني."}],"vocab":[{"en":"exam","ar":"امتحان"},{"en":"prepare","ar":"يستعد"},{"en":"nervous","ar":"متوتر"},{"en":"revise","ar":"يراجع"},{"en":"explain","ar":"يشرح"},{"en":"pass","ar":"ينجح"}],"speak":[{"ar":"قول امتحانك امتى","en":"My exam is next Sunday."},{"ar":"قول بتذاكر إزاي","en":"I study for an hour every night."},{"ar":"قول إنت متوتر","en":"I'm a bit nervous about the exam."}],"read":{"en":"Students who test themselves remember more than students who only read their notes. Reading again feels easy, but it is not the best way to learn.","q":"إيه أحسن طريقة للمذاكرة حسب النص؟","a":"Testing yourself, not only reading the notes again."},"summary":["exam / revise","I'm nervous about ...","test yourself"]},{"id":"en-26","level":"A2","order":26,"title":"التكنولوجيا والإنترنت","goal":"تتكلم عن استخدامك للتكنولوجيا","dialogue":[{"s":"A","en":"How much time do you spend on your phone?","ar":"بتقضي وقت قد إيه على الموبايل؟"},{"s":"B","en":"Too much. Maybe four hours a day.","ar":"كتير أوي. يمكن أربع ساعات في اليوم."},{"s":"A","en":"What do you use it for most?","ar":"بتستخدمه أكتر في إيه؟"},{"s":"B","en":"Mostly messages and videos.","ar":"أغلب الوقت رسايل وفيديوهات."},{"s":"A","en":"Have you tried turning off notifications?","ar":"جربت تقفل الإشعارات؟"},{"s":"B","en":"Yes, it helped a little.","ar":"أيوه، ساعد شوية."}],"vocab":[{"en":"spend time","ar":"يقضي وقت"},{"en":"use","ar":"يستخدم"},{"en":"mostly","ar":"أغلب الوقت"},{"en":"notifications","ar":"إشعارات"},{"en":"turn off","ar":"يقفل"},{"en":"download","ar":"ينزّل"}],"speak":[{"ar":"قول بتستخدم الموبايل في إيه","en":"I use my phone for messages and videos."},{"ar":"قول بتقضي وقت قد إيه","en":"I spend two hours a day on my phone."},{"ar":"اطلب مساعدة تقنية","en":"Could you help me download the app?"}],"read":{"en":"The app works offline: you can download the lessons at home and use them on the metro. Your progress is saved on the server when you connect again.","q":"الابلكيشن بيشتغل من غير نت؟","a":"Yes, you can download lessons and use them offline, and progress saves when you connect again."},"summary":["spend time on","mostly","turn off notifications"]},{"id":"en-27","level":"A2","order":27,"title":"السفر بالقطار والحجز","goal":"تحجز تذكرة قطار وتسأل عن التفاصيل","dialogue":[{"s":"A","en":"I'd like a ticket to Alexandria, please.","ar":"عايز تذكرة لإسكندرية، لو سمحت."},{"s":"B","en":"One way or return?","ar":"ذهاب فقط ولا ذهاب وعودة؟"},{"s":"A","en":"Return, coming back on Sunday.","ar":"ذهاب وعودة، راجع يوم الأحد."},{"s":"B","en":"The next train leaves at three fifteen.","ar":"القطار الجاي بيقوم تلاتة وربع."},{"s":"A","en":"Is there a quiet carriage?","ar":"فيه عربية هادية؟"},{"s":"B","en":"Yes, carriage four. It's an extra twenty pounds.","ar":"أيوه، عربية أربعة. بزيادة عشرين جنيه."}],"vocab":[{"en":"one way","ar":"ذهاب فقط"},{"en":"return","ar":"ذهاب وعودة"},{"en":"platform","ar":"رصيف"},{"en":"carriage","ar":"عربية قطار"},{"en":"delay","ar":"تأخير"},{"en":"on time","ar":"في الميعاد"}],"speak":[{"ar":"اطلب تذكرة ذهاب وعودة","en":"A return ticket, please."},{"ar":"اسأل القطار بيقوم امتى","en":"What time does the train leave?"},{"ar":"اسأل عن الرصيف","en":"Which platform is it?"}],"read":{"en":"The 3:15 train to Alexandria is delayed by twenty minutes. Passengers should wait on platform two. The quiet carriage is at the front of the train.","q":"القطار متأخر قد إيه؟ وفي أي رصيف؟","a":"It is delayed by twenty minutes, on platform two."},"summary":["one way / return","What time does it leave?","delayed by"]},{"id":"en-28","level":"A2","order":28,"title":"المناسبات والحفلات","goal":"تعزم حد وتقبل العزومة","dialogue":[{"s":"A","en":"We're having a small party on Friday. Can you come?","ar":"عندنا حفلة صغيرة يوم الجمعة. تقدر تيجي؟"},{"s":"B","en":"I'd love to. What time does it start?","ar":"نفسي أجي. بتبدأ الساعة كام؟"},{"s":"A","en":"At eight. Bring your family if you like.","ar":"تمانية. هات عيلتك لو حبيت."},{"s":"B","en":"Thanks. Should I bring anything?","ar":"شكراً. أجيب حاجة معايا؟"},{"s":"A","en":"Just yourself. We have enough food.","ar":"تعالى انت بس. عندنا أكل كفاية."},{"s":"B","en":"Perfect. See you on Friday.","ar":"تمام. أشوفك الجمعة."}],"vocab":[{"en":"party","ar":"حفلة"},{"en":"invite","ar":"يعزم"},{"en":"I'd love to","ar":"نفسي أجي"},{"en":"bring","ar":"يجيب"},{"en":"enough","ar":"كفاية"},{"en":"see you","ar":"أشوفك"}],"speak":[{"ar":"اعزم حد على حفلة","en":"Can you come to my party on Friday?"},{"ar":"اقبل عزومة","en":"I'd love to, thank you."},{"ar":"اعتذر بأدب","en":"I'm sorry, I can't come on Friday."}],"read":{"en":"Thank you for inviting us. We would love to come, but we are travelling that weekend. Could we visit you the week after?","q":"ليه مش هيقدروا ييجوا؟","a":"Because they are travelling that weekend."},"summary":["Can you come?","I'd love to","I'm sorry, I can't"]},{"id":"en-29","level":"A2","order":29,"title":"الطوارئ والأمان","goal":"تطلب مساعدة بسرعة في موقف صعب","dialogue":[{"s":"A","en":"Help! My bag was stolen.","ar":"النجدة! شنطتي اتسرقت."},{"s":"B","en":"Where did it happen?","ar":"حصل فين؟"},{"s":"A","en":"Near the station, ten minutes ago.","ar":"جنب المحطة، من عشر دقايق."},{"s":"B","en":"What was inside?","ar":"كان فيها إيه؟"},{"s":"A","en":"My passport, my phone and some money.","ar":"جوازي، وموبايلي، وشوية فلوس."},{"s":"B","en":"Call this number. They can help you today.","ar":"اتصل بالرقم ده. هيساعدوك النهارده."}],"vocab":[{"en":"stolen","ar":"اتسرق"},{"en":"happen","ar":"يحصل"},{"en":"police station","ar":"قسم الشرطة"},{"en":"emergency","ar":"طوارئ"},{"en":"lost","ar":"ضايع"},{"en":"report","ar":"يبلّغ"}],"speak":[{"ar":"اطلب مساعدة","en":"I need help, please."},{"ar":"قول حاجة اتسرقت","en":"My phone was stolen."},{"ar":"قول حصل فين وامتى","en":"It happened near the station, ten minutes ago."}],"read":{"en":"If you lose your passport, go to the police station first and get a report. Then contact your embassy with the report and a copy of your passport.","q":"أول حاجة تعملها إيه؟","a":"Go to the police station and get a report."},"summary":["My bag was stolen","It happened ...","I need help"]},{"id":"en-30","level":"A2","order":30,"title":"محادثة حرة: قهوة وتعارف","goal":"تفتح كلام وتكمّله من غير سكربت","dialogue":[{"s":"A","en":"Is this seat free?","ar":"الكرسي ده فاضي؟"},{"s":"B","en":"Yes, please sit down.","ar":"أيوه، اتفضل اقعد."},{"s":"A","en":"Thanks. Do you come here often?","ar":"شكراً. بتيجي هنا كتير؟"},{"s":"B","en":"Almost every morning before work.","ar":"تقريباً كل صباح قبل الشغل."},{"s":"A","en":"What do you do?","ar":"بتشتغل إيه؟"},{"s":"B","en":"I'm a designer. And you?","ar":"أنا مصمم. وانت؟"}],"vocab":[{"en":"Is this seat free?","ar":"الكرسي ده فاضي؟"},{"en":"Do you come here often?","ar":"بتيجي هنا كتير؟"},{"en":"almost","ar":"تقريباً"},{"en":"before","ar":"قبل"},{"en":"actually","ar":"في الحقيقة"},{"en":"by the way","ar":"بالمناسبة"}],"speak":[{"ar":"اسأل لو الكرسي فاضي","en":"Is this seat free?"},{"ar":"افتح كلام مع حد","en":"Do you come here often?"},{"ar":"قول إيه اللي بتعمله","en":"I'm a designer."}],"read":{"en":"I met Ahmed on the train last month. We started talking about football, and we discovered we support the same team. Now we watch matches together.","q":"اتعرفوا على بعض إزاي؟","a":"They met on the train and started talking about football."},"summary":["Is this seat free?","Do you come here often?","by the way"]}];
+var PLACEMENT = [{"id":"p01","level":"A0","skill":"مفردات","text":"cat","q":"الكلمة دي معناها إيه؟","options":["قطة","كلب","بيت","عربية"],"answer":0},{"id":"p02","level":"A0","skill":"مفردات","text":"water","q":"الكلمة دي معناها إيه؟","options":["عيش","مياه","لبن","شاي"],"answer":1},{"id":"p03","level":"A0","skill":"تحيات","text":"Hello, my name ___ Sara.","q":"كمّل الجملة","options":["am","is","are","be"],"answer":1},{"id":"p04","level":"A1","skill":"قواعد","text":"I ___ from Egypt.","q":"كمّل الجملة","options":["is","are","am","be"],"answer":2},{"id":"p05","level":"A1","skill":"مفردات","text":"I drink coffee every ___ .","q":"كمّل الجملة","options":["morning","green","seven","fast"],"answer":0},{"id":"p06","level":"A1","skill":"قواعد","text":"She ___ two brothers.","q":"كمّل الجملة","options":["have","has","is","are"],"answer":1},{"id":"p07","level":"A1","skill":"قراءة","text":"Omar is a teacher. He works in a school. Where does he work?","q":"اقرا واختار","options":["في مستشفى","في مدرسة","في بنك","في مطعم"],"answer":1},{"id":"p08","level":"A2","skill":"قواعد","text":"I ___ to the market yesterday.","q":"كمّل الجملة","options":["go","goes","went","going"],"answer":2},{"id":"p09","level":"A2","skill":"مفردات","text":"The opposite of 'expensive' is ___ .","q":"اختار الصح","options":["cheap","fast","heavy","quiet"],"answer":0},{"id":"p10","level":"A2","skill":"قواعد","text":"There ___ three rooms in my flat.","q":"كمّل الجملة","options":["is","are","was","has"],"answer":1},{"id":"p11","level":"A2","skill":"قراءة","text":"The shop opens at nine and closes at five. On Friday it opens at two. When does it open on Friday?","q":"اقرا واختار","options":["الساعة تسعة","الساعة خمسة","الساعة تمانية","الساعة اتنين"],"answer":3},{"id":"p12","level":"A2","skill":"قواعد","text":"She has lived here ___ 2020.","q":"كمّل الجملة","options":["for","since","from","at"],"answer":1},{"id":"p13","level":"B1","skill":"قواعد","text":"If it rains tomorrow, we ___ at home.","q":"كمّل الجملة","options":["stay","stayed","will stay","staying"],"answer":2},{"id":"p14","level":"B1","skill":"مفردات","text":"He was ___ because he missed the bus.","q":"اختار الصح","options":["annoyed","delicious","careful","wide"],"answer":0},{"id":"p15","level":"B1","skill":"قراءة","text":"Although the flat is small, it is close to the metro and the rent is reasonable. What is the main advantage?","q":"اقرا واختار","options":["إنها كبيرة","قربها من المترو وسعرها معقول","فيها جنينة","الدور عالي"],"answer":1},{"id":"p16","level":"B1","skill":"قواعد","text":"I've been working here ___ three years.","q":"كمّل الجملة","options":["since","for","during","ago"],"answer":1},{"id":"p17","level":"B1","skill":"قواعد","text":"The report ___ by the manager yesterday.","q":"كمّل الجملة","options":["wrote","was written","is writing","has wrote"],"answer":1},{"id":"p18","level":"B2","skill":"مفردات","text":"The meeting was ___ because nobody had prepared.","q":"اختار الصح","options":["cancelled","delicious","tall","quiet"],"answer":0},{"id":"p19","level":"B2","skill":"قراءة","text":"The study found that learners who tested themselves remembered more than those who simply reread their notes. What does this suggest?","q":"اقرا واختار","options":["القراءة المتكررة أفضل","الاختبار الذاتي أنفع","المذاكرة بالليل أفضل","الملاحظات مش مهمة"],"answer":1},{"id":"p20","level":"B2","skill":"قواعد","text":"Had I known about the delay, I ___ earlier.","q":"كمّل الجملة","options":["would leave","would have left","left","will leave"],"answer":1},{"id":"p21","level":"B2","skill":"مفردات","text":"She ___ the offer politely, saying she needed more time.","q":"اختار الصح","options":["declined","climbed","boiled","measured"],"answer":0},{"id":"p22","level":"C1","skill":"مفردات","text":"His argument was convincing, but it ___ several important facts.","q":"اختار الصح","options":["omitted","arrived","repaired","boiled"],"answer":0},{"id":"p23","level":"C1","skill":"قواعد","text":"Not only ___ late, but he also forgot the documents.","q":"كمّل الجملة","options":["he was","was he","he is","is he"],"answer":1},{"id":"p24","level":"C1","skill":"قراءة","text":"The policy was introduced with the best of intentions; nonetheless, its long-term effects remain contested among economists. What is the writer's attitude?","q":"اقرا واختار","options":["تأييد كامل","رفض تام","تحفّظ: النوايا حسنة لكن النتايج محل خلاف","لا رأي"],"answer":2}];
+var VIDEOS = [{"id":"en-v-a1-01","level":"A1","order":1,"title":"التحيات والتعريف بالنفس","titleEn":"Welcome!","teaches":"تقول اسمك، تسأل عن اسم حد، وتقول Nice to meet you.","src":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/5/5f/5f00c78a-0f84-41e6-949d-bd808bcadf50_480p.mp4?cb=edc3e5eec","poster":"https://gdb.voanews.com/1e57f8a7-bd44-47a3-9a67-e2527c65ff93_w1200_h630.jpg","page":"https://learningenglish.voanews.com/a/lets-learn-english-lesson-one/3111026.html","source":"VOA Learning English — Let's Learn English 1, Lesson 1","quiz":[{"q":"Pete بيسأل Anna عن إيه؟","options":["Her name","Her job","Her apartment","Her phone number"],"answer":0},{"q":"Anna بتهجّي اسمها إزاي؟","options":["A-N-N-A","A-N-A","A-N-N-A-H","A-N-E-A"],"answer":0},{"q":"إزاي تقول «تشرّفنا» بالإنجليزي؟","options":["Nice to meet you","See you later","Good morning","I'm sorry"],"answer":0},{"q":"Anna ساكنة فين؟","options":["In a new apartment","In a hotel","With Pete","At a school"],"answer":0}]},{"id":"en-v-a1-02","level":"A1","order":2,"title":"التليفون والبيت","titleEn":"I'm Here!","teaches":"تتكلم في التليفون، تسأل عن مكان، وتقول إنك عايز تعمل حاجة.","src":"https://voa-video-ns.akamaized.net/pangeavideo/2016/05/0/02/027f8fdd-e9b0-409c-8618-45be49fcefe8_hq.mp4?cb=ecfb9e14d","poster":"https://gdb.voanews.com/3152256f-2e72-4825-8789-da8a46b6c55c_w1200_h630.jpg","page":"https://learningenglish.voanews.com/a/lets-learn-english-lesson-3-i-am-here/3126527.html","source":"VOA Learning English — Let's Learn English 1, Lesson 3","quiz":[{"q":"Anna بتسكن مع مين؟","options":["Marsha","Pete","Her family","She lives alone"],"answer":0},{"q":"Anna عايزة تعمل إيه؟","options":["Cook dinner","Go to work","Call Pete","Sleep"],"answer":0},{"q":"أول مرة اتصلت، رد عليها مين؟","options":["A man who was not Marsha","Marsha","Pete","Nobody answered"],"answer":0},{"q":"السوبر ماركت فين؟","options":["At 1500 Irving Street","At 1400 Irving Street","Next to the school","Inside the apartment building"],"answer":0}]},{"id":"en-v-a1-03","level":"A1","order":3,"title":"أوض البيت","titleEn":"Where Are You?","teaches":"تسمّي أوض البيت وتقول بتعمل إيه في كل أوضة.","src":"https://voa-video-ns.akamaized.net/pangeavideo/2016/05/c/ce/ce630bdd-1ffd-4c63-aca7-4bdff50fc7ba_hq.mp4?cb=ed0a575e6","poster":"https://gdb.voanews.com/b519a7a9-6e70-4459-aeb7-26e8fc42315f_w1200_h630.jpg","page":"https://learningenglish.voanews.com/a/lets-learn-english-lesson-5-where-are-you/3168971.html","source":"VOA Learning English — Let's Learn English 1, Lesson 5","quiz":[{"q":"فين بنطبخ؟","options":["In the kitchen","In the living room","In the bedroom","In the bathroom"],"answer":0},{"q":"«We relax in the living room» معناها إيه؟","options":["بنرتاح في الصالة","بننام في الأوضة","بناكل في المطبخ","بنغسل في الحمام"],"answer":0},{"q":"فين بننام؟","options":["In the bedroom","In the kitchen","In the living room","In the bathroom"],"answer":0},{"q":"Anna كانت فين أول ما نادت على Marsha؟","options":["In the kitchen","In the bedroom","In the bathroom","In the living room"],"answer":0}]},{"id":"en-v-a2-01","level":"A2","order":1,"title":"انت منين؟","titleEn":"Where Are You From?","teaches":"تسأل عن البلد والجنسية، وتتكلم عن الأماكن اللي بتحبها.","src":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/d/dd/ddc153c2-e1b2-4d09-b8ba-67172e1f88fe_480p.mp4?cb=edc3faf05","poster":"https://gdb.voanews.com/dc044df8-8a73-442d-a994-09165bd45921_w1200_h630.jpg","page":"https://learningenglish.voanews.com/a/lets-learn-english-lesson-16-where-are-you-from/3355849.html","source":"VOA Learning English — Let's Learn English 1, Lesson 16","quiz":[{"q":"Sabrina جاية منين؟","options":["Bangladesh","India","Egypt","Spain"],"answer":0},{"q":"جنسيتها إيه؟","options":["Bangladeshi","Bangladesh","Indian","American"],"answer":0},{"q":"بتحب تعمل إيه في واشنطن؟","options":["Walking around and looking at monuments","Shopping in big stores","Cooking with friends","Watching films"],"answer":0},{"q":"النصب التذكاري المفضل عندها؟","options":["The Lincoln Memorial","The Washington Monument","The History Museum","The Capitol"],"answer":0}]},{"id":"en-v-a2-02","level":"A2","order":2,"title":"احكي عن امبارح","titleEn":"Yesterday Was Amazing!","teaches":"تحكي عن حاجة حصلت في الماضي، وتفرّق بين الماضي والحاضر.","src":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/2/24/240be8a1-701d-4fd2-b6f0-5fa9dda5d188_480p.mp4?cb=edc3fc52e","poster":"https://gdb.voanews.com/5b96ad6a-784a-45dd-8186-9a714faad2b1_w1200_h630.jpg","page":"https://learningenglish.voanews.com/a/lets-learn-english-lesson-24-yesterday-was-amazing/3439164.html","source":"VOA Learning English — Let's Learn English 1, Lesson 24","quiz":[{"q":"Anna بتكتب letter لمين؟","options":["Penelope","Marsha","Pete","Sabrina"],"answer":0},{"q":"شافت إيه في الشارع؟","options":["A big festival","A new supermarket","A museum","An old friend"],"answer":0},{"q":"المهرجان كان بيعرض ثقافة إيه؟","options":["The Basque culture","American culture","Egyptian culture","Chinese culture"],"answer":0},{"q":"اسم اللعبة اللي لعبوها؟","options":["Pilota","Football","Basketball","Tennis"],"answer":0}]},{"id":"en-v-a2-03","level":"A2","order":3,"title":"نطبخ سوا","titleEn":"Let's Make Dinner!","teaches":"تتكلم عن التسوق والأكل، وتستخدم الطلب والأمر.","src":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/9/96/961080a9-4397-411e-a79f-dfa874e4c5ca_480p.mp4?cb=edc43ab4c","poster":"https://gdb.voanews.com/b50f4543-a480-4d3a-a600-0759323cb59c_w1200_h630.jpg","page":"https://learningenglish.voanews.com/a/lets-learn-english-lesson-35-lets-make-dinner/3571922.html","source":"VOA Learning English — Let's Learn English 1, Lesson 35","quiz":[{"q":"مين اللي بيطبخ في الحكاية؟","options":["Marsha","Anna","Pete","Their guests"],"answer":0},{"q":"Anna كانت مسؤولة عن إيه؟","options":["The shopping","The cooking","The cleaning","Calling the guests"],"answer":0},{"q":"Marsha طلبت منها تعمل إيه؟","options":["Buy all the ingredients on the list","Cook dinner before she comes","Call the guests","Clean the kitchen"],"answer":0},{"q":"Marsha قالت إيه عن المشتريات؟","options":["This is all wrong","This is perfect","This is too expensive","This is too little"],"answer":0}]},{"id":"en-v-b1-01","level":"B1","order":1,"title":"الشغل والاجتماعات","titleEn":"Budget Cuts","teaches":"تتكلم عن الشغل، وتنقل كلام سمعته، وتستخدم present perfect.","src":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/7/7a/7a055fd0-0345-41e4-b24d-37df1736f3d1_480p.mp4?cb=edc3e694c","poster":"https://gdb.voanews.com/11e8912a-afe5-438b-adc4-b7ce00d63ae6_w1200_h630.png","page":"https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson1/3960391.html","source":"VOA Learning English — Let's Learn English 2, Lesson 1","quiz":[{"q":"الاجتماع عن إيه حسب كلام Jonathan؟","options":["Budget cuts","A new boss","A holiday","New computers"],"answer":0},{"q":"مين اللي سمع الكلام في المبنى؟","options":["Jonathan","Pete","Marsha","Ashley"],"answer":0},{"q":"مين اللي «بيعرف كل حاجة» في الشركة؟","options":["Mark in Accounting","Jonathan","Anna's boss","Pete"],"answer":0},{"q":"Anna قالت إننا لازم نعمل إيه؟","options":["Not gossip","Ask the boss","Leave early","Call a friend"],"answer":0}]},{"id":"en-v-b1-02","level":"B1","order":2,"title":"الشرط والوقاية","titleEn":"Save the Bees!","teaches":"تستخدم جمل الشرط Type 1 و Type 2، وتتكلم عن الوقاية والحماية.","src":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/d/d7/d71f7385-7af3-4032-b1a8-3e543cf0cac0_480p.mp4?cb=edc3e7ade","poster":"https://gdb.voanews.com/25a8ecdf-21af-46bb-9b09-95726f9f0eeb_w1200_h630.png","page":"https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-13-save-the-bees/4145716.html","source":"VOA Learning English — Let's Learn English 2, Lesson 13","quiz":[{"q":"Anna كانت خايفة من إيه؟","options":["Bees","Dogs","Heights","The dark"],"answer":0},{"q":"البشكير بيلبس إيه عشان يحمي نفسه؟","options":["A veil, a suit and gloves","A hat and boots","A mask only","Nothing special"],"answer":0},{"q":"الدخان بيعمل إيه في النحل؟","options":["It keeps the bees calm","It makes the bees angry","It kills the bees","It does nothing"],"answer":0},{"q":"جملة «If I use a smoker, the bees will stay calm» نوعها إيه؟","options":["Type 1 conditional","Type 2 conditional","Past simple","Present perfect"],"answer":0}]},{"id":"en-v-b2-01","level":"B2","order":1,"title":"الهدايا والأسرار","titleEn":"Trash to Treasure, Part 1","teaches":"تتكلم عن الوعود والأسرار، وتفرّق بين talk و speak.","src":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/3/33/33288430-6fd2-49ab-aa0d-e7bcca6f13d8_480p.mp4?cb=edc3e8066","poster":"https://gdb.voanews.com/0559efe6-5198-4cdd-ab24-141264191f2c_w1200_h630.jpg","page":"https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-21/4273059.html","source":"VOA Learning English — Let's Learn English 2, Lesson 21","quiz":[{"q":"Anna وعدت Pete بإيه؟","options":["Not to tell anyone","To buy a cake","To call him later","To invite Ashley"],"answer":0},{"q":"Pete عنده إيه قريب؟","options":["A birthday","A new job","A long holiday","An exam"],"answer":0},{"q":"Ashley قالت لها تشتري منين؟","options":["Tanglewood Works","The supermarket","The mall","Online"],"answer":0},{"q":"Anna قررت تعمل إيه غريب لـ Pete؟","options":["Rent a clown","Buy a big cake","Make a video","Write a song"],"answer":0}]},{"id":"en-v-b2-02","level":"B2","order":2,"title":"الشبه والوصف","titleEn":"Look-alikes","teaches":"توصف الشكل والشخصية، وتستخدم could و might للاحتمال.","src":"https://voa-video-ns.akamaized.net/pangeavideo/2021/02/d/de/de2c2542-eef8-44b2-b2c0-baf24135549a_480p.mp4?cb=ede5e8c19","poster":"https://gdb.voanews.com/c8deae19-144a-4a97-ab93-866e14716a5f_w1200_h630.jpg","page":"https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-26/4350607.html","source":"VOA Learning English — Let's Learn English 2, Lesson 26","quiz":[{"q":"المقال اللي Anna بتقراه عن إيه؟","options":["People who look like each other","New jobs in the city","Travel around the world","Food from different countries"],"answer":0},{"q":"Pete قابل مين في الشغل؟","options":["A woman who looks like Anna","Anna's sister","A new boss","An old friend"],"answer":0},{"q":"شكلها إيه؟","options":["Tall with curly hair","Short with straight hair","Tall with short black hair","Short with blonde hair"],"answer":0},{"q":"شغلتها إيه؟","options":["A career consultant","A teacher","A cook","A journalist"],"answer":0}]}];
+
+
+/* ============================================================
+   3) أدوات صغيرة
+   ============================================================ */
+function $(sel, root) { return (root || document).querySelector(sel); }
+function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function pageUrl() {
+  if (location.protocol === 'file:') return '';
+  var u = location.origin + location.pathname;
+  return u.replace(/index\.html$/, '');
+}
+
+function arError(msg) {
+  var m = String(msg || '');
+  if (/invalid login credentials/i.test(m)) return 'الإيميل أو الباسورد غلط.';
+  if (/email not confirmed/i.test(m)) return 'لازم تأكد إيميلك الأول. افتح الإيميل واضغط على اللينك.';
+  if (/user already registered|already been registered/i.test(m)) return 'الإيميل ده متسجل قبل كده. جرّب تسجيل الدخول.';
+  if (/password should be at least|password.*characters/i.test(m)) return 'الباسورد لازم ٦ حروف على الأقل.';
+  if (/invalid format|unable to validate email/i.test(m)) return 'الإيميل شكله مش صح.';
+  if (/rate limit|too many requests|email rate/i.test(m)) return 'بعتنا إيميلات كتير دلوقتي. استنى شوية وجرّب تاني.';
+  if (/security purposes|only request this once|once every/i.test(m)) return 'طلبت لينك قبل كده قريب. استنى دقيقة وجرّب تاني.';
+  if (/signups not allowed/i.test(m)) return 'التسجيل الجديد مقفول في المشروع ده.';
+  if (/not enabled|unsupported provider|provider is not enabled/i.test(m)) return 'تسجيل جوجل مش مفعّل في مشروع Supabase لسه.';
+  if (/redirect.*not allowed|url not allowed/i.test(m)) return 'اللينك ده مش مسموح في إعدادات Supabase. ضيفه في Redirect URLs.';
+  if (/auth session missing|session.*missing|jwt expired/i.test(m)) return 'الجلسة انتهت. سجّل دخول تاني.';
+  if (/failed to fetch|network|load failed/i.test(m)) return 'مشكلة في الاتصال. اتأكد من النت وجرّب تاني.';
+  if (/missing.*apikey|invalid api key|no api key/i.test(m)) return 'إعدادات Supabase مش مظبوطة. راجع الرابط والمفتاح في أول الملف.';
+  return m || 'حصلت مشكلة. جرّب تاني.';
+}
+
+var GOOGLE_ICON = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.7 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.4 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.7c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.8-10.3 6.8-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.3.8-4.7l-7.9-6.1C1 16.4 0 20.1 0 24s1 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.6l-7.6-5.9c-2 1.4-4.7 2.4-7.6 2.4-6.3 0-11.6-3.9-13.5-9.3l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>';
+
+var toastTimer = null;
+function toast(msg) {
+  var el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+}
+function go(hash) { if (location.hash !== '#' + hash) location.hash = hash; else route(); }
+
+var LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+var LEVEL_LABEL = { A0: 'صفر', A1: 'مبتدئ', A2: 'أساسي', B1: 'متوسط', B2: 'متوسط عالي', C1: 'متقدم', C2: 'إتقان' };
+function levelLabel(l) { return LEVEL_LABEL[l] || l || ''; }
+
+function ageBand(age) {
+  var n = Number(age);
+  if (!isFinite(n) || n < 1) return '18+';
+  if (n < 6) return '1-5';
+  if (n < 10) return '6-9';
+  if (n < 14) return '10-13';
+  if (n < 18) return '14-17';
+  return '18+';
+}
+function ageNote(band) {
+  if (band === '1-5') return 'المسار ده للأب: الأب بيشغّل، والطفل بيسمع. مش كورس للطفل لوحده، ولسه مش مبني في النسخة الأولى.';
+  if (band === '6-9' || band === '10-13') return 'مسار الأطفال لسه مش مبني في النسخة الأولى. هتشتغل بمسار الكبار، والجلسات هتبقى أقصر.';
+  return '';
+}
+function getLesson(id) {
+  for (var i = 0; i < LESSONS.length; i++) if (LESSONS[i].id === id) return LESSONS[i];
+  return null;
+}
+function lessonsForLevel(level) {
+  var idx = LEVELS.indexOf(level);
+  var wanted = LEVELS.slice(Math.max(0, idx - 1), idx + 2);
+  var list = LESSONS.filter(function (l) { return wanted.indexOf(l.level) >= 0; });
+  return list.length ? list : LESSONS;
+}
+function nextLesson(level, doneIds) {
+  var pool = lessonsForLevel(level);
+  var done = {};
+  (doneIds || []).forEach(function (id) { done[id] = 1; });
+  for (var i = 0; i < pool.length; i++) if (!done[pool[i].id]) return pool[i];
+  return pool[0] || LESSONS[0];
+}
+function levelFromRank(rank) {
+  if (rank <= 3) return 'A0';
+  if (rank <= 7) return 'A1';
+  if (rank <= 12) return 'A2';
+  if (rank <= 17) return 'B1';
+  if (rank <= 21) return 'B2';
+  return 'C1';
+}
+
+var VOCAB_INDEX = {};
+var ALL_VOCAB = [];
+LESSONS.forEach(function (l) {
+  (l.vocab || []).forEach(function (v) {
+    var id = l.id + ':' + v.en;
+    VOCAB_INDEX[id] = { itemId: id, en: v.en, ar: v.ar, lessonId: l.id };
+  });
+});
+Object.keys(VOCAB_INDEX).forEach(function (k) { ALL_VOCAB.push(VOCAB_INDEX[k]); });
+
+var BOX_DAYS = [1, 3, 7, 21, 60];
+function nextBox(box, correct) {
+  var b = isFinite(box) ? Number(box) : 0;
+  if (!correct) return 0;
+  return Math.min(b + 1, BOX_DAYS.length - 1);
+}
+function dueDateFor(box) {
+  var b = Math.max(0, Math.min(Number(box) || 0, BOX_DAYS.length - 1));
+  var d = new Date();
+  d.setDate(d.getDate() + BOX_DAYS[b]);
+  return d.toISOString();
+}
+function isDue(entry) { return !!(entry && entry.dueAt && new Date(entry.dueAt).getTime() <= Date.now()); }
+
+function lessonVocab(lesson) {
+  return (lesson && lesson.vocab ? lesson.vocab : []).map(function (v) {
+    return { itemId: lesson.id + ':' + v.en, en: v.en, ar: v.ar, lessonId: lesson.id };
+  });
+}
+function buildReviewQueue(progressMap, lesson, limit) {
+  limit = limit || 6;
+  var due = ALL_VOCAB.filter(function (v) { return isDue(progressMap[v.itemId]); });
+  var own = lessonVocab(lesson);
+  var seen = {};
+  var out = [];
+  due.concat(own).forEach(function (v) {
+    if (seen[v.itemId] || out.length >= limit) return;
+    seen[v.itemId] = 1;
+    out.push(v);
+  });
+  return out;
+}
+function distractorsFor(item, count) {
+  count = count || 3;
+  var pool = ALL_VOCAB.filter(function (v) { return v.ar !== item.ar; });
+  var picked = [], used = {};
+  var guard = 0;
+  while (picked.length < count && guard < 200) {
+    guard++;
+    var cand = pool[Math.floor(Math.random() * pool.length)];
+    if (!cand || used[cand.ar]) continue;
+    used[cand.ar] = 1;
+    picked.push(cand.ar);
+  }
+  return picked;
+}
+function streakDays(completions) {
+  var days = {};
+  (completions || []).forEach(function (c) {
+    if (!c.at) return;
+    days[new Date(c.at).toDateString()] = 1;
+  });
+  var n = 0, d = new Date();
+  while (days[d.toDateString()]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+/* ============================================================
+   4) الكلام (سماع + ميكروفون)
+   ============================================================ */
+function canSpeak() { return 'speechSynthesis' in window; }
+function speak(text, lang) {
+  if (!canSpeak() || !text) return;
+  try {
+    window.speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(String(text));
+    u.lang = lang || 'en-US';
+    u.rate = 0.92;
+    var voices = window.speechSynthesis.getVoices();
+    for (var i = 0; i < voices.length; i++) {
+      if (voices[i].lang && voices[i].lang.toLowerCase().indexOf('en') === 0) { u.voice = voices[i]; break; }
+    }
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function canListen() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+function listen(opts) {
+  var Ctor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Ctor) { opts.onError('المتصفح ده مش بيدعم التعرف على الكلام. استخدم Chrome أو اكتب إجابتك.'); return null; }
+  var rec = new Ctor();
+  rec.lang = 'en-US';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  rec.continuous = false;
+  rec.onresult = function (ev) {
+    var t = (ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || '';
+    opts.onResult(t);
+  };
+  rec.onerror = function (ev) {
+    var map = {
+      'not-allowed': 'الميكروفون مقفول. افتح الإذن من إعدادات المتصفح.',
+      'no-speech': 'مسعتش صوت. جرّب تاني واتكلم أوضح.',
+      'audio-capture': 'مفيش ميكروفون متاح.',
+      'network': 'التعرف على الكلام محتاج نت.'
+    };
+    opts.onError(map[ev.error] || 'حصلت مشكلة في الميكروفون.');
+  };
+  rec.onend = function () { if (opts.onEnd) opts.onEnd(); };
+  try { rec.start(); } catch (e) { opts.onError('مش قادر أشغّل الميكروفون.'); }
+  return rec;
+}
+function wordsMatch(said, target) {
+  var clean = function (s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).filter(Boolean);
+  };
+  var a = clean(said), b = clean(target);
+  if (!a.length || !b.length) return 0;
+  var hit = 0;
+  b.forEach(function (w) { if (a.indexOf(w) >= 0) hit++; });
+  return hit / b.length;
+}
+
+/* ============================================================
+   5) التخزين: Supabase لو فيه إعداد، وإلا localStorage
+   ============================================================ */
+var sbClient = null;
+function loadSupabase() {
+  if (DEMO) return Promise.resolve(null);
+  if (sbClient) return Promise.resolve(sbClient);
+  function make() {
+    sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true }
+    });
+    return sbClient;
+  }
+  if (window.supabase && window.supabase.createClient) return Promise.resolve(make());
+  return new Promise(function (resolve, reject) {
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js';
+    s.onload = function () { try { resolve(make()); } catch (e) { reject(e); } };
+    s.onerror = function () { reject(new Error('مش قادر أحمّل مكتبة Supabase. اتأكد من النت وجرّب تاني.')); };
+    document.head.appendChild(s);
+  });
+}
+
+var LS = {
+  users: 'lisan.users', session: 'lisan.session', profiles: 'lisan.profiles',
+  progress: 'lisan.progress', completions: 'lisan.completions', messages: 'lisan.messages'
+};
+function readLS(key, fallback) {
+  try {
+    var raw = window.localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) { return fallback; }
+}
+function writeLS(key, value) { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
+
+var store = {
+  getSession: function () {
+    if (DEMO) return Promise.resolve(readLS(LS.session, null));
+    return loadSupabase().then(function (c) { return c.auth.getSession(); }).then(function (res) {
+      var u = res && res.data && res.data.session && res.data.session.user;
+      if (!u) return null;
+      var md = u.user_metadata || {};
+      return { id: u.id, email: u.email, name: md.display_name || md.full_name || md.name || String(u.email || '').split('@')[0] };
+    });
+  },
+  signUp: function (name, email, password) {
+    if (DEMO) {
+      var users = readLS(LS.users, {});
+      var id = 'local:' + String(email).trim().toLowerCase();
+      if (users[id]) return Promise.reject(new Error('الإيميل ده مستخدم قبل كده. جرّب تسجيل الدخول.'));
+      users[id] = { id: id, email: email, password: password, name: name };
+      writeLS(LS.users, users);
+      var s = { id: id, email: email, name: name };
+      writeLS(LS.session, s);
+      return Promise.resolve({ user: s, needsConfirm: false });
+    }
+    return loadSupabase().then(function (c) {
+      return c.auth.signUp({ email: email, password: password, options: { data: { display_name: name } } });
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      if (!res.data.session) return { user: null, needsConfirm: true };
+      return { user: { id: res.data.user.id, email: res.data.user.email, name: name }, needsConfirm: false };
+    });
+  },
+  signIn: function (email, password) {
+    if (DEMO) {
+      var users = readLS(LS.users, {});
+      var id = 'local:' + String(email).trim().toLowerCase();
+      var u = users[id];
+      if (!u || u.password !== password) return Promise.reject(new Error('الإيميل أو الباسورد غلط.'));
+      var s = { id: id, email: u.email, name: u.name };
+      writeLS(LS.session, s);
+      return Promise.resolve({ user: s });
+    }
+    return loadSupabase().then(function (c) {
+      return c.auth.signInWithPassword({ email: email, password: password });
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      return { user: { id: res.data.user.id, email: res.data.user.email, name: (res.data.user.user_metadata && res.data.user.user_metadata.display_name) || '' } };
+    });
+  },
+  signOut: function () {
+    if (DEMO) { writeLS(LS.session, null); return Promise.resolve(); }
+    return loadSupabase().then(function (c) { return c.auth.signOut(); });
+  },
+  getProfile: function (userId) {
+    if (DEMO) { var all = readLS(LS.profiles, {}); return Promise.resolve(all[userId] || null); }
+    return loadSupabase().then(function (c) {
+      return c.from('profiles').select('*').eq('id', userId).maybeSingle();
+    }).then(function (res) { return res.error ? null : res.data; });
+  },
+  saveProfile: function (userId, patch) {
+    if (DEMO) {
+      var all = readLS(LS.profiles, {});
+      var next = Object.assign({}, all[userId] || {}, patch, { id: userId });
+      all[userId] = next;
+      writeLS(LS.profiles, all);
+      return Promise.resolve(next);
+    }
+    return loadSupabase().then(function (c) {
+      return c.from('profiles').upsert(Object.assign({ id: userId }, patch, { updated_at: new Date().toISOString() }), { onConflict: 'id' }).select().maybeSingle();
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      return res.data;
+    });
+  },
+  getProgressMap: function (userId) {
+    if (DEMO) { var all = readLS(LS.progress, {}); return Promise.resolve(all[userId] || {}); }
+    return loadSupabase().then(function (c) {
+      return c.from('progress').select('item_id,box,due_at,reps').eq('user_id', userId);
+    }).then(function (res) {
+      var map = {};
+      ((res.data) || []).forEach(function (r) { map[r.item_id] = { box: r.box, dueAt: r.due_at, reps: r.reps }; });
+      return map;
+    });
+  },
+  recordAnswer: function (userId, itemId, correct, current) {
+    var box = nextBox(current ? current.box : 0, correct);
+    var entry = { box: box, dueAt: dueDateFor(box), reps: ((current && current.reps) || 0) + 1 };
+    if (DEMO) {
+      var all = readLS(LS.progress, {});
+      var mine = all[userId] || {};
+      mine[itemId] = entry;
+      all[userId] = mine;
+      writeLS(LS.progress, all);
+      return Promise.resolve(entry);
+    }
+    return loadSupabase().then(function (c) {
+      return c.from('progress').upsert({
+        user_id: userId, item_id: itemId, box: box, due_at: entry.dueAt,
+        reps: entry.reps, updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id,item_id' });
+    }).then(function () { return entry; });
+  },
+  getCompletions: function (userId) {
+    if (DEMO) { var all = readLS(LS.completions, {}); return Promise.resolve(all[userId] || []); }
+    return loadSupabase().then(function (c) {
+      return c.from('lesson_completions').select('lesson_id,score,completed_at').eq('user_id', userId).order('completed_at', { ascending: false });
+    }).then(function (res) {
+      return ((res.data) || []).map(function (r) { return { lessonId: r.lesson_id, score: r.score, at: r.completed_at }; });
+    });
+  },
+  completeLesson: function (userId, lessonId, score) {
+    var entry = { lessonId: lessonId, score: score, at: new Date().toISOString() };
+    if (DEMO) {
+      var all = readLS(LS.completions, {});
+      var mine = (all[userId] || []).filter(function (c) { return c.lessonId !== lessonId; });
+      all[userId] = [entry].concat(mine);
+      writeLS(LS.completions, all);
+      return Promise.resolve(entry);
+    }
+    return loadSupabase().then(function (c) {
+      return c.from('lesson_completions').insert({ user_id: userId, lesson_id: lessonId, score: score });
+    }).then(function () { return entry; });
+  },
+  getMessages: function (userId, kind) {
+    if (DEMO) {
+      var all = readLS(LS.messages, {});
+      return Promise.resolve(((all[userId] || {})[kind]) || []);
+    }
+    return loadSupabase().then(function (c) {
+      return c.from('messages').select('role,content,created_at').eq('user_id', userId).eq('kind', kind).order('created_at', { ascending: true }).limit(60);
+    }).then(function (res) {
+      return ((res.data) || []).map(function (r) { return { role: r.role, content: r.content }; });
+    });
+  },
+  addMessage: function (userId, kind, msg) {
+    var entry = { role: msg.role, content: msg.content, at: new Date().toISOString() };
+    if (DEMO) {
+      var all = readLS(LS.messages, {});
+      var mine = all[userId] || {};
+      mine[kind] = (mine[kind] || []).concat([entry]).slice(-60);
+      all[userId] = mine;
+      writeLS(LS.messages, all);
+      return Promise.resolve(entry);
+    }
+    return loadSupabase().then(function (c) {
+      return c.from('messages').insert({ user_id: userId, kind: kind, role: msg.role, content: msg.content });
+    }).then(function () { return entry; });
+  },
+  clearMessages: function (userId, kind) {
+    if (DEMO) {
+      var all = readLS(LS.messages, {});
+      var mine = all[userId] || {};
+      mine[kind] = [];
+      all[userId] = mine;
+      writeLS(LS.messages, all);
+      return Promise.resolve();
+    }
+    return loadSupabase().then(function (c) {
+      return c.from('messages').delete().eq('user_id', userId).eq('kind', kind);
+    });
+  },
+
+  googleUrl: function (redirectTo) {
+    if (DEMO) return Promise.reject(new Error('الميزة دي محتاجة Supabase. امشي على خطوات الإعداد الأول.'));
+    return loadSupabase().then(function (c) {
+      return c.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: redirectTo, skipBrowserRedirect: true }
+      });
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      var url = res.data && res.data.url;
+      if (!url) throw new Error('مش قادر أبدأ تسجيل جوجل.');
+      return url;
+    });
+  },
+
+  resetPassword: function (email, redirectTo) {
+    if (DEMO) return Promise.reject(new Error('الميزة دي محتاجة Supabase. امشي على خطوات الإعداد الأول.'));
+    return loadSupabase().then(function (c) {
+      return c.auth.resetPasswordForEmail(email, { redirectTo: redirectTo });
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      return true;
+    });
+  },
+
+  updatePassword: function (password) {
+    if (DEMO) return Promise.reject(new Error('الميزة دي محتاجة Supabase. امشي على خطوات الإعداد الأول.'));
+    return loadSupabase().then(function (c) {
+      return c.auth.updateUser({ password: password });
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      return true;
+    });
+  }
+};
+
+/* ============================================================
+   6) الذكاء الاصطناعي: عبر دالة Supabase، أو رد تجريبي
+   ============================================================ */
+function demoReply(mode) {
+  if (mode === 'comprehension') {
+    return 'صح في الجزء الأساسي. المعنى: الشخص بيقول إنه بيشتغل في محل قريب من السوق.\nHe works in a shop near the market.';
+  }
+  if (mode === 'friend') {
+    return "Nice, sounds like a decent day! I spent the morning drinking too much coffee. What are you up to this evening?";
+  }
+  return "That's a good start! Tell me more about your day. What did you do this morning?";
+}
+
+function askAI(mode, level, topic, messages) {
+  if (DEMO) return Promise.resolve(demoReply(mode));
+  return loadSupabase().then(function (c) {
+    return c.auth.getSession();
+  }).then(function (res) {
+    var token = res && res.data && res.data.session && res.data.session.access_token;
+    if (!token) throw new Error('محتاج تسجل دخول تاني.');
+    return fetch(SUPABASE_URL + '/functions/v1/' + FN_NAME, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + token,
+        apikey: SUPABASE_ANON_KEY
+      },
+      body: JSON.stringify({ mode: mode, level: level, topic: topic || '', messages: messages })
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (!r.ok) throw new Error(data.error || ('خطأ ' + r.status));
+        if (!data.reply) throw new Error('الرد رجع فاضي.');
+        return data.reply;
+      });
+    });
+  });
+}
+
+/* ============================================================
+   7) الحالة والهيكل
+   ============================================================ */
+var S = { user: null, profile: null, progress: {}, completions: [] };
+var views = {};
+
+function demoBanner() {
+  if (!DEMO) return '';
+  return '<div class="note" style="margin-bottom:12px">وضع التجربة: البيانات بتتحفظ في المتصفح بس. ' +
+    'لما تحط إعدادات Supabase، كل حاجة هتتحفظ في حسابك. <a href="#/tools">الإعدادات</a></div>';
+}
+
+function appbar(title, back) {
+  return '<div class="appbar">' +
+    (back ? '<a href="#' + back + '" class="pill">رجوع</a>' : '<span class="brand">لسان</span>') +
+    '<span class="muted">' + esc(title || '') + '</span>' +
+    '</div>';
+}
+
+function tabs(active) {
+  var items = [
+    ['/app', 'الرئيسية'], ['/videos', 'فيديوهات'], ['/conversation', 'محادثة'],
+    ['/read', 'قراءة ورد'], ['/chat', 'شات'], ['/progress', 'تقدمي']
+  ];
+  return '<div class="tabs">' + items.map(function (it) {
+    return '<a href="#' + it[0] + '"' + (active === it[0] ? ' aria-current="page"' : '') + '>' + it[1] + '</a>';
+  }).join('') + '</div>';
+}
+
+function userPill() {
+  var p = S.profile || {};
+  return '<span class="badge">' + esc(p.level || '—') + '</span>';
+}
+
+function needLogin(root) {
+  root.innerHTML = '<div class="wrap"><div class="card"><h2>محتاج تسجل دخول</h2>' +
+    '<p class="muted">سجل دخول أو اعمل حساب عشان نكمل.</p>' +
+    '<button class="btn teal" id="to-login">تسجيل الدخول</button></div></div>';
+  $('#to-login').onclick = function () { go('/login'); };
+}
+
+function startGoogle(errEl) {
+  if (DEMO) {
+    errEl.textContent = 'تسجيل جوجل محتاج Supabase. امشي على خطوات الإعداد الأول، وبعدها الزرار ده هيشتغل.';
+    return;
+  }
+  errEl.textContent = '';
+  if (!pageUrl()) {
+    errEl.textContent = 'لازم تفتح التطبيق من اللينك بتاعه على النت (GitHub Pages)، مش من ملف على التليفون.';
+    return;
+  }
+  store.googleUrl(pageUrl()).then(function (url) {
+    return fetch(url, { method: 'GET', redirect: 'manual' }).then(function (r) {
+      if (r.type !== 'opaqueredirect' && r.status >= 400) {
+        return r.text().then(function (t) {
+          if (/not enabled|unsupported/i.test(t)) throw new Error('PROVIDER_OFF');
+        });
+      }
+    }).catch(function (e) {
+      if (e && e.message === 'PROVIDER_OFF') throw e;
+    }).then(function () {
+      window.location.assign(url);
+    });
+  }).catch(function (e) {
+    errEl.textContent = (e && e.message === 'PROVIDER_OFF')
+      ? 'تسجيل جوجل لسه مش مفعّل في مشروع Supabase. شوف خطوة جوجل في README.'
+      : arError(e && e.message);
+  });
+}
+
+function googleButton() {
+  return '<div class="or"><span>أو</span></div>' +
+    '<button class="btn ghost" id="b-google">' + GOOGLE_ICON + ' متابعة بحساب جوجل</button>';
+}
+
+/* ============================================================
+   8) الصفحة الأولى
+   ============================================================ */
+views['/'] = function (root) {
+  root.innerHTML = '<div class="wrap">' + demoBanner() +
+    '<div class="hero"><h1>لسان</h1>' +
+    '<p class="muted">تعلّم إنجليزي بالمحادثة والاستماع، ١٠ دقايق في اليوم.</p></div>' +
+    '<div class="card">' +
+    '<ul class="list">' +
+    '<li><span>اختبار مستوى سريع يحدد تبدأ منين</span><span class="pill">دقيقتين</span></li>' +
+    '<li><span>درس يومي في خمس خطوات: مراجعة، سماع، نطق، قراءة، تلخيص</span><span class="pill">١٠ دقايق</span></li>' +
+    '<li><span>محادثة بالصوت مع تصحيح هادي</span><span class="pill">AI</span></li>' +
+    '<li><span>قراءة ورد وشات حر</span><span class="pill">كل يوم</span></li>' +
+    '</ul></div>' +
+    '<div class="stack">' +
+    '<button class="btn teal" id="b-signup">ابدأ دلوقتي</button>' +
+    '<button class="btn ghost" id="b-login">عندي حساب</button>' +
+    '</div>' +
+    '<p class="tiny" style="text-align:center;margin-top:18px">' +
+    'إعداد الحسابات والدالة من <a href="#/tools">هنا</a></p>' +
+    '</div>';
+  $('#b-signup').onclick = function () { go('/signup'); };
+  $('#b-login').onclick = function () { go('/login'); };
+};
+
+/* ============================================================
+   9) التسجيل
+   ============================================================ */
+views['/signup'] = function (root) {
+  var langs = (typeof LANGUAGES !== 'undefined' ? LANGUAGES : []).filter(function (l) { return l.active; });
+  var langOpts = langs.map(function (l) {
+    return '<option value="' + esc(l.code) + '">' + esc(l.nameAr) + '</option>';
+  }).join('');
+  root.innerHTML = '<div class="wrap">' + appbar('حساب جديد', '/') +
+    '<div class="card"><h2>أهلاً بيك</h2><p class="muted">دقيقتين وتكون جوه.</p>' +
+    '<div class="field"><label for="f-name">اسمك</label><input id="f-name" autocomplete="name" placeholder="مصطفي" /></div>' +
+    '<div class="field"><label for="f-email">الإيميل</label><input id="f-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" /></div>' +
+    '<div class="field"><label for="f-pass">الباسورد (٦ حروف على الأقل)</label><input id="f-pass" type="password" autocomplete="new-password" /></div>' +
+    '<div class="grid2">' +
+    '<div class="field"><label for="f-age">السن</label><input id="f-age" type="number" inputmode="numeric" min="1" max="100" placeholder="28" /></div>' +
+    '<div class="field"><label for="f-lang">عايز تتعلم</label><select id="f-lang">' + langOpts + '</select></div>' +
+    '</div>' +
+    '<p class="err" id="err"></p>' +
+    '<button class="btn teal" id="b-go">اعمل الحساب</button>' +
+    googleButton() +
+    '<p class="tiny" style="margin-top:12px">عندك حساب؟ <a href="#/login">سجل دخول</a></p>' +
+    '</div></div>';
+
+  $('#b-google').onclick = function () { startGoogle($('#err')); };
+
+  $('#b-go').onclick = function () {
+    var name = $('#f-name').value.trim();
+    var email = $('#f-email').value.trim();
+    var pass = $('#f-pass').value;
+    var age = $('#f-age').value;
+    var lang = $('#f-lang').value;
+    var err = $('#err');
+    err.textContent = '';
+    if (name.length < 2) { err.textContent = 'اكتب اسمك.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'الإيميل شكله مش صح.'; return; }
+    if (pass.length < 6) { err.textContent = 'الباسورد لازم ٦ حروف على الأقل.'; return; }
+    var btn = $('#b-go');
+    btn.disabled = true;
+    btn.textContent = 'بنعمل الحساب...';
+    Promise.resolve().then(function () {
+      return store.signUp(name, email, pass);
+    }).then(function (res) {
+      if (res.needsConfirm) {
+        root.innerHTML = '<div class="wrap">' + appbar('تأكيد الإيميل', '/login') +
+          '<div class="card"><h2>بعتنا لك إيميل تأكيد</h2>' +
+          '<p class="muted">افتح إيميلك، اضغط على اللينك، وبعدها ارجع سجل دخول.</p>' +
+          '<button class="btn teal" onclick="location.hash=\'/login\'">تمام</button></div></div>';
+        return null;
+      }
+      S.user = res.user;
+      return store.saveProfile(res.user.id, {
+        email: email, display_name: name, age: Number(age) || null,
+        age_band: ageBand(age), target_lang: lang || 'en'
+      }).then(function (p) { S.profile = p; }).catch(function () {});
+    }).then(function (x) {
+      if (x === null) return;
+      go('/placement');
+    }).catch(function (e) {
+      err.textContent = arError(e.message);
+      btn.disabled = false;
+      btn.textContent = 'اعمل الحساب';
+    });
+  };
+};
+
+/* ============================================================
+   10) تسجيل الدخول
+   ============================================================ */
+views['/login'] = function (root) {
+  root.innerHTML = '<div class="wrap">' + appbar('تسجيل الدخول', '/') +
+    '<div class="card">' +
+    '<div class="field"><label for="l-email">الإيميل</label><input id="l-email" type="email" inputmode="email" autocomplete="email" /></div>' +
+    '<div class="field"><label for="l-pass">الباسورد</label><input id="l-pass" type="password" autocomplete="current-password" /></div>' +
+    '<p class="err" id="err"></p>' +
+    '<button class="btn teal" id="b-login">ادخل</button>' +
+    googleButton() +
+    '<p class="tiny" style="margin-top:12px"><a href="#/forgot">نسيت الباسورد؟</a></p>' +
+    '<p class="tiny">مش عندك حساب؟ <a href="#/signup">اعمل حساب</a></p>' +
+    '</div></div>';
+  $('#b-google').onclick = function () { startGoogle($('#err')); };
+
+  $('#b-login').onclick = function () {
+    var email = $('#l-email').value.trim();
+    var pass = $('#l-pass').value;
+    var err = $('#err');
+    err.textContent = '';
+    if (!email || !pass) { err.textContent = 'اكتب الإيميل والباسورد.'; return; }
+    var btn = $('#b-login');
+    btn.disabled = true;
+    btn.textContent = 'بندخل...';
+    store.signIn(email, pass).then(function (res) {
+      S.user = res.user;
+      return loadUserData();
+    }).then(function () {
+      go(S.profile && S.profile.level ? '/app' : '/placement');
+    }).catch(function (e) {
+      err.textContent = arError(e.message);
+      btn.disabled = false;
+      btn.textContent = 'ادخل';
+    });
+  };
+};
+
+/* ============================================================
+   10ب) نسيت الباسورد
+   ============================================================ */
+views['/forgot'] = function (root) {
+  root.innerHTML = '<div class="wrap">' + appbar('نسيت الباسورد', '/login') +
+    '<div class="card">' +
+    '<p class="muted">اكتب إيميلك، وهنبعتلك لينك تعمل بيه باسورد جديد.</p>' +
+    '<div class="field"><label for="r-email">الإيميل</label>' +
+    '<input id="r-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" /></div>' +
+    '<p class="err" id="err"></p>' +
+    '<button class="btn teal" id="b-send">ابعت اللينك</button>' +
+    '</div></div>';
+
+  $('#b-send').onclick = function () {
+    var email = $('#r-email').value.trim();
+    var err = $('#err');
+    err.textContent = '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'اكتب إيميل صح.'; return; }
+    if (DEMO) {
+      err.textContent = 'إعادة تعيين الباسورد محتاجة Supabase. امشي على خطوات الإعداد الأول.';
+      return;
+    }
+    if (!pageUrl()) {
+      err.textContent = 'لازم تفتح التطبيق من اللينك بتاعه على النت (GitHub Pages)، مش من ملف على التليفون.';
+      return;
+    }
+    var btn = $('#b-send');
+    btn.disabled = true;
+    btn.textContent = 'بنبعت...';
+    store.resetPassword(email, pageUrl()).then(function () {
+      root.innerHTML = '<div class="wrap">' + appbar('نسيت الباسورد', '/login') +
+        '<div class="card"><h2>بص في إيميلك</h2>' +
+        '<p class="muted">لو الإيميل ده متسجل عندنا، هيوصلك لينك. اضغط عليه، وهتفتح صفحة تحط فيها باسورد جديد.</p>' +
+        '<p class="tiny">مش لاقيه؟ بص في Spam.</p>' +
+        '<button class="btn teal" id="b-back">رجوع لتسجيل الدخول</button></div></div>';
+      $('#b-back').onclick = function () { go('/login'); };
+    }).catch(function (e) {
+      err.textContent = arError(e.message);
+      btn.disabled = false;
+      btn.textContent = 'ابعت اللينك';
+    });
+  };
+};
+
+/* ============================================================
+   10ج) تحط باسورد جديد (بتوصل من لينك الإيميل)
+   ============================================================ */
+views['/reset'] = function (root) {
+  if (DEMO) {
+    root.innerHTML = '<div class="wrap">' + appbar('باسورد جديد', '/login') +
+      '<div class="card"><h2>الشاشة دي محتاجة Supabase</h2>' +
+      '<p class="muted">في وضع التجربة مفيش إيميلات، فمفيش لينك باسورد. لما توصل Supabase، اللينك هيشتغل عادي.</p>' +
+      '<button class="btn teal" id="b-back">رجوع</button></div></div>';
+    $('#b-back').onclick = function () { go('/login'); };
+    return;
+  }
+  if (!S.user) {
+    root.innerHTML = '<div class="wrap">' + appbar('باسورد جديد', '/login') +
+      '<div class="card"><h2>اللينك مش شغال</h2>' +
+      '<p class="muted">اللينك ممكن يكون انتهت صلاحيته أو اتستخدم قبل كده. اطلب واحد جديد.</p>' +
+      '<button class="btn teal" id="b-new">ابعت لينك جديد</button></div></div>';
+    $('#b-new').onclick = function () { go('/forgot'); };
+    return;
+  }
+  root.innerHTML = '<div class="wrap">' + appbar('باسورد جديد', '/login') +
+    '<div class="card">' +
+    '<p class="muted">اكتب باسوردك الجديد مرتين.</p>' +
+    '<div class="field"><label for="p1">الباسورد الجديد</label>' +
+    '<input id="p1" type="password" autocomplete="new-password" /></div>' +
+    '<div class="field"><label for="p2">تاني مرة</label>' +
+    '<input id="p2" type="password" autocomplete="new-password" /></div>' +
+    '<p class="err" id="err"></p>' +
+    '<button class="btn teal" id="b-save">احفظ الباسورد</button>' +
+    '</div></div>';
+
+  $('#b-save').onclick = function () {
+    var p1 = $('#p1').value;
+    var p2 = $('#p2').value;
+    var err = $('#err');
+    err.textContent = '';
+    if (p1.length < 6) { err.textContent = 'الباسورد لازم ٦ حروف على الأقل.'; return; }
+    if (p1 !== p2) { err.textContent = 'الكتابتين مش زي بعض.'; return; }
+    var btn = $('#b-save');
+    btn.disabled = true;
+    btn.textContent = 'بنحفظ...';
+    store.updatePassword(p1).then(function () {
+      root.innerHTML = '<div class="wrap">' + appbar('تم', '/app') +
+        '<div class="card"><h2>الباسورد اتغير ✓</h2>' +
+        '<p class="muted">تقدر تدخل بيه من دلوقتي.</p>' +
+        '<button class="btn teal" id="b-go">يلا نكمل</button></div></div>';
+      $('#b-go').onclick = function () {
+        go(S.profile && S.profile.level ? '/app' : '/placement');
+      };
+    }).catch(function (e) {
+      err.textContent = arError(e.message);
+      btn.disabled = false;
+      btn.textContent = 'احفظ الباسورد';
+    });
+  };
+};
+
+/* ============================================================
+   11) اختبار المستوى (تكيفي)
+   ============================================================ */
+views['/placement'] = function (root) {
+  var st = { lo: 0, hi: PLACEMENT.length - 1, asked: 0, correct: 0, done: false, level: null };
+
+  function pickIndex() {
+    if (st.lo > st.hi || st.asked >= 12) return -1;
+    return Math.floor((st.lo + st.hi) / 2);
+  }
+
+  function renderQuestion() {
+    var idx = pickIndex();
+    if (idx < 0) return renderResult();
+    var item = PLACEMENT[idx];
+    var opts = item.options.map(function (o, i) {
+      var cls = hasArabic(o) ? 'option' : 'option ltr';
+      return '<button class="' + cls + '" data-i="' + i + '">' + esc(o) + '</button>';
+    }).join('');
+    root.innerHTML = '<div class="wrap">' + appbar('اختبار المستوى', '/') +
+      '<div class="card">' +
+      '<div class="row between"><span class="badge">' + esc(item.level) + '</span>' +
+      '<span class="muted">سؤال ' + (st.asked + 1) + '</span></div>' +
+      '<div class="progress" style="margin:10px 0 16px"><span style="width:' + Math.min(100, (st.asked / 8) * 100) + '%"></span></div>' +
+      (item.text ? '<p class="en big">' + esc(item.text) + '</p>' : '') +
+      '<p><strong>' + esc(item.q) + '</strong></p>' + opts +
+      '</div></div>';
+
+    $$('.option', root).forEach(function (btn) {
+      btn.onclick = function () {
+        var choice = Number(btn.getAttribute('data-i'));
+        var right = choice === item.answer;
+        $$('.option', root).forEach(function (b) {
+          b.disabled = true;
+          if (Number(b.getAttribute('data-i')) === item.answer) b.classList.add('correct');
+        });
+        if (!right) btn.classList.add('wrong');
+        st.asked++;
+        if (right) { st.correct++; st.lo = idx + 1; } else { st.hi = idx - 1; }
+        setTimeout(renderQuestion, 650);
+      };
+    });
+  }
+
+  function renderResult() {
+    var level = levelFromRank(st.lo);
+    st.level = level;
+    var total = st.asked || 1;
+    root.innerHTML = '<div class="wrap">' + appbar('نتيجتك', '/') +
+      '<div class="card">' +
+      '<h2>مستواك: ' + esc(level) + ' — ' + esc(levelLabel(level)) + '</h2>' +
+      '<p class="muted">جاوبت صح على ' + st.correct + ' من ' + st.asked + ' سؤال.</p>' +
+      '<p class="muted">هنبدأ من الدروس اللي على مستواك، والمراجعة هتفضل تفتكرلك اللي نسيتة.</p>' +
+      '<button class="btn teal" id="b-start">يلا نبدأ</button>' +
+      '</div></div>';
+    var save = S.user
+      ? store.saveProfile(S.user.id, { level: level, placement: { correct: st.correct, asked: st.asked } })
+      : Promise.resolve(null);
+    save.then(function (p) {
+      if (p) S.profile = p;
+      $('#b-start').onclick = function () { go('/app'); };
+    }).catch(function () {
+      $('#b-start').onclick = function () { go('/app'); };
+    });
+  }
+
+  renderQuestion();
+};
+
+/* ============================================================
+   12) الرئيسية
+   ============================================================ */
+views['/app'] = function (root) {
+  if (!S.user) return needLogin(root);
+  var p = S.profile || {};
+  var level = p.level || 'A1';
+  var doneIds = S.completions.map(function (c) { return c.lessonId; });
+  var lesson = nextLesson(level, doneIds);
+  var due = ALL_VOCAB.filter(function (v) { return isDue(S.progress[v.itemId]); }).length;
+  var streak = streakDays(S.completions);
+  var name = (S.user.name || p.display_name || '').trim() || 'صاحبي';
+
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><span class="brand">لسان</span>' + userPill() + '</div>' +
+    tabs('/app') + demoBanner() +
+    '<div class="card"><div class="row between">' +
+    '<div><h2 style="margin:0">أهلاً ' + esc(name) + '</h2>' +
+    '<p class="muted" style="margin:2px 0 0">مستواك ' + esc(level) + ' — ' + esc(levelLabel(level)) + '</p></div>' +
+    '<span class="badge">' + esc(level) + '</span></div></div>' +
+
+    '<div class="card">' +
+    '<p class="tiny" style="margin:0">درس النهارده</p>' +
+    '<h2 style="margin:4px 0 6px">' + esc(lesson.title) + '</h2>' +
+    '<p class="muted">' + esc(lesson.goal) + '</p>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">' +
+    '<span class="pill">' + esc(lesson.level) + '</span>' +
+    '<span class="pill">' + (lesson.vocab || []).length + ' كلمة</span>' +
+    '<span class="pill">10 دقايق</span></div>' +
+    '<button class="btn teal" id="b-lesson">ابدأ الدرس</button>' +
+    '</div>' +
+
+    '<div class="grid2">' +
+    '<div class="card" style="margin:0"><p class="tiny" style="margin:0">السلسلة</p>' +
+    '<p style="font-size:24px;font-weight:700;margin:2px 0">' + streak + '</p>' +
+    '<p class="tiny" style="margin:0">يوم ورا يوم</p></div>' +
+    '<div class="card" style="margin:0"><p class="tiny" style="margin:0">مراجعة مستحقة</p>' +
+    '<p style="font-size:24px;font-weight:700;margin:2px 0">' + due + '</p>' +
+    '<p class="tiny" style="margin:0">كلمة</p></div>' +
+    '</div>' +
+
+    '<div class="card"><div class="row between">' +
+    '<div><h3 style="margin:0">فيديوهات</h3>' +
+    '<p class="tiny" style="margin:2px 0 0">كورس لكل مستوى، واختبار بعد كل فيديو</p></div>' +
+    '<span class="pill">' + VIDEOS.length + '</span></div>' +
+    '<button class="btn ghost" id="b-videos" style="margin-top:12px">افتح الفيديوهات</button></div>' +
+
+    '<div class="card"><h3>عايز تتكلم؟</h3>' +
+    '<div class="stack">' +
+    '<a class="btn ghost" href="#/conversation">محادثة مع تصحيح</a>' +
+    '<a class="btn ghost" href="#/read">قراءة ورد</a>' +
+    '<a class="btn ghost" href="#/chat">شات حر</a>' +
+    '</div></div>' +
+    '<button class="btn ghost" id="b-out">تسجيل خروج</button>' +
+    '</div>';
+
+  $('#b-lesson').onclick = function () { go('/lesson/' + lesson.id); };
+  $('#b-videos').onclick = function () { go('/videos'); };
+  $('#b-out').onclick = function () {
+    store.signOut().then(function () { S.user = null; S.profile = null; S.progress = {}; S.completions = []; go('/'); });
+  };
+};
+
+/* ============================================================
+   13) الدرس (خمس خطوات)
+   ============================================================ */
+views['/lesson'] = function (root, arg) {
+  if (!S.user) return needLogin(root);
+  var lesson = getLesson(arg);
+  if (!lesson) { root.innerHTML = '<div class="wrap"><div class="card">الدرس مش موجود.</div></div>'; return; }
+
+  var step = 0;
+  var score = 0;
+  var queue = buildReviewQueue(S.progress, lesson, 6);
+  var qi = 0;
+
+  var STEP_NAMES = ['مراجعة', 'سماع', 'نطق', 'قراءة', 'تلخيص'];
+
+  function frame(inner) {
+    var bars = STEP_NAMES.map(function (_, i) {
+      return '<i class="' + (i <= step ? 'on' : '') + '"></i>';
+    }).join('');
+    return '<div class="wrap">' + appbar(lesson.title, '/app') +
+      '<div class="steps">' + bars + '</div>' +
+      '<p class="tiny" style="margin:0 0 10px">خطوة ' + (step + 1) + ' من 5 — ' + STEP_NAMES[step] + '</p>' +
+      inner + '</div>';
+  }
+
+  function next() {
+    step++;
+    if (step > 4) return finish();
+    render();
+  }
+
+  function finish() {
+    store.completeLesson(S.user.id, lesson.id, score).then(function (entry) {
+      S.completions = [entry].concat(S.completions.filter(function (c) { return c.lessonId !== lesson.id; }));
+    }).catch(function () {}).then(function () {
+      root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center">' +
+        '<h2>خلصت الدرس</h2>' +
+        '<p class="muted">' + esc(lesson.title) + '</p>' +
+        '<p class="muted">' + score + ' إجابة صح في المراجعة والنطق.</p>' +
+        '<button class="btn teal" id="b-back">رجوع للرئيسية</button></div></div>';
+      $('#b-back').onclick = function () { go('/app'); };
+    });
+  }
+
+  /* --- خطوة 1: مراجعة --- */
+  function stepReview() {
+    if (!queue.length) { next(); return; }
+    var item = queue[qi];
+    var opts = [item.ar].concat(distractorsFor(item, 3));
+    for (var i = opts.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = opts[i]; opts[i] = opts[j]; opts[j] = t;
+    }
+    var html = frame('<div class="card">' +
+      '<p class="tiny" style="margin:0 0 6px">الكلمة دي معناها إيه؟</p>' +
+      '<p class="en big">' + esc(item.en) + '</p>' +
+      '<button class="btn ghost small" id="b-hear" style="margin-bottom:14px">اسمعها</button>' +
+      opts.map(function (o) {
+        return '<button class="option" data-ar="' + esc(o) + '">' + esc(o) + '</button>';
+      }).join('') +
+      '</div>');
+    root.innerHTML = html;
+    $('#b-hear').onclick = function () { speak(item.en); };
+    $$('.option', root).forEach(function (btn) {
+      btn.onclick = function () {
+        var right = btn.getAttribute('data-ar') === item.ar;
+        $$('.option', root).forEach(function (b) {
+          b.disabled = true;
+          if (b.getAttribute('data-ar') === item.ar) b.classList.add('correct');
+        });
+        if (!right) btn.classList.add('wrong');
+        if (right) score++;
+        store.recordAnswer(S.user.id, item.itemId, right, S.progress[item.itemId]).then(function (entry) {
+          S.progress[item.itemId] = entry;
+        }).catch(function () {});
+        qi++;
+        setTimeout(function () {
+          if (qi < queue.length) stepReview(); else next();
+        }, 550);
+      };
+    });
+  }
+
+  /* --- خطوة 2: سماع --- */
+  function stepListen() {
+    var lines = (lesson.dialogue || []).map(function (d, i) {
+      return '<div class="bubble ' + (i % 2 ? 'me' : 'a') + '" data-en="' + esc(d.en) + '">' +
+        '<div class="en">' + esc(d.en) + '</div>' +
+        '<div class="tiny">' + esc(d.ar) + '</div></div>';
+    }).join('');
+    root.innerHTML = frame('<div class="card">' +
+      '<p class="muted">اضغط على أي سطر تسمعه.</p>' + lines + '</div>' +
+      '<button class="btn teal" id="b-next">التالي</button>');
+    $$('.bubble', root).forEach(function (b) {
+      b.onclick = function () { speak(b.getAttribute('data-en')); };
+    });
+    $('#b-next').onclick = next;
+  }
+
+  /* --- خطوة 3: نطق --- */
+  function stepSpeak() {
+    var list = lesson.speak || [];
+    var si = 0;
+    function show() {
+      if (si >= list.length) { next(); return; }
+      var it = list[si];
+      root.innerHTML = frame('<div class="card">' +
+        '<p class="tiny" style="margin:0 0 6px">' + esc(it.ar) + '</p>' +
+        '<p class="en big">' + esc(it.en) + '</p>' +
+        '<button class="btn ghost small" id="b-hear" style="margin:0 0 12px">اسمعها</button>' +
+        '<div class="row" style="gap:8px">' +
+        '<input id="f-said" placeholder="اكتب اللي قلته، أو استخدم الميكروفون" />' +
+        '<button class="icon" id="b-mic" title="اتكلم" aria-label="اتكلم"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/></svg></button>' +
+        '</div>' +
+        '<p class="muted" id="fb" style="margin-top:10px"></p>' +
+        '</div>' +
+        '<button class="btn teal" id="b-check">قارن</button>');
+      $('#b-hear').onclick = function () { speak(it.en); };
+      var input = $('#f-said');
+      $('#b-mic').onclick = function () {
+        if (!canListen()) { $('#fb').textContent = 'المتصفح ده مش بيدعم التعرف على الكلام. استخدم Chrome أو اكتب إجابتك.'; return; }
+        $('#fb').textContent = 'بتكلم...';
+        listen({
+          onResult: function (text) { input.value = text; },
+          onError: function (msg) { $('#fb').textContent = msg; }
+        });
+      };
+      $('#b-check').onclick = function () {
+        var said = input.value.trim();
+        if (!said) { $('#fb').textContent = 'اكتب أو قول حاجة الأول.'; return; }
+        var ratio = wordsMatch(said, it.en);
+        var fb = $('#fb');
+        if (ratio >= 0.8) { fb.textContent = 'ممتاز، قريبة جدًا من الصح.'; score++; }
+        else if (ratio >= 0.5) { fb.textContent = 'قريبة. جرّب تاني مع الهدف: ' + it.en; }
+        else { fb.textContent = 'مختلفة شوية. الهدف: ' + it.en; }
+        si++;
+        $('#b-check').textContent = 'التالي';
+        $('#b-check').onclick = function () { show(); };
+      };
+    }
+    show();
+  }
+
+  /* --- خطوة 4: قراءة --- */
+  function stepRead() {
+    var r = lesson.read || {};
+    root.innerHTML = frame('<div class="card">' +
+      '<p class="en" style="line-height:1.7">' + esc(r.en) + '</p>' +
+      '<button class="btn ghost small" id="b-hear" style="margin:8px 0 14px">اسمع النص</button>' +
+      '<p><strong>' + esc(r.q) + '</strong></p>' +
+      '<textarea id="f-ans" placeholder="اكتب إجابتك بالإنجليزي أو بالعربي"></textarea>' +
+      '<p class="muted" id="model" style="display:none;margin-top:10px">' + esc(r.a) + '</p>' +
+      '</div>' +
+      '<div class="stack"><button class="btn ghost" id="b-show">شوف الإجابة</button>' +
+      '<button class="btn teal" id="b-next">التالي</button></div>');
+    $('#b-hear').onclick = function () { speak(r.en); };
+    $('#b-show').onclick = function () {
+      var m = $('#model');
+      m.style.display = 'block';
+      speak(r.a);
+    };
+    $('#b-next').onclick = next;
+  }
+
+  /* --- خطوة 5: تلخيص --- */
+  function stepSummary() {
+    var items = (lesson.summary || []).map(function (s) {
+      return '<li><span class="en">' + esc(s) + '</span>' +
+        '<button class="btn ghost small" data-say="' + esc(s) + '">اسمع</button></li>';
+    }).join('');
+    root.innerHTML = frame('<div class="card"><h3>اللي خدته النهارده</h3>' +
+      '<ul class="list">' + items + '</ul></div>' +
+      '<button class="btn teal" id="b-done">خلصت الدرس</button>');
+    $$('[data-say]', root).forEach(function (b) {
+      b.onclick = function () { speak(b.getAttribute('data-say')); };
+    });
+    $('#b-done').onclick = finish;
+  }
+
+  function render() {
+    if (step === 0) stepReview();
+    else if (step === 1) stepListen();
+    else if (step === 2) stepSpeak();
+    else if (step === 3) stepRead();
+    else stepSummary();
+  }
+
+  render();
+};
+
+/* ============================================================
+   14) شاشة المحادثة (بتتستخدم في 3 أماكن)
+   ============================================================ */
+function hasArabic(s) { return /[\u0600-\u06FF]/.test(String(s || '')); }
+
+function bubble(role, text) {
+  var mine = role === 'user';
+  var body = hasArabic(text) ? esc(text) : '<span class="en">' + esc(text) + '</span>';
+  return '<div class="bubble ' + (mine ? 'me' : 'a') + '">' + body + '</div>';
+}
+
+function chatScreen(root, cfg) {
+  if (!S.user) return needLogin(root);
+  var level = (S.profile && S.profile.level) || 'A1';
+  var lesson = nextLesson(level, S.completions.map(function (c) { return c.lessonId; }));
+  var topic = cfg.useTopic ? lesson.title : '';
+
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><span class="brand">' + esc(cfg.title) + '</span>' + userPill() + '</div>' +
+    tabs(cfg.tab) +
+    '<div class="card"><p class="muted" style="margin:0">' + esc(cfg.intro) + '</p></div>' +
+    '<div id="msgs"></div>' +
+    '<div class="composer"><div class="row">' +
+    '<input id="chat-input" placeholder="' + esc(cfg.placeholder) + '" autocomplete="off" />' +
+    '<button class="icon" id="b-mic" aria-label="اتكلم"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/></svg></button>' +
+    '<button class="btn teal" id="b-send" style="width:auto;min-width:64px;padding:0 16px">بعت</button>' +
+    '</div><p class="tiny" id="chat-err" style="margin:6px 0 0"></p></div>' +
+    '</div>';
+
+  var box = $('#msgs');
+  function add(role, text) {
+    box.insertAdjacentHTML('beforeend', bubble(role, text));
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  store.getMessages(S.user.id, cfg.kind).then(function (list) {
+    if (!list.length) {
+      add('assistant', cfg.greeting);
+    } else {
+      list.forEach(function (m) { add(m.role, m.content); });
+    }
+  }).catch(function () { add('assistant', cfg.greeting); });
+
+  function send() {
+    var input = $('#chat-input');
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    $('#chat-err').textContent = '';
+    add('user', text);
+    box.insertAdjacentHTML('beforeend', '<div class="bubble a" id="thinking">...</div>');
+    window.scrollTo(0, document.body.scrollHeight);
+
+    store.addMessage(S.user.id, cfg.kind, { role: 'user', content: text }).catch(function () {});
+    store.getMessages(S.user.id, cfg.kind).then(function (list) {
+      var history = list.slice(-10).map(function (m) { return { role: m.role, content: m.content }; });
+      return askAI(cfg.mode, level, topic, history);
+    }).then(function (reply) {
+      var th = $('#thinking');
+      if (th) th.remove();
+      add('assistant', reply);
+      store.addMessage(S.user.id, cfg.kind, { role: 'assistant', content: reply }).catch(function () {});
+      if (cfg.speakReplies) speak(reply);
+    }).catch(function (e) {
+      var th = $('#thinking');
+      if (th) th.remove();
+      $('#chat-err').textContent = e.message || 'حصلت مشكلة.';
+    });
+  }
+
+  $('#b-send').onclick = send;
+  $('#chat-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); send(); }
+  });
+  $('#b-mic').onclick = function () {
+    if (!canListen()) { $('#chat-err').textContent = 'المتصفح ده مش بيدعم التعرف على الكلام. استخدم Chrome أو اكتب.'; return; }
+    $('#chat-err').textContent = 'بتكلم...';
+    listen({
+      onResult: function (text) { $('#chat-input').value = text; $('#chat-err').textContent = ''; },
+      onError: function (msg) { $('#chat-err').textContent = msg; }
+    });
+  };
+}
+
+views['/conversation'] = function (root) {
+  chatScreen(root, {
+    kind: 'conversation', mode: 'conversation', tab: '/conversation',
+    title: 'محادثة', useTopic: true, speakReplies: true,
+    intro: 'اتكلم إنجليزي على راحتك. هصحح لك غلطة واحدة بس في كل رد، من غير محاضرات.',
+    placeholder: 'اكتب أو اتكلم بالإنجليزي...',
+    greeting: "Hi! Let's talk about your day. What did you do this morning?"
+  });
+};
+
+views['/chat'] = function (root) {
+  chatScreen(root, {
+    kind: 'chat', mode: 'friend', tab: '/chat',
+    title: 'شات حر', useTopic: false, speakReplies: false,
+    intro: 'شات عادي، من غير تصحيح. زي صاحب بيتكلم معاك.',
+    placeholder: 'قول أي حاجة...',
+    greeting: "Hey! How's your day going?"
+  });
+};
+
+/* ============================================================
+   15) قراءة ورد
+   ============================================================ */
+views['/read'] = function (root) {
+  if (!S.user) return needLogin(root);
+  var level = (S.profile && S.profile.level) || 'A1';
+  var lesson = nextLesson(level, S.completions.map(function (c) { return c.lessonId; }));
+  var r = lesson.read || {};
+  var level2 = level;
+
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><span class="brand">قراءة ورد</span>' + userPill() + '</div>' +
+    tabs('/read') +
+    '<div class="card">' +
+    '<p class="en" style="line-height:1.75">' + esc(r.en) + '</p>' +
+    '<button class="btn ghost small" id="b-hear">اسمع النص</button>' +
+    '<p style="margin:14px 0 0"><strong>' + esc(r.q) + '</strong></p>' +
+    '</div>' +
+    '<div class="card"><p class="muted" style="margin:0">قول فهمت إيه بالعربي، وهقولك صح ولا لأ.</p></div>' +
+    '<div id="msgs"></div>' +
+    '<div class="composer"><div class="row">' +
+    '<input id="chat-input" placeholder="فهمت إن..." />' +
+    '<button class="btn teal" id="b-send" style="width:auto;min-width:64px;padding:0 16px">بعت</button>' +
+    '</div><p class="tiny" id="chat-err" style="margin:6px 0 0"></p></div>' +
+    '</div>';
+
+  $('#b-hear').onclick = function () { speak(r.en); };
+  var box = $('#msgs');
+  function add(role, text) {
+    box.insertAdjacentHTML('beforeend', bubble(role, text));
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+  store.getMessages(S.user.id, 'read').then(function (list) {
+    list.forEach(function (m) { add(m.role, m.content); });
+  }).catch(function () {});
+
+  $('#b-send').onclick = function () {
+    var input = $('#chat-input');
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    $('#chat-err').textContent = '';
+    add('user', text);
+    box.insertAdjacentHTML('beforeend', '<div class="bubble a" id="thinking">...</div>');
+    store.addMessage(S.user.id, 'read', { role: 'user', content: text }).catch(function () {});
+    store.getMessages(S.user.id, 'read').then(function (list) {
+      var history = list.slice(-10).map(function (m) { return { role: m.role, content: m.content }; });
+      if (DEMO) {
+        return 'الإجابة الصح على السؤال: ' + (r.a || '') +
+          '\n\n(وضع التجربة: التصحيح بالعربي بيشتغل لما توصل Groq.)';
+      }
+      return askAI('comprehension', level2, '', history);
+    }).then(function (reply) {
+      var th = $('#thinking'); if (th) th.remove();
+      add('assistant', reply);
+      store.addMessage(S.user.id, 'read', { role: 'assistant', content: reply }).catch(function () {});
+    }).catch(function (e) {
+      var th = $('#thinking'); if (th) th.remove();
+      $('#chat-err').textContent = e.message || 'حصلت مشكلة.';
+    });
+  };
+};
+
+/* ============================================================
+   16) تقدمي
+   ============================================================ */
+views['/progress'] = function (root) {
+  if (!S.user) return needLogin(root);
+  var p = S.profile || {};
+  var level = p.level || 'A1';
+  var done = {};
+  S.completions.forEach(function (c) { done[c.lessonId] = c; });
+  var boxes = [0, 0, 0, 0, 0];
+  Object.keys(S.progress).forEach(function (k) {
+    var b = Math.max(0, Math.min(4, Number(S.progress[k].box) || 0));
+    boxes[b]++;
+  });
+  var list = LESSONS.map(function (l) {
+    var c = done[l.id];
+    return '<li><span>' + esc(l.title) + ' <span class="tiny">' + esc(l.level) + '</span></span>' +
+      (c ? '<span class="done">✓</span>' : '<span class="tiny">—</span>') + '</li>';
+  }).join('');
+
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><span class="brand">تقدمي</span>' + userPill() + '</div>' +
+    tabs('/progress') +
+    '<div class="card"><div class="row between"><div>' +
+    '<p class="tiny" style="margin:0">مستواك</p>' +
+    '<h2 style="margin:0">' + esc(level) + ' — ' + esc(levelLabel(level)) + '</h2></div>' +
+    '<span class="badge">' + S.completions.length + ' درس</span></div></div>' +
+
+    '<div class="grid2">' +
+    '<div class="card" style="margin:0"><p class="tiny" style="margin:0">السلسلة</p>' +
+    '<p style="font-size:24px;font-weight:700;margin:2px 0">' + streakDays(S.completions) + '</p>' +
+    '<p class="tiny" style="margin:0">يوم</p></div>' +
+    '<div class="card" style="margin:0"><p class="tiny" style="margin:0">كلمات بتتراجع</p>' +
+    '<p style="font-size:24px;font-weight:700;margin:2px 0">' + Object.keys(S.progress).length + '</p>' +
+    '<p class="tiny" style="margin:0">من ' + ALL_VOCAB.length + '</p></div>' +
+    '</div>' +
+
+    '<div class="card"><h3>صناديق المراجعة</h3>' +
+    '<p class="tiny">كل ما تجاوب صح، الكلمة بتطلع صندوق وبتتباعد مراجعتها.</p>' +
+    boxes.map(function (n, i) {
+      return '<div class="row between" style="margin-top:6px"><span class="muted">صندوق ' + (i + 1) +
+        ' (' + BOX_DAYS[i] + ' يوم)</span><span>' + n + '</span></div>';
+    }).join('') +
+    '</div>' +
+
+    '<div class="card"><h3>الدروس</h3><ul class="list">' + list + '</ul></div>' +
+    '</div>';
+};
+
+/* ============================================================
+   15ب) الفيديوهات — كورس لكل مستوى
+   ============================================================ */
+function videoById(id) {
+  for (var i = 0; i < VIDEOS.length; i++) if (VIDEOS[i].id === id) return VIDEOS[i];
+  return null;
+}
+function videoDone(id) {
+  for (var i = 0; i < S.completions.length; i++) {
+    if (S.completions[i].lessonId === id) return S.completions[i];
+  }
+  return null;
+}
+function videosForLevel(level) {
+  return VIDEOS.filter(function (v) { return v.level === level; })
+    .sort(function (a, b) { return a.order - b.order; });
+}
+
+views['/videos'] = function (root) {
+  if (!S.user) return needLogin(root);
+
+  var levels = ['A1', 'A2', 'B1', 'B2', 'C1'];
+  var blocks = levels.map(function (lv) {
+    var list = videosForLevel(lv);
+    if (!list.length) {
+      return '<div class="card"><div class="row between"><h3 style="margin:0">مستوى ' + lv + '</h3>' +
+        '<span class="pill">' + esc(levelLabel(lv)) + '</span></div>' +
+        '<p class="muted" style="margin:8px 0 0">مفيش فيديو بالمستوى ده لسه. اللي موجود بيغطي من A1 لـ B2.</p></div>';
+    }
+    var done = list.filter(function (v) { return videoDone(v.id); }).length;
+    var rows = list.map(function (v, i) {
+      var c = videoDone(v.id);
+      return '<li style="display:block;padding:0;border:0;margin-bottom:10px">' +
+        '<a href="#/video/' + esc(v.id) + '" style="display:flex;gap:12px;align-items:center;color:inherit">' +
+        '<img src="' + esc(v.poster) + '" alt="" loading="lazy" ' +
+        'style="width:104px;height:60px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#eee" />' +
+        '<span style="flex:1;min-width:0">' +
+        '<span style="display:block;font-weight:600">' + (i + 1) + '. ' + esc(v.title) + '</span>' +
+        '<span class="tiny" style="display:block">' + esc(v.teaches) + '</span>' +
+        '</span>' +
+        '<span class="' + (c ? 'done' : 'tiny') + '">' + (c ? '✓ ' + (c.score != null ? c.score : '') : '›') + '</span>' +
+        '</a></li>';
+    }).join('');
+    return '<div class="card">' +
+      '<div class="row between"><h3 style="margin:0">كورس مستوى ' + lv + '</h3>' +
+      '<span class="pill">' + done + ' من ' + list.length + '</span></div>' +
+      '<ul class="list" style="margin-top:10px">' + rows + '</ul></div>';
+  }).join('');
+
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><span class="brand">فيديوهات</span>' + userPill() + '</div>' +
+    tabs('/videos') +
+    '<div class="card"><p class="muted" style="margin:0">كل فيديو درس، وبعده اختبار قصير على اللي سمعته. ' +
+    'الفيديوهات من VOA Learning English وملك عام.</p></div>' +
+    blocks +
+    '</div>';
+};
+
+views['/video'] = function (root, arg) {
+  if (!S.user) return needLogin(root);
+  var v = videoById(arg);
+  if (!v) {
+    root.innerHTML = '<div class="wrap">' + appbar('الفيديو', '/videos') +
+      '<div class="card"><h2>الفيديو مش موجود</h2>' +
+      '<button class="btn teal" id="b-back">رجوع للفيديوهات</button></div></div>';
+    $('#b-back').onclick = function () { go('/videos'); };
+    return;
+  }
+
+  var done = videoDone(v.id);
+  var answers = {};
+
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><a href="#/videos" class="pill">رجوع</a>' +
+    '<span class="muted">' + esc(v.level) + ' — <span class="en" style="font-size:14px">' + esc(v.titleEn) + '</span></span></div>' +
+
+    '<div class="card" style="padding:10px">' +
+    (v.src
+      ? '<video id="v-player" controls playsinline preload="metadata" poster="' + esc(v.poster) + '" ' +
+        'style="width:100%;border-radius:12px;display:block;background:#000">' +
+        '<source src="' + esc(v.src) + '" type="video/mp4" /></video>'
+      : '<div class="note">الفيديو مش متظبط. تقدر تاخد الاختبار عادي.</div>') +
+    '<p class="tiny" id="v-err" style="margin:8px 0 0;display:none">' +
+    'الفيديو مش راضي يفتح دلوقتي (نت أو حجب). تقدر تفتحه من صفحة VOA، وتاخد الاختبار عادي.</p>' +
+    '</div>' +
+
+    '<div class="card">' +
+    '<div class="row between"><h2 style="margin:0">' + esc(v.title) + '</h2>' +
+    '<span class="badge">' + esc(v.level) + '</span></div>' +
+    '<p class="muted" style="margin:8px 0 6px">' + esc(v.teaches) + '</p>' +
+    '<p class="tiny" style="margin:0">المصدر: <span class="en" style="font-size:13px">' + esc(v.source) + '</span> ' +
+    '— ملك عام (Public Domain). ' +
+    '<a href="' + esc(v.page) + '" target="_blank" rel="noopener">صفحة الدرس الأصلي</a></p>' +
+    '</div>' +
+
+    '<div class="card" id="quiz-card">' +
+    '<div class="row between"><h3 style="margin:0">اختبار الفيديو</h3>' +
+    '<span class="pill">' + v.quiz.length + ' أسئلة</span></div>' +
+    (done ? '<p class="ok" style="margin:8px 0 0">خلصته قبل كده: ' + (done.score != null ? done.score + ' من ' + v.quiz.length : '') + '</p>' : '') +
+    v.quiz.map(function (q, qi) {
+      return '<div style="margin-top:14px" data-q="' + qi + '">' +
+        '<p style="margin:0 0 8px"><strong>' + (qi + 1) + '. ' + esc(q.q) + '</strong></p>' +
+        q.options.map(function (o, oi) {
+          var cls = hasArabic(o) ? 'option' : 'option ltr';
+          return '<button class="' + cls + '" data-q="' + qi + '" data-o="' + oi + '">' + esc(o) + '</button>';
+        }).join('') +
+        '</div>';
+    }).join('') +
+    '<p class="err" id="q-err" style="margin-top:10px"></p>' +
+    '<button class="btn teal" id="b-submit" style="margin-top:10px">صحّح الاختبار</button>' +
+    '<div id="q-result"></div>' +
+    '</div>' +
+    '</div>';
+
+  var player = $('#v-player');
+  if (player) {
+    player.addEventListener('error', function () { $('#v-err').style.display = 'block'; });
+    var src = player.querySelector('source');
+    if (src) src.addEventListener('error', function () { $('#v-err').style.display = 'block'; });
+  }
+
+  $$('.option', root).forEach(function (btn) {
+    btn.onclick = function () {
+      var qi = btn.getAttribute('data-q');
+      answers[qi] = Number(btn.getAttribute('data-o'));
+      $$('.option[data-q="' + qi + '"]', root).forEach(function (b) { b.classList.remove('correct'); });
+      btn.classList.add('correct');
+    };
+  });
+
+  $('#b-submit').onclick = function () {
+    var missing = 0;
+    for (var i = 0; i < v.quiz.length; i++) if (answers[String(i)] == null) missing++;
+    if (missing) {
+      $('#q-err').textContent = 'جاوب على كل الأسئلة الأول (' + missing + ' فاضل).';
+      return;
+    }
+    $('#q-err').textContent = '';
+    var score = 0;
+    v.quiz.forEach(function (q, i) {
+      var picked = answers[String(i)];
+      var ok = picked === q.answer;
+      if (ok) score++;
+      $$('.option[data-q="' + i + '"]', root).forEach(function (b) {
+        b.disabled = true;
+        var oi = Number(b.getAttribute('data-o'));
+        if (oi === q.answer) b.classList.add('correct');
+        else if (oi === picked) b.classList.add('wrong');
+      });
+    });
+    var pct = Math.round((score / v.quiz.length) * 100);
+    var msg = pct === 100 ? 'كامل، ممتاز.' : pct >= 75 ? 'كويس جدًا.' : pct >= 50 ? 'مقبول، راجع الفيديو تاني.' : 'راجع الفيديو وجرّب تاني.';
+
+    store.completeLesson(S.user.id, v.id, score).then(function (entry) {
+      S.completions = [entry].concat(S.completions.filter(function (c) { return c.lessonId !== v.id; }));
+    }).catch(function () {});
+
+    $('#q-result').innerHTML = '<div class="card" style="margin:12px 0 0;background:var(--teal-soft)">' +
+      '<p style="margin:0;font-weight:600">نتيجتك: ' + score + ' من ' + v.quiz.length + ' (' + pct + '%)</p>' +
+      '<p class="muted" style="margin:4px 0 0">' + msg + '</p></div>';
+    $('#b-submit').textContent = 'خلصت';
+    $('#b-submit').disabled = true;
+    window.scrollTo(0, document.body.scrollHeight);
+  };
+};
+
+/* ============================================================
+   17) الإعدادات (للمرة اللي بتركب فيها الحسابات)
+   ============================================================ */
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { toast('اتنسخ ✓'); },
+      function () { toast('مش قادر أنسخ، حدد الكود بإيدك.'); });
+    return;
+  }
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); toast('اتنسخ ✓'); }
+  catch (e) { toast('مش قادر أنسخ، حدد الكود بإيدك.'); }
+  document.body.removeChild(ta);
+}
+
+views['/tools'] = function (root) {
+  var sql = ($('#src-sql') || {}).textContent || '';
+  var fn = ($('#src-fn') || {}).textContent || '';
+  var status = DEMO
+    ? '<span class="badge" style="background:var(--amber-soft);color:var(--amber)">وضع التجربة</span>'
+    : '<span class="badge">متصل بـ Supabase</span>';
+
+  root.innerHTML = '<div class="wrap">' + appbar('الإعدادات', '/') +
+    '<div class="card"><div class="row between"><h2 style="margin:0">حالة التطبيق</h2>' + status + '</div>' +
+    '<p class="muted" style="margin:10px 0 0">' +
+    (DEMO
+      ? 'التطبيق شغال على تليفونك بس، والبيانات بتتحفظ في المتصفح. عشان تخليها في حساب حقيقي، امشي على الخطوات اللي تحت.'
+      : 'متصل بمشروع Supabase. البيانات بتتحفظ في حسابك على النت.') +
+    '</p></div>' +
+
+    '<div class="card"><h3>الخطوات</h3><ol class="muted" style="padding-inline-start:20px;margin:0">' +
+    '<li>اعمل مشروع Supabase.</li>' +
+    '<li>شغّل كود قاعدة البيانات (زرار النسخ تحت).</li>' +
+    '<li>اعمل مفتاح Groq، وسجّله في Supabase باسم <b>GROQ_API_KEY</b> (Settings → Edge Functions → Secrets).</li>' +
+    '<li>اعمل دالة اسمها <b>groq-chat</b> من Edge Functions → Deploy a new function → Via Editor، والصق كود الدالة (زرار النسخ تحت)، وبعدين Deploy.</li>' +
+    '<li>هات من Settings → API Keys الرابط والمفتاح، والصقهم في أول الملف في مكان <b>CONFIG</b>.</li>' +
+    '</ol>' +
+    '<p class="tiny" style="margin-top:10px">التفاصيل بالضغطات في ملف README.</p></div>' +
+
+    '<div class="card"><h3>اللينك بتاعك</h3>' +
+    '<p class="muted">ده اللي بيتحط في Supabase → Authentication → URL Configuration → Site URL، وتحت في Redirect URLs.</p>' +
+    '<p class="en" style="font-size:13px;word-break:break-all">' +
+    esc(pageUrl() || 'لازم تفتح التطبيق من اللينك بتاعه على النت') + '</p>' +
+    (pageUrl() ? '<button class="btn ghost small" id="c-url">انسخ اللينك</button>' : '') +
+    '<p class="tiny" style="margin-top:10px">ولو بتستخدم تسجيل جوجل أو نسيت الباسورد، ضيف نفس اللينك ده في Redirect URLs.</p>' +
+    '</div>' +
+
+    '<div class="card"><h3>كود قاعدة البيانات</h3>' +
+    '<p class="muted">بينشئ 4 جداول وبيشغّل الحماية على كل واحد فيهم.</p>' +
+    '<button class="btn ghost" id="c-sql">انسخ كود قاعدة البيانات</button></div>' +
+
+    '<div class="card"><h3>كود دالة Groq</h3>' +
+    '<p class="muted">دالة واحدة، بتتكلم مع Groq بالمفتاح اللي في السيرفر، والمفتاح مش بيوصل للمتصفح.</p>' +
+    '<button class="btn ghost" id="c-fn">انسخ كود الدالة</button></div>' +
+
+    '<div class="card"><h3>اختبر الدالة</h3>' +
+    '<p class="muted">لو الإعدادات صح، هيجيلك رد إنجليزي قصير.</p>' +
+    '<button class="btn ghost" id="b-test">اختبر</button>' +
+    '<p class="muted" id="test-out" style="margin-top:10px"></p></div>' +
+
+    (DEMO ? '<button class="btn ghost" id="b-wipe">امسح بيانات التجربة من المتصفح</button>' : '') +
+    '</div>';
+
+  if ($('#c-url')) $('#c-url').onclick = function () { copyText(pageUrl()); };
+  $('#c-sql').onclick = function () { copyText(sql); };
+  $('#c-fn').onclick = function () { copyText(fn); };
+  $('#b-test').onclick = function () {
+    var out = $('#test-out');
+    out.textContent = 'بجرب...';
+    askAI('conversation', 'A1', '', [{ role: 'user', content: 'Hello, I am testing.' }])
+      .then(function (r) { out.textContent = 'شغالة: ' + r; })
+      .catch(function (e) { out.textContent = 'مش شغالة: ' + (e.message || e); });
+  };
+  if ($('#b-wipe')) {
+    $('#b-wipe').onclick = function () {
+      [LS.users, LS.session, LS.profiles, LS.progress, LS.completions, LS.messages].forEach(function (k) {
+        try { localStorage.removeItem(k); } catch (e) {}
+      });
+      S.user = null; S.profile = null; S.progress = {}; S.completions = [];
+      toast('اتمسحت');
+      go('/');
+    };
+  }
+};
+
+/* ============================================================
+   18) التوجيه والتشغيل
+   ============================================================ */
+function route() {
+  var hash = location.hash.replace(/^#/, '') || '/';
+  var parts = hash.split('/').filter(Boolean);
+  var key = parts.length ? '/' + parts[0] : '/';
+  var arg = parts.length > 1 ? parts[1] : '';
+  var fn = views[key] || views['/'];
+  var root = $('#app');
+  try {
+    fn(root, arg);
+  } catch (e) {
+    root.innerHTML = '<div class="wrap"><div class="card"><h2>حصلت مشكلة</h2>' +
+      '<p class="muted">' + esc(e.message || String(e)) + '</p>' +
+      '<button class="btn ghost" onclick="location.hash=\'/\'">رجوع</button></div></div>';
+  }
+  window.scrollTo(0, 0);
+}
+
+function loadUserData() {
+  if (!S.user) return Promise.resolve();
+  return Promise.all([
+    store.getProfile(S.user.id),
+    store.getProgressMap(S.user.id),
+    store.getCompletions(S.user.id)
+  ]).then(function (r) {
+    if (r[0]) S.profile = r[0];
+    S.progress = r[1] || {};
+    S.completions = r[2] || [];
+  }).catch(function () {});
+}
+
+function ensureProfile() {
+  if (!S.user || S.profile) return Promise.resolve();
+  return store.saveProfile(S.user.id, {
+    email: S.user.email,
+    display_name: S.user.name || String(S.user.email || '').split('@')[0],
+    target_lang: 'en'
+  }).then(function (p) { S.profile = p; }).catch(function () {});
+}
+
+var rawHash = location.hash || '';
+var authHash = /access_token=|refresh_token=|error_description=|[#&]error=/.test(rawHash);
+var isRecovery = /type=recovery/.test(rawHash);
+var oauthErr = /error_description=([^&]*)/.exec(rawHash);
+
+store.getSession().then(function (u) {
+  S.user = u;
+  return loadUserData();
+}).then(function () {
+  return ensureProfile();
+}).catch(function () {}).then(function () {
+  window.addEventListener('hashchange', route);
+
+  if (authHash) {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    if (oauthErr) {
+      toast('جوجل رجع خطأ: ' + decodeURIComponent(oauthErr[1].replace(/\+/g, ' ')).slice(0, 90));
+    }
+    var target = isRecovery
+      ? '/reset'
+      : (S.user ? ((S.profile && S.profile.level) ? '/app' : '/placement') : '/login');
+    location.hash = '#' + target;
+    return;
+  }
+  route();
+});
+})();
+</script>
+</body>
+</html>
