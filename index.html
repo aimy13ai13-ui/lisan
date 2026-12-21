@@ -4262,21 +4262,34 @@ function installGloss(host) {
 function wordHelpOn() { try { return localStorage.getItem('lisan.wordhelp') !== '0'; } catch (e) { return true; } }
 function setWordHelp(on) { try { localStorage.setItem('lisan.wordhelp', on ? '1' : '0'); } catch (e) {} }
 
+function knownMap() { return readLS('lisan.known.' + ((S.user && S.user.id) || 'anon'), {}) || {}; }
+function markKnown(id) {
+  var m = knownMap();
+  m[id] = new Date().toISOString();
+  writeLS('lisan.known.' + ((S.user && S.user.id) || 'anon'), m);
+}
+
+/* المراجعة: الكلمة من غير ترجمة، واللي يعرفها من أول مرة بيخرج من القائمة. */
 function tappedReviewCard() {
-  var m = tappedMap(), ids = Object.keys(m);
+  var m = tappedMap();
+  var known = knownMap();
+  var ids = Object.keys(m).filter(function (id) { return !known[id]; });
   if (!ids.length) return '';
   var due = ids.filter(function (id) { return isDue(S.progress[id]); });
   var rows = ids.slice(0, 20).map(function (id) {
     var it = m[id] || {};
     var isDueNow = isDue(S.progress[id]);
-    return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--hair)">' +
-      '<span><b class="en" style="font-size:16px">' + esc(it.en) + '</b><br><span class="tiny">' + esc(it.ar) + '</span></span>' +
-      (isDueNow ? '<button class="pill" data-rev="' + esc(id) + '">' + t('Reviewed', 'راجعتها') + '</button>' : '<span class="tiny">' + t('later', 'بعدين') + '</span>') +
-      '</div>';
+    return '<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--hair);gap:10px" data-row="' + esc(id) + '">' +
+      '<span style="flex:1"><b class="en" style="font-size:17px">' + esc(it.en) + '</b>' +
+      '<span class="tiny" data-ar style="display:none;margin-inline-start:8px">' + esc(it.ar) + '</span></span>' +
+      '<span class="row" style="gap:6px">' +
+      '<button class="pill" data-known="' + esc(id) + '">' + t('I knew it', 'عرفتها') + '</button>' +
+      '<button class="pill" data-reveal="' + esc(id) + '">' + t('Meaning', 'المعنى') + '</button>' +
+      '</span></div>';
   }).join('');
   return '<div class="card"><div class="row between"><h3 style="margin:0">' + t('Words you tapped', 'كلمات دُست عليها') + '</h3>' +
     '<span class="pill">' + due.length + ' ' + t('due', 'مستحقة') + '</span></div>' +
-    '<p class="tiny" style="margin:4px 0 8px">' + t('Saved to your review when you tap them in a lesson.', 'بتتحفظ في مراجعتك لما تدوس عليها في الدرس.') + '</p>' +
+    '<p class="tiny" style="margin:4px 0 8px">' + t('Say the meaning before you open it. If you knew it, it leaves the list.', 'قول المعنى قبل ما تفتحه. لو عرفتها بتخرج من القائمة.') + '</p>' +
     rows + '</div>';
 }
 
@@ -4331,14 +4344,29 @@ views['/progress'] = function (root) {
     GAME.badgesCard() +
     '<div class="card"><h3>الدروس</h3><ul class="list">' + list + '</ul></div>' +
     '</div>';
-  Array.prototype.forEach.call(root.querySelectorAll('[data-rev]'), function (b) {
+  Array.prototype.forEach.call(root.querySelectorAll('[data-known]'), function (b) {
     b.onclick = function () {
-      var id = b.getAttribute('data-rev');
-      if (!S.user) return;
-      store.recordAnswer(S.user.id, id, true, S.progress[id] || null).then(function (entry) {
-        S.progress[id] = entry;
-        views['/progress'](root);
-      }).catch(function () {});
+      var id = b.getAttribute('data-known');
+      markKnown(id);
+      if (S.user) {
+        store.recordAnswer(S.user.id, id, true, S.progress[id] || null).then(function (entry) {
+          S.progress[id] = entry;
+          views['/progress'](root);
+        }).catch(function () { views['/progress'](root); });
+      } else { views['/progress'](root); }
+    };
+  });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-reveal]'), function (b) {
+    b.onclick = function () {
+      var id = b.getAttribute('data-reveal');
+      var row = b.closest('[data-row]');
+      var ar = row ? row.querySelector('[data-ar]') : null;
+      if (ar) ar.style.display = ar.style.display === 'none' ? 'inline' : 'none';
+      if (S.user) {
+        store.recordAnswer(S.user.id, id, false, S.progress[id] || null).then(function (entry) {
+          S.progress[id] = entry;
+        }).catch(function () {});
+      }
     };
   });
 };
