@@ -1,9 +1,12 @@
 /* لسان — service worker بسيط: بيحفظ هيكل التطبيق عشان يفتح من غير نت،
    وبيعدّي أي طلب برّه الموقع (Supabase وGroq والخطوط) زي ما هو.
-   الصفحة والأيقونات والمانيفست بيتجابوا من الشبكة الأول،
-   عشان أي تحديث في التطبيق أو الأيقونة يوصل من غير ما الكاش يعلّق عليه. */
-const CACHE = 'lisan-v7';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+   الصفحة بتتجاب من الشبكة دايمًا (revalidate) عشان التطبيق المتسطّب
+   ياخد أي تحديث من أول فتحة، من غير ما حد يحتاج يفتح رابط بكاش بست. */
+const CACHE = 'lisan-v8';
+
+/* مش بنحفظ الصفحة وقت التركيب: لو التركيب حصل والسيرفر لسه بيقدّم نسخة قديمة،
+   كانت الصفحة القديمة بتتحفظ وتفضل هي اللي بتتقدّم. الصفحة بتتحفظ وقت الاستخدام بس. */
+const SHELL = ['./manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -48,21 +51,29 @@ self.addEventListener('fetch', (e) => {
   const isAsset = /\.(png|svg|webmanifest|js)$/i.test(url.pathname);
 
   if (req.mode === 'navigate' || isAsset) {
-    /* cache:'reload' مهم: من غيره fetch بياخد الصفحة من كاش المتصفح (GitHub Pages
-       بيحط max-age=600) فالتطبيق المتسطّب بيفضل يفتح على نسخة قديمة عشر دقايق. */
+    /* بنبني طلب جديد بدل ما نبعت طلب التنقّل زي ما هو: طلب التنقّل mode=navigate
+       ومش مضمون يتقبل في fetch()، ولو اتقبل ممكن ياخد من كاش المتصفح.
+       الطلب الجديد cache:'reload' بيجبر السيرفر (وGitHub Pages) يرجّع آخر نسخة. */
+    const fresh = new Request(url.href, { cache: 'reload', credentials: 'include', redirect: 'follow' });
     e.respondWith(
-      fetch(req, { cache: 'reload' })
+      fetch(fresh)
         .then((r) => {
-          const copy = r.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          if (r && r.ok) {
+            const copy = r.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
           return r;
         })
         .catch(() =>
-          caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))
+          caches.match(req).then((hit) => hit ||
+            (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))
         )
     );
     return;
   }
 
-  e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+  e.respondWith(fetch(req).then((r) => {
+    if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+    return r;
+  }).catch(() => caches.match(req).then((hit) => hit || Response.error())));
 });
