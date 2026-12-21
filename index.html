@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#f3f2fb" />
-<style id="cold-boot-css">html.cold-boot{background:#07090b}html.cold-boot body{background:#07090b!important}</style>
+<style id="cold-boot-css">html.cold-boot{background:#07090b}html.cold-boot body{background:#07090b!important}html.cold-boot #app{visibility:hidden}</style>
 <script>try{if(sessionStorage.getItem('lisan.splash.done')!=='1'){var _h=location.hash.replace(/^#/,'');if(!/^\/(lesson|exam|rescue)/.test(_h))document.documentElement.classList.add('cold-boot');}}catch(e){}</script>
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -2542,7 +2542,7 @@ views['/placement'] = function (root) {
   /* اختبار المستوى: كل مستوى بيتسأل عليه ٣ أسئلة، وكل سؤال أصعب من اللي قبله.
      المستوى بيتحسب لما تجيب اتنين من تلاتة على الأقل،
      وبنتطلع للمستوى اللي بعده بس لما تجيب التلاتة. */
-  var st = { tier: 0, step: 0, right: 0, asked: 0, correct: 0, held: [], done: false, reason: '' };
+  var st = { tier: 0, step: 0, right: 0, asked: 0, correct: 0, held: [], done: false, reason: '', stoppedAt: '' };
 
   function chips() {
     return PLACEMENT_TIERS.map(function (T, i) {
@@ -2587,15 +2587,19 @@ views['/placement'] = function (root) {
         st.asked++;
         if (right) { st.correct++; st.right++; }
         st.step++;
-        var wrong = st.step - st.right;
-        if (st.right === 3) {
-          st.held.push(T.level);
-          st.tier++; st.step = 0; st.right = 0;
-        } else if (wrong >= 2) {
-          st.reason = 'fail'; st.done = true;
-        } else if (st.step === 3) {
-          if (st.right >= 2) st.held.push(T.level);
-          st.reason = 'partial'; st.done = true;
+        /* القاعدة: ٢ من ٣ أو أكتر = المستوى ده مستواه، وبنطلع للمستوى اللي بعده.
+           أول مستوى يجيب فيه ١ أو ٠ هو اللي بيوقف الاختبار، وبيتحط على المستوى اللي قبله. */
+        if (st.step === 3) {
+          if (st.right >= 2) {
+            st.held.push(T.level);
+            if (st.tier + 1 >= PLACEMENT_TIERS.length) {
+              st.reason = 'top'; st.stoppedAt = ''; st.done = true;
+            } else {
+              st.tier++; st.step = 0; st.right = 0;
+            }
+          } else {
+            st.reason = 'fail'; st.stoppedAt = T.level; st.done = true;
+          }
         }
         setTimeout(renderQuestion, 750);
       };
@@ -2603,14 +2607,12 @@ views['/placement'] = function (root) {
   }
 
   function renderResult() {
-    var level = st.held.length ? st.held[st.held.length - 1] : 'A0';
+    var level = st.held.length ? st.held[st.held.length - 1] : PLACEMENT_TIERS[0].level;
     var line = st.reason === 'top'
-      ? 'عدّيت كل المستويات اللي في الاختبار.'
-      : st.reason === 'partial'
-        ? 'اتأكدنا إن المستوى ' + level + ' بتاعك (جاوبت ' + st.right + ' من ٣ في المستوى ده).'
-        : (st.held.length
-          ? 'المستوى اللي بعده لسه عالي عليك، فبدأنا من ' + level + '.'
-          : 'هنبدأ من الأساس، وده مش عيب — الأساس هو اللي بيخلي اللي بعده يثبت.');
+      ? 'جاوبت ٢ من ٣ أو أكتر في كل المستويات، فمستواك ' + level + ' — أعلى مستوى في الاختبار دلوقتي.'
+      : (st.held.length
+        ? 'وقفت عند مستوى ' + st.stoppedAt + '، فمستواك ' + level + ' — آخر مستوى عدّيته.'
+        : 'وقفت عند أول مستوى (' + st.stoppedAt + ')، فبدأنا من ' + level + ' — وده مش عيب، الأساس هو اللي بيخلي اللي بعده يثبت.');
     root.innerHTML = '<div class="wrap">' + appbar('نتيجتك', '/') +
       '<div class="card">' +
       '<h2 style="margin:0 0 4px">مستواك: ' + esc(level) + '</h2>' +
@@ -2624,7 +2626,7 @@ views['/placement'] = function (root) {
     var save = S.user
       ? store.saveProfile(S.user.id, {
         level: level,
-        placement: { correct: st.correct, asked: st.asked, held: st.held, levels: PLACEMENT_TIERS.length }
+        placement: { correct: st.correct, asked: st.asked, held: st.held, stopped_at: st.stoppedAt || null, levels: PLACEMENT_TIERS.length }
       })
       : Promise.resolve(null);
     save.then(function (p) {
@@ -4842,7 +4844,6 @@ function runSplash() {
     '<div class="s-tongue">' + TONGUE_ONLY_SVG + '</div>' +
     '<div class="s-mark">' + BRAND_SVG + '</div>';
   document.body.appendChild(el);
-  document.documentElement.classList.remove('cold-boot');
 
   /* أول لمسة في التطبيق: بنفتح الصوت ونشغّل اللحسة لو الافتتاحية لسه ظاهرة */
   function firstTouch() {
@@ -4860,8 +4861,11 @@ function runSplash() {
   var mark = el.querySelector('.s-mark');
   var done = function () {
     el.classList.add('gone');
+    document.documentElement.classList.remove('cold-boot');
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 280);
   };
+  /* لو حصل أي عطل في الافتتاحية، التطبيق ميفضلش مخفي */
+  setTimeout(function () { document.documentElement.classList.remove('cold-boot'); }, 4500);
 
   if (reduce) {
     flood.style.display = 'none'; tongue.style.display = 'none';
