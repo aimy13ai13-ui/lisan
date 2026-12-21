@@ -4581,6 +4581,11 @@ views['/app'] = function (root) {
     '<span class="badge">' + esc(levelShown) + '</span></div></div>' +
     GAME.streakCard() +
     GAME.questsCard() +
+    '<div class="card" id="games-card"><div class="row between"><h3 style="margin:0">' + t('Games', 'ألعاب') + '</h3>' +
+    '<span class="pill">4</span></div>' +
+    '<p class="tiny" style="margin:6px 0 10px">' + t('Words from your level, as a game.', 'كلمات من مستواك، على شكل لعبة.') + '</p>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap">' +
+    '<button class="btn ghost" id="g-open" style="flex:1">🖼️ ' + t('Play', 'العب') + '</button></div></div>' +
 
     '<div class="card" id="today-card">' +
     '<p class="tiny" style="margin:0">' + t("Today's lesson", 'درس النهارده') + '</p>' +
@@ -4614,6 +4619,8 @@ views['/app'] = function (root) {
     '</div>';
 
   wireInstallBanner();
+  var gOpen = $('#g-open');
+  if (gOpen) gOpen.onclick = function () { go('/games'); };
   $('#b-lesson').onclick = function () { go('/lesson/' + lesson.id); };
   COURSE.load().then(function (d) {
     var l = COURSE.nextLesson();
@@ -6408,6 +6415,230 @@ function watchDom() {
   _i18nObs.observe(host, { childList: true, subtree: true });
 }
 function unwatchDom() { if (_i18nObs) { try { _i18nObs.disconnect(); } catch (e) {} _i18nObs = null; } }
+
+
+/* ============================================================
+   ألعاب الأطفال — كل لعبة بتقرا كلمات من محتوى الشريط الشغال.
+   مفيش صور خارجية: الإيموجي هي الصورة، فالألعاب بتشتغل أوفلاين.
+   ============================================================ */
+var GAME_EMOJI = {
+  cat: '🐱', dog: '🐶', bird: '🐦', fish: '🐟', cow: '🐄', horse: '🐴', sheep: '🐑', duck: '🦆',
+  apple: '🍎', banana: '🍌', orange: '🍊', milk: '🥛', water: '💧', bread: '🍞', egg: '🥚', rice: '🍚',
+  sun: '☀️', moon: '🌙', star: '⭐', cloud: '☁️', rain: '🌧️', tree: '🌳', flower: '🌸', leaf: '🍃',
+  ball: '⚽', car: '🚗', bus: '🚌', bike: '🚲', train: '🚆', plane: '✈️', boat: '⛵', house: '🏠',
+  book: '📕', pen: '🖊️', bag: '🎒', chair: '🪑', table: '🪑', bed: '🛏️', door: '🚪', key: '🔑',
+  hand: '✋', eye: '👁️', ear: '👂', nose: '👃', mouth: '👄', foot: '🦶', hair: '💇',
+  hat: '🧢', shoe: '👟', shirt: '👕', dress: '👗', cup: '🥤', spoon: '🥄', plate: '🍽️',
+  heart: '❤️', clock: '⏰', phone: '📱', ballon: '🎈', balloon: '🎈', gift: '🎁', cake: '🍰',
+  baby: '👶', boy: '👦', girl: '👧', man: '👨', woman: '👩', family: '👨‍👩‍👧', friend: '🤝',
+  happy: '😊', sad: '😢', angry: '😠', sleep: '😴', run: '🏃', jump: '🤸', swim: '🏊', eat: '🍽️',
+  drink: '🥤', play: '🎮', sing: '🎤', read: '📖', write: '✍️', draw: '🎨', wash: '🧼', walk: '🚶',
+  red: '🔴', blue: '🔵', green: '🟢', yellow: '🟡', black: '⚫', white: '⚪', brown: '🟤',
+  one: '1️⃣', two: '2️⃣', three: '3️⃣', four: '4️⃣', five: '5️⃣', six: '6️⃣', seven: '7️⃣', eight: '8️⃣',
+  nine: '9️⃣', ten: '🔟', big: '🐘', small: '🐜', hot: '🔥', cold: '❄️', up: '⬆️', down: '⬇️'
+};
+function gameWords(d, limit) {
+  var out = [], seen = {};
+  ((d && d.lessons) || []).forEach(function (l) {
+    (l.steps || []).forEach(function (st) {
+      (st.items || []).forEach(function (it) {
+        var en = String(it.en || '').toLowerCase().trim();
+        if (GAME_EMOJI[en] && !seen[en]) { seen[en] = 1; out.push({ en: en, ar: it.ar || '', emoji: GAME_EMOJI[en] }); }
+      });
+    });
+  });
+  return out.slice(0, limit || 40);
+}
+function shuffle(a) {
+  var x = a.slice();
+  for (var i = x.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = x[i]; x[i] = x[j]; x[j] = t; }
+  return x;
+}
+function pickN(list, n, exclude) {
+  var pool = list.filter(function (x) { return !exclude || x.en !== exclude.en; });
+  return shuffle(pool).slice(0, n);
+}
+
+views['/games'] = function (root) {
+  if (!S.user) return needLogin(root);
+  var who = (S.learner && S.learner.id) ? S.learner : (S.profile || {});
+  root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">' + t('Loading games...', 'بنحمّل الألعاب...') + '</p></div></div>';
+  var lvl = levelIdForProfile(who);
+  COURSE.load(lvl).then(function (d) {
+    var words = gameWords(d, 60);
+    if (words.length < 4) {
+      root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/app') +
+        '<div class="card"><h2>' + t('Not enough words yet', 'الكلمات لسه مش كفاية') + '</h2>' +
+        '<p class="muted">' + t('Finish a lesson first, then come back.', 'خلّص درس الأول وارجع تاني.') + '</p></div></div>';
+      return;
+    }
+    var list = [
+      { id: 'match', name: t('Word and picture', 'وصّل الكلمة بالصورة'), note: t('5 minutes', '٥ دقايق'), icon: '🖼️' },
+      { id: 'memory', name: t('Memory', 'لعبة ذاكرة'), note: t('6 minutes', '٦ دقايق'), icon: '🃏' },
+      { id: 'listen', name: t('Listen and tap', 'اسمع واضغط'), note: t('5 minutes', '٥ دقايق'), icon: '🔊' },
+      { id: 'colours', name: t('Colours and shapes', 'ألوان وأشكال'), note: t('5 minutes', '٤ دقايق'), icon: '🎨' }
+    ];
+    root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/app') +
+      '<h2 style="margin:4px 0 10px">' + t('Games', 'ألعاب') + '</h2>' +
+      '<p class="tiny" style="margin:0 0 12px">' + t('Words from your level. Play as long as you like.', 'كلمات من مستواك. العب قد ما تحب.') + '</p>' +
+      list.map(function (g) {
+        return '<button class="option" data-game="' + g.id + '" style="text-align:start;margin-bottom:10px">' +
+          '<div class="row between"><span style="font-size:20px">' + g.icon + ' <b>' + esc(g.name) + '</b></span>' +
+          '<span class="pill">' + esc(g.note) + '</span></div></button>';
+      }).join('') + '</div>';
+    root.querySelectorAll('[data-game]').forEach(function (b) {
+      b.onclick = function () { startGame(b.getAttribute('data-game'), words, root); };
+    });
+  }).catch(function () {
+    root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/app') +
+      '<div class="card"><h2>' + t('Content is not here yet', 'المحتوى مش جاي') + '</h2></div></div>';
+  });
+};
+
+function startGame(kind, words, root) {
+  var score = 0, total = 0, rounds = 10;
+  var title = kind === 'match' ? t('Word and picture', 'وصّل الكلمة بالصورة')
+    : kind === 'memory' ? t('Memory', 'لعبة ذاكرة')
+    : kind === 'listen' ? t('Listen and tap', 'اسمع واضغط')
+    : t('Colours and shapes', 'ألوان وأشكال');
+
+  function head(extra) {
+    return appbar(title, '/games') +
+      '<div class="row between" style="margin:4px 0 10px"><span class="pill" id="g-score">' + score + '/' + total + '</span>' +
+      (extra || '') + '</div>';
+  }
+  function paint(html, extra) { root.innerHTML = '<div class="wrap">' + head(extra) + html + '</div>'; }
+
+  if (kind === 'match' || kind === 'listen') {
+    var pool = shuffle(words).slice(0, rounds);
+    var i = 0;
+    function next() {
+      if (i >= pool.length) return done();
+      var it = pool[i];
+      var opts = shuffle([it].concat(pickN(words, 3, it)));
+      if (kind === 'match') {
+        paint('<div class="card" style="text-align:center"><p class="tiny">' + t('Which picture is this?', 'أنهي صورة دي؟') + '</p>' +
+          '<h2 style="font-size:30px;margin:6px 0 14px">' + esc(it.en) + '</h2>' +
+          '<div class="row" style="gap:10px;flex-wrap:wrap;justify-content:center">' +
+          opts.map(function (o) {
+            return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="font-size:34px;width:74px;height:74px;padding:0">' + o.emoji + '</button>';
+          }).join('') + '</div><p class="tiny" id="g-fb" style="margin:12px 0 0"></p></div>');
+      } else {
+        paint('<div class="card" style="text-align:center"><p class="tiny">' + t('Listen, then tap the word', 'اسمع، وبعدين دوس على الكلمة') + '</p>' +
+          '<button class="btn teal" id="g-play" style="font-size:22px;margin:8px 0 14px">🔊 ' + t('Play again', 'شغّلها تاني') + '</button>' +
+          '<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">' +
+          opts.map(function (o) {
+            return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="min-width:110px">' + esc(o.en) + '</button>';
+          }).join('') + '</div><p class="tiny" id="g-fb" style="margin:12px 0 0"></p></div>');
+        var say = function () { try { speak(it.en, 'en'); } catch (e) {} };
+        var pb = root.querySelector('#g-play'); if (pb) pb.onclick = say;
+        say();
+      }
+      root.querySelectorAll('[data-pick]').forEach(function (b) {
+        b.onclick = function () {
+          var ok = b.getAttribute('data-pick') === it.en;
+          total++; if (ok) score++;
+          var fb = root.querySelector('#g-fb');
+          if (fb) { fb.textContent = ok ? t('Right!', 'صح!') : t('The right one is ', 'الصح هو ') + it.en; fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+          root.querySelectorAll('[data-pick]').forEach(function (x) { x.disabled = true; });
+          setTimeout(function () { i++; next(); }, ok ? 500 : 1100);
+        };
+      });
+    }
+    next();
+    return;
+  }
+
+  if (kind === 'memory') {
+    var pairs = shuffle(words).slice(0, 6);
+    var deck = shuffle(pairs.map(function (w) { return { key: w.en, face: w.en, type: 'word' }; })
+      .concat(pairs.map(function (w) { return { key: w.en, face: w.emoji, type: 'pic' }; })));
+    var open = [], matched = 0;
+    paint('<div class="card"><p class="tiny" style="margin:0 0 10px">' + t('Flip two cards. Word and picture match.', 'اقلب كرتين. الكلمة وصورتها بيتطابقوا.') + '</p>' +
+      '<div id="g-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div>' +
+      '<p class="tiny" id="g-fb" style="margin:10px 0 0"></p></div>');
+    function drawGrid() {
+      var g = root.querySelector('#g-grid'); if (!g) return;
+      g.innerHTML = deck.map(function (c, idx) {
+        var shown = c.done || c.open;
+        return '<button data-card="' + idx + '" style="height:62px;border-radius:12px;border:1px solid var(--hair2);background:' +
+          (shown ? 'var(--brand-soft)' : 'var(--page2)') + ';font-size:' + (c.type === 'pic' ? '26px' : '13px') + ';font-weight:700;color:var(--ink)">' +
+          (shown ? esc(c.face) : '?') + '</button>';
+      }).join('');
+      g.querySelectorAll('[data-card]').forEach(function (b) {
+        b.onclick = function () { flip(Number(b.getAttribute('data-card'))); };
+      });
+    }
+    function flip(idx) {
+      var c = deck[idx];
+      if (!c || c.done || c.open || open.length >= 2) return;
+      c.open = true; open.push(idx); drawGrid();
+      if (open.length === 2) {
+        var a = deck[open[0]], b = deck[open[1]];
+        if (a.key === b.key && a.type !== b.type) {
+          a.done = b.done = true; matched++; open = []; drawGrid();
+          var fb = root.querySelector('#g-fb'); if (fb) { fb.textContent = t('Match!', 'تطابق!'); fb.style.color = 'var(--ok)'; }
+          if (matched === pairs.length) setTimeout(function () { done(); }, 500);
+        } else {
+          setTimeout(function () { a.open = b.open = false; open = []; drawGrid(); }, 800);
+        }
+      }
+    }
+    drawGrid();
+    return;
+  }
+
+  /* ألوان وأشكال */
+  var COLORS = [
+    { en: 'red', ar: 'أحمر', css: '#e23b3b' }, { en: 'blue', ar: 'أزرق', css: '#2f7fc4' },
+    { en: 'green', ar: 'أخضر', css: '#2f9e57' }, { en: 'yellow', ar: 'أصفر', css: '#e8b41c' },
+    { en: 'black', ar: 'أسود', css: '#1b1830' }, { en: 'white', ar: 'أبيض', css: '#ffffff' }
+  ];
+  var SHAPES = [
+    { en: 'circle', ar: 'دايرة', svg: '<circle cx="22" cy="22" r="18"/>' },
+    { en: 'square', ar: 'مربع', svg: '<rect x="5" y="5" width="34" height="34" rx="3"/>' },
+    { en: 'triangle', ar: 'مثلث', svg: '<polygon points="22,4 41,40 3,40"/>' },
+    { en: 'star', ar: 'نجمة', svg: '<polygon points="22,3 27,16 41,16 30,25 34,39 22,31 10,39 14,25 3,16 17,16"/>' }
+  ];
+  var cRounds = shuffle(COLORS.concat(SHAPES)).slice(0, 8);
+  var ci = 0;
+  function cNext() {
+    if (ci >= cRounds.length) return done();
+    var it = cRounds[ci];
+    var isColor = !!it.css;
+    var opts = shuffle([it].concat(pickN(isColor ? COLORS : SHAPES, 3, it)));
+    paint('<div class="card" style="text-align:center"><p class="tiny">' + t('Which one is ', 'أنهي واحد ') + esc(UI_LANG === 'en' ? it.en : it.ar) + '؟</p>' +
+      '<h2 style="margin:6px 0 14px">' + esc(it.ar) + '</h2>' +
+      '<div class="row" style="gap:10px;flex-wrap:wrap;justify-content:center">' +
+      opts.map(function (o) {
+        var inner = o.css
+          ? '<span style="display:block;width:52px;height:52px;border-radius:50%;background:' + o.css + ';border:1px solid var(--hair2)"></span>'
+          : '<svg width="44" height="44" viewBox="0 0 44 44" fill="var(--brand)">' + o.svg + '</svg>';
+        return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="width:74px;height:74px;padding:0;display:flex;align-items:center;justify-content:center">' + inner + '</button>';
+      }).join('') + '</div><p class="tiny" id="g-fb" style="margin:12px 0 0"></p></div>');
+    root.querySelectorAll('[data-pick]').forEach(function (b) {
+      b.onclick = function () {
+        var ok = b.getAttribute('data-pick') === it.en;
+        total++; if (ok) score++;
+        var fb = root.querySelector('#g-fb');
+        if (fb) { fb.textContent = ok ? t('Right!', 'صح!') : t('The right one is ', 'الصح هو ') + it.ar; fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+        root.querySelectorAll('[data-pick]').forEach(function (x) { x.disabled = true; });
+        setTimeout(function () { ci++; cNext(); }, ok ? 500 : 1100);
+      };
+    });
+  }
+  cNext();
+
+  function done() {
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="card" style="text-align:center"><h2>' + t('Well played!', 'برافو!') + '</h2>' +
+      '<p class="muted">' + (total ? (t('You got ', 'جبت ') + score + '/' + total) : t('All pairs matched.', 'كل الكروت اتطابقت.')) + '</p>' +
+      '<button class="btn teal" id="g-again">' + t('Play again', 'العب تاني') + '</button>' +
+      '<button class="btn ghost" id="g-back" style="margin-top:8px">' + t('Other games', 'ألعاب تانية') + '</button></div></div>';
+    var a = root.querySelector('#g-again'); if (a) a.onclick = function () { go('/games'); route(); };
+    var b2 = root.querySelector('#g-back'); if (b2) b2.onclick = function () { go('/games'); };
+  }
+}
 
 function route() {
   try { applyKidTheme(); } catch (e) {}
