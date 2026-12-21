@@ -287,6 +287,15 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 .steps-list .t{font-size:15px;line-height:1.7;}
 .share-ic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
   border:1px solid var(--hair2);border-radius:6px;vertical-align:-4px;margin:0 2px;}
+/* ====== الشاشة الأولى: العلامة وبعدها زرين ====== */
+.landing{min-height:calc(100dvh - 32px);display:flex;flex-direction:column;justify-content:center;gap:36px;padding-bottom:24px;}
+.landing-brand{text-align:center;}
+.brandmark{font-size:64px;line-height:1.05;font-weight:800;letter-spacing:-1.5px;color:var(--ink);
+  display:flex;align-items:center;justify-content:center;min-height:88px;}
+.brandmark svg{height:64px;width:auto;display:block;}
+.landing-tag{margin:12px 0 0;color:var(--ink2);font-size:15px;}
+.landing-actions{display:flex;flex-direction:column;gap:14px;}
+.btn.big{min-height:60px;font-size:19px;font-weight:700;border-radius:18px;width:100%;}
 </style>
 </head>
 <body>
@@ -1918,29 +1927,31 @@ function startGoogle(errEl) {
 }
 
 function googleButton() {
-  return '<div class="or"><span>أو</span></div>' +
-    '<button class="btn ghost" id="b-google">' + GOOGLE_ICON + ' متابعة بحساب جوجل</button>';
+  /* جوجل لسه مش متظبط في Supabase، ومش بنعرض زرار بيفشل.
+     لما يشتغل: رجّع السطرين اللي تحت وهيرجع في الشاشتين لوحده. */
+  return '';
+  /* return '<div class="or"><span>أو</span></div>' +
+    '<button class="btn ghost" id="b-google">' + GOOGLE_ICON + ' متابعة بحساب جوجل</button>'; */
 }
 
 /* ============================================================
    8) الصفحة الأولى
    ============================================================ */
 views['/'] = function (root) {
-  root.innerHTML = '<div class="wrap">' + demoBanner() +
-    '<div class="hero"><h1>لسان</h1>' +
-    '<p class="muted">تعلّم إنجليزي بالمحادثة والاستماع، ١٠ دقايق في اليوم.</p></div>' +
-    '<div class="card">' +
-    '<ul class="list">' +
-    '<li><span>اختبار مستوى سريع يحدد تبدأ منين</span><span class="pill">دقيقتين</span></li>' +
-    '<li><span>درس يومي في خمس خطوات: مراجعة، سماع، نطق، قراءة، تلخيص</span><span class="pill">١٠ دقايق</span></li>' +
-    '<li><span>محادثة بالصوت مع تصحيح هادي</span><span class="pill">AI</span></li>' +
-    '<li><span>قراءة ورد وشات حر</span><span class="pill">كل يوم</span></li>' +
-    '</ul></div>' +
-    '<div class="stack">' +
-    '<button class="btn teal" id="b-login">ادخل</button>' +
+  if (S.user) { postLoginRoute(); return; }
+  /* العلامة فوق، وبعدها زرين بس. مكان العلامة متجهّز لصورة أو SVG بعدين. */
+  root.innerHTML = '<div class="wrap landing">' + demoBanner() +
+    '<div class="landing-brand">' +
+    '<div class="brandmark" id="brandmark">لسان</div>' +
+    '<p class="landing-tag">تعلّم إنجليزي كل يوم</p>' +
+    '</div>' +
+    '<div class="landing-actions">' +
+    '<button class="btn teal big" id="b-login">تسجيل دخول</button>' +
+    '<button class="btn ghost big" id="b-signup">إنشاء حساب</button>' +
     '</div>' +
     '</div>';
   $('#b-login').onclick = function () { go('/login'); };
+  $('#b-signup').onclick = function () { go('/signup'); };
 };
 
 /* ============================================================
@@ -1974,7 +1985,7 @@ views['/signup'] = function (root) {
     '</div></div>';
 
   initPwField('f-pass', 'pw-meter', 'pw-msg', 'err');
-  $('#b-google').onclick = function () { startGoogle($('#err')); };
+  var gb = $('#b-google'); if (gb) gb.onclick = function () { startGoogle($('#err')); };
 
   $('#b-go').onclick = function () {
     var name = $('#f-name').value.trim();
@@ -2007,7 +2018,7 @@ views['/login'] = function (root) {
     '<p class="tiny" style="margin-top:12px"><a href="#/forgot">نسيت الباسورد؟</a></p>' +
     '<p class="tiny">مش عندك حساب؟ <a href="#/signup">اعمل حساب</a></p>' +
     '</div></div>';
-  $('#b-google').onclick = function () { startGoogle($('#err')); };
+  var gb = $('#b-google'); if (gb) gb.onclick = function () { startGoogle($('#err')); };
 
   $('#b-login').onclick = function () {
     var email = $('#l-email').value.trim();
