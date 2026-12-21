@@ -5932,7 +5932,9 @@ function kidVideoCards() {
         '<img src="kids-' + v.id + '.jpg" alt="" loading="lazy" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:var(--page2)" />' +
         '<div style="padding:12px 14px">' +
         '<div class="row between"><b>' + esc(v.title_en) + '</b><span class="pill">0:' + (v.dur < 10 ? '0' : '') + v.dur + '</span></div>' +
-        '<div class="tiny" style="margin-top:2px">' + esc(v.title_ar) + ' · ' + v.words.length + ' ' + t('words', 'كلمات') + '</div>' +
+        '<div class="row between" style="margin-top:2px">' +
+        '<span class="tiny">' + esc(v.title_ar) + '</span>' +
+        '<span class="tiny">' + v.words.length + ' ' + t('words', 'كلمات') + '</span></div>' +
         '</div></div></a>';
     }).join('');
 }
