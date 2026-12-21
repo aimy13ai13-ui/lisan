@@ -3686,21 +3686,30 @@ function askChildAge(root) {
     });
   };
 }
-/* اختيار المستوى: كل مستويات المسار ظاهرة، وآخرها C2 مش مخفي */
+/* قائمة المستويات: كل مستويات المسار ظاهرة، والقفل بالتقدم مش بالإخفاء.
+   المستوى بيفتح لما تعدّي اللي قبله، والمقفول بيبان مقفول ومش بيفتح بالدوس. */
 function levelPickerCard(who, activeId) {
   var list = trackLevels(who);
   if (!list.length) return '';
-  var rows = list.map(function (x) {
+  var order = list.map(function (x) { return x.id; });
+  var ci = order.indexOf(activeId);
+  if (ci < 0) ci = 0;
+  var rows = list.map(function (x, i) {
     var on = x.id === activeId;
-    return '<button class="option" data-setlvl="' + esc(x.id) + '" style="text-align:right;margin:0 0 6px' + (on ? ';outline:2px solid var(--brand)' : '') + '">' +
-      '<div class="row between"><span>' + esc(x.cefr) + ' · ' + esc(x.title || x.title_en || '') + '</span>' +
-      (on ? '<span class="pill" style="background:var(--brand-soft);color:var(--brand);border-color:var(--brand)">' + t('current', 'شغال') + '</span>' : '<span class="tiny">›</span>') +
+    var open = i <= ci;
+    var prev = i > 0 ? list[i - 1] : null;
+    var lockTxt = prev ? (t('Opens after the ', 'بيفتح بعد امتحان ') + prev.cefr + t(' exam', '')) : t('Locked', 'مقفول');
+    return '<button class="option" data-setlvl="' + esc(x.id) + '"' + (open ? '' : ' disabled') +
+      ' style="text-align:right;margin:0 0 6px' + (on ? ';outline:2px solid var(--brand)' : '') + (open ? '' : ';opacity:.55') + '">' +
+      '<div class="row between"><span>' + (open ? '' : '🔒 ') + esc(x.cefr) + ' · ' + esc(x.title || x.title_en || '') + '</span>' +
+      (on ? '<span class="pill" style="background:var(--brand-soft);color:var(--brand);border-color:var(--brand)">' + t('current', 'شغال') + '</span>'
+          : (open ? '<span class="tiny">›</span>' : '<span class="tiny">' + esc(lockTxt) + '</span>')) +
       '</div><span class="tiny">' + esc(x.id) + '</span></button>';
   }).join('');
-  return '<div class="card"><div class="row between"><h3 style="margin:0">' + t('Choose your level', 'اختار مستواك') + '</h3>' +
+  return '<div class="card"><div class="row between"><h3 style="margin:0">' + t('All levels', 'كل المستويات') + '</h3>' +
     '<span class="pill">' + list.length + '</span></div>' +
-    '<p class="tiny" style="margin:6px 0 8px">' + t('Every level in your track. Picking one changes the active profile level.', 'كل مستويات مسارك. الاختيار بيغيّر مستوى البروفايل النشط.') + '</p>' +
-    '<details' + (list.length > 12 ? '' : ' open') + '><summary style="cursor:pointer;font-weight:700">' + t('Show all levels', 'اعرض المستويات كلها') + '</summary>' +
+    '<p class="tiny" style="margin:6px 0 8px">' + t('A level opens when you pass the exam before it. Locked ones stay visible.', 'المستوى بيفتح لما تعدّي امتحان اللي قبله. المقفول بيفضل ظاهر.') + '</p>' +
+    '<details open><summary style="cursor:pointer;font-weight:700">' + t('Show all levels', 'اعرض المستويات كلها') + '</summary>' +
     '<div style="margin-top:8px;max-height:420px;overflow:auto">' + rows + '</div></details></div>';
 }
 
