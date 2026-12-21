@@ -1124,6 +1124,12 @@ var store = {
       return r.data;
     });
   },
+  removeLearner: function (id) {
+    if (DEMO) return Promise.resolve();
+    return loadSupabase().then(function (c) {
+      return c.from('learner_profiles').delete().eq('id', id);
+    }).then(function (r) { if (r.error) throw new Error(r.error.message); });
+  },
   ensureLearner: function (user) {
     if (DEMO) return Promise.resolve({ id: user.id });
     return loadSupabase().then(function (c) {
@@ -1805,6 +1811,14 @@ var GAME = (function () {
     return store.ensureLearner(S.user).then(function (lp) {
       S.learner = lp;
       G.profileId = lp.id;
+      /* الحساب الشغال هو اللي بيحدد الاسم والمستوى اللي بيتعرضوا في كل الشاشات */
+      if (lp && lp.display_name) {
+        S.profile = Object.assign({}, S.profile || {}, {
+          display_name: lp.display_name,
+          level: lp.level || (S.profile && S.profile.level) || 'A0',
+          is_child: !!lp.is_child
+        });
+      }
       return Promise.all([
         store.gameState(lp.id),
         store.gameBadges(),
@@ -4331,7 +4345,7 @@ views['/app'] = function (root) {
     return;
   }
   var streak = GAME.streak();
-  var name = (S.user.name || p.display_name || '').trim() || t('my friend', 'صاحبي');
+  var name = ((S.learner && S.learner.display_name) || S.user.name || p.display_name || '').trim() || t('my friend', 'صاحبي');
 
   root.innerHTML = '<div class="wrap">' +
     '<div class="appbar"><span class="brand mark">' + BRAND_SVG + '</span>' + streakTop() + userPill() + '</div>' +
@@ -5218,6 +5232,17 @@ views['/settings'] = function (root) {
     '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
     '<h2 style="margin:4px 0 14px">' + t('Settings', 'الإعدادات') + '</h2>' +
     tabs('/settings') +
+    '<div class="card" id="profiles-card"><h3 style="margin:0 0 4px">' + t('Profiles', 'الحسابات') + '</h3>' +
+    '<p class="tiny" style="margin:0 0 10px">' + t('Tap a name to switch. Everything you do belongs to the profile that is active.', 'دوس على أي اسم تبدّل. كل حاجة بتتعمل بتتحسب على الحساب اللي شغال.') + '</p>' +
+    '<div id="profile-rows"></div>' +
+    '<div id="profile-add" style="margin-top:10px;display:none">' +
+    '<div class="field"><label>' + t('Child name', 'اسم الطفل') + '</label><input id="pc-name" /></div>' +
+    '<div class="field"><label>' + t('Age', 'السن') + '</label><input id="pc-age" type="number" min="4" max="12" inputmode="numeric" /></div>' +
+    '<div class="row" style="gap:8px"><button class="btn teal" id="pc-save">' + t('Add child', 'ضيف الطفل') + '</button>' +
+    '<button class="btn ghost" id="pc-cancel">' + t('Cancel', 'إلغاء') + '</button></div>' +
+    '<p class="tiny" id="pc-err" style="margin:8px 0 0"></p></div>' +
+    '<button class="btn ghost" id="pc-open" style="margin-top:10px">' + t('Add a child profile', 'ضيف حساب طفل') + '</button>' +
+    '</div>' +
 
     /* ١) لغة الواجهة */
     '<div class="card"><h3 style="margin:0 0 4px">' + t('Interface language', 'لغة الواجهة') + '</h3>' +
@@ -5259,6 +5284,75 @@ views['/settings'] = function (root) {
     '<div class="row" style="gap:8px"><button class="btn ' + (speakOn() ? 'teal' : 'ghost') + '" data-sp="1"' + (SPEAK.hasVoices() ? '' : ' disabled style="opacity:.5"') + '>' + t('On', 'مفتوح') + '</button>' +
     '<button class="btn ' + (!speakOn() ? 'teal' : 'ghost') + '" data-sp="0">' + t('Off', 'مقفول') + '</button></div></div>' +
     '</div>';
+
+  /* الحسابات: القائمة والتبديل والإضافة والحذف */
+  var activeId = '';
+  try { activeId = (JSON.parse(localStorage.getItem('lisan.activeProfile') || '{}') || {})[S.user.id] || ''; } catch (e) {}
+  function paintProfiles(list) {
+    var host = $('#profile-rows', root);
+    if (!host) return;
+    if (!activeId && list.length) activeId = list[0].id;
+    host.innerHTML = list.map(function (p) {
+      var on = p.id === activeId;
+      return '<div class="row between" data-pid="' + esc(p.id) + '" style="padding:10px 0;border-bottom:1px solid var(--hair);gap:10px;cursor:pointer">' +
+        '<span class="row" style="gap:10px;align-items:center;min-width:0">' +
+        '<span style="width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--brand-soft);color:var(--brand);font-weight:800;flex:none">' + esc((p.display_name || '?').slice(0, 1).toUpperCase()) + '</span>' +
+        '<span style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(p.display_name || '') + '</b>' +
+        '<span class="tiny">' + esc(p.is_child ? t('Child', 'طفل') : t('You', 'أنت')) + ' · ' + esc(p.level || 'A0') + '</span></span></span>' +
+        '<span class="row" style="gap:6px;flex:none">' +
+        (on ? '<span class="pill" style="background:var(--brand-soft);color:var(--brand);border-color:var(--brand)">' + t('Active', 'شغال') + '</span>' : '') +
+        (p.is_child ? '<button class="pill" data-del="' + esc(p.id) + '">' + t('Remove', 'امسح') + '</button>' : '') +
+        '</span></div>';
+    }).join('') || '<p class="tiny">' + t('No profiles yet.', 'مفيش حسابات لسه.') + '</p>';
+    Array.prototype.forEach.call(host.querySelectorAll('[data-pid]'), function (row) {
+      row.onclick = function (ev) {
+        if (ev.target.closest('[data-del]')) return;
+        var id = row.getAttribute('data-pid');
+        if (id === activeId) return;
+        var m = {};
+        try { m = JSON.parse(localStorage.getItem('lisan.activeProfile') || '{}') || {}; } catch (e) {}
+        m[S.user.id] = id;
+        try { localStorage.setItem('lisan.activeProfile', JSON.stringify(m)); } catch (e) {}
+        activeId = id;
+        for (var i = 0; i < list.length; i++) if (list[i].id === id) S.learner = list[i];
+        if (S.learner && S.learner.level) S.profile = Object.assign({}, S.profile || {}, { level: S.learner.level, display_name: S.learner.display_name });
+        views['/settings'](root);
+      };
+    });
+    Array.prototype.forEach.call(host.querySelectorAll('[data-del]'), function (b) {
+      b.onclick = function (ev) {
+        ev.stopPropagation();
+        var id = b.getAttribute('data-del');
+        store.removeLearner(id).then(function () { return store.learners(S.user); }).then(function (l) {
+          if (activeId === id && l.length) activeId = l[0].id;
+          paintProfiles(l);
+        }).catch(function () {});
+      };
+    });
+  }
+  store.learners(S.user).then(paintProfiles).catch(function () {});
+  var pOpen = $('#pc-open', root), pAdd = $('#profile-add', root);
+  if (pOpen) pOpen.onclick = function () { pOpen.style.display = 'none'; pAdd.style.display = 'block'; };
+  var pCancel = $('#pc-cancel', root);
+  if (pCancel) pCancel.onclick = function () { pAdd.style.display = 'none'; pOpen.style.display = ''; };
+  var pSave = $('#pc-save', root);
+  if (pSave) pSave.onclick = function () {
+    var nm = ($('#pc-name', root).value || '').trim();
+    var ag = ($('#pc-age', root).value || '').trim();
+    var err = $('#pc-err', root);
+    if (nm.length < 2) { err.textContent = t('Write the child name.', 'اكتب اسم الطفل.'); return; }
+    if (!(Number(ag) >= 4 && Number(ag) <= 12)) { err.textContent = t('Age from 4 to 12.', 'السن من ٤ لـ ١٢.'); return; }
+    pSave.disabled = true;
+    store.addLearner(S.user, nm, ag).then(function () { return store.learners(S.user); }).then(function (l) {
+      pSave.disabled = false;
+      pAdd.style.display = 'none'; pOpen.style.display = '';
+      $('#pc-name', root).value = ''; $('#pc-age', root).value = '';
+      paintProfiles(l);
+    }).catch(function (e) {
+      pSave.disabled = false;
+      err.textContent = (e && e.message) || t('Could not add the profile.', 'مش قادرين نضيف الحساب.');
+    });
+  };
 
   $$('[data-lang]', root).forEach(function (b) { b.onclick = function () { setLang(b.getAttribute('data-lang')); }; });
   $$('[data-ll]', root).forEach(function (b) { b.onclick = function () { setLearningLang(b.getAttribute('data-ll')); views['/settings'](root); }; });
