@@ -2812,11 +2812,28 @@ views['/reset'] = function (root) {
     return;
   }
   if (!S.user) {
+    /* لينك الدعوة/الاستعادة بيوصل بالتوكن في الـhash. أحيانًا الجلسة بتتقرا
+       بعد لحظة من فتح الصفحة، فبنستنى شوية قبل ما نقول إن اللينك مش شغال. */
     root.innerHTML = '<div class="wrap">' + appbar('باسورد جديد', '/login') +
-      '<div class="card"><h2>اللينك مش شغال</h2>' +
-      '<p class="muted">اللينك ممكن يكون انتهت صلاحيته أو اتستخدم قبل كده. اطلب واحد جديد.</p>' +
-      '<button class="btn teal" id="b-new">ابعت لينك جديد</button></div></div>';
-    $('#b-new').onclick = function () { go('/forgot'); };
+      '<div class="card" style="text-align:center"><p class="muted" id="r-wait">بنتأكد من اللينك...</p></div></div>';
+    var tries = 0;
+    (function waitSession() {
+      tries++;
+      store.getSession().then(function (u) {
+        if (u) {
+          S.user = u;
+          loadUserData().catch(function () {}).then(function () { views['/reset'](root); });
+          return;
+        }
+        if (tries < 22) { setTimeout(waitSession, 400); return; }
+        root.innerHTML = '<div class="wrap">' + appbar('باسورد جديد', '/login') +
+          '<div class="card"><h2>اللينك مش شغال</h2>' +
+          '<p class="muted">اللينك ممكن يكون انتهت صلاحيته أو اتستخدم قبل كده. اطلب واحد جديد.</p>' +
+          '<button class="btn teal" id="b-new">ابعت لينك جديد</button></div></div>';
+        var bn = root.querySelector('#b-new');
+        if (bn) bn.onclick = function () { go('/forgot'); };
+      }).catch(function () { if (tries < 22) setTimeout(waitSession, 400); });
+    })();
     return;
   }
   root.innerHTML = '<div class="wrap">' + appbar('باسورد جديد', '/login') +
