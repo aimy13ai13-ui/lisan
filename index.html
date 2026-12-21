@@ -944,6 +944,66 @@ var store = {
     });
   },
 
+  /* --- اللعب: بروفايل المتعلم + قراءة الحالة + نداء الدوال --- */
+  ensureLearner: function (user) {
+    if (DEMO) return Promise.resolve({ id: user.id });
+    return loadSupabase().then(function (c) {
+      return c.from('learner_profiles').select('id,display_name,level').eq('account_id', user.id)
+        .order('created_at', { ascending: true }).limit(1);
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      if (res.data && res.data.length) return res.data[0];
+      return loadSupabase().then(function (c) {
+        return c.from('learner_profiles').insert({
+          account_id: user.id,
+          display_name: (user.name || '').trim() || String(user.email || '').split('@')[0],
+          level: (S.profile && S.profile.level) || 'A0'
+        }).select('id,display_name,level').maybeSingle();
+      }).then(function (r2) {
+        if (r2.error) throw new Error(r2.error.message);
+        return r2.data;
+      });
+    });
+  },
+  gameState: function (pid) {
+    return loadSupabase().then(function (c) {
+      return c.from('learner_state').select('coins,streak_days,longest_streak,last_active_date,title_id').eq('profile_id', pid).maybeSingle();
+    }).then(function (r) { return r.error ? null : r.data; });
+  },
+  gameBadges: function () {
+    return loadSupabase().then(function (c) {
+      return c.from('badges').select('badge_id,title_ar,threshold_days,sort_order').order('sort_order');
+    }).then(function (r) { return r.error ? [] : (r.data || []); });
+  },
+  gameMyBadges: function (pid) {
+    return loadSupabase().then(function (c) {
+      return c.from('profile_badges').select('badge_id,earned_at').eq('profile_id', pid);
+    }).then(function (r) { return r.error ? [] : (r.data || []); });
+  },
+  gameQuests: function (pid, payloads) {
+    return loadSupabase().then(function (c) {
+      return c.rpc('ensure_daily_quests', { p_profile: pid, p_payloads: payloads || {} });
+    }).then(function (r) {
+      if (r.error) throw new Error(r.error.message);
+      return r.data || [];
+    });
+  },
+  advanceQuest: function (pid, template, amount, ref) {
+    return loadSupabase().then(function (c) {
+      return c.rpc('advance_quest', { p_profile: pid, p_template: template, p_amount: amount || 1, p_ref: ref || null });
+    }).then(function (r) { return r.error ? null : r.data; });
+  },
+  finishSession: function (pid, sessionId, correct, total) {
+    return loadSupabase().then(function (c) {
+      return c.rpc('finish_session', { p_profile: pid, p_session_id: sessionId, p_correct: correct || 0, p_total: total || 0 });
+    }).then(function (r) { return r.error ? null : r.data; });
+  },
+  awardQuiz: function (pid, quizId, correct) {
+    return loadSupabase().then(function (c) {
+      return c.rpc('award_quiz', { p_profile: pid, p_quiz_id: quizId, p_correct: correct || 0 });
+    }).then(function (r) { return r.error ? null : r.data; });
+  },
+
   googleUrl: function (redirectTo) {
     if (DEMO) return Promise.reject(new Error('الميزة دي محتاجة Supabase. امشي على خطوات الإعداد الأول.'));
     return loadSupabase().then(function (c) {
@@ -1024,63 +1084,35 @@ function askAI(mode, level, topic, messages) {
 var S = { user: null, profile: null, progress: {}, completions: [] };
 /* ============================================================
    6ب) اللعب: السلسلة، العملات، الشارات، مهام النهارده
-   الشكل هنا مرآة لشكل قاعدة البيانات اللي اتحدد:
-   learner_state (coins, streak_current, streak_longest, last_active_day, xp, title_id)
-   coin_ledger (reason, ref) · profile_badges (badge_id) · daily_quests (day, slot)
-   التنفيذ الحالي محلي على الجهاز لكل متعلم، ومفيش أي كتابة في Supabase من هنا.
+   الأرقام بتيجي من الدوال في Supabase:
+     ensure_daily_quests / advance_quest / finish_session / award_quiz
+   والقراءة من learner_state و profile_badges و daily_quests و badges.
+   الواجهة مش بتكتب كوينز ولا شارات بنفسها.
+   من غير إعداد (وضع التجربة) بترجع للتخزين على الجهاز.
    ============================================================ */
 var GAME_KEY_PREFIX = 'lisan.game.v1.';
-var GAME_COIN_SESSION = 10;   /* عملات اليوم، مرة واحدة */
-var GAME_COIN_BADGE = 20;
-var GAME_BADGES = [
-  { id: 'streak_3', days: 3, name: 'شرارة', title: 'ثابت' },
-  { id: 'streak_7', days: 7, name: 'أسبوع كامل', title: 'مواظب' },
-  { id: 'streak_14', days: 14, name: 'نص شهر', title: 'مداوم' },
-  { id: 'streak_30', days: 30, name: 'شهر كامل', title: 'لسان بيتكلم' },
-  { id: 'streak_60', days: 60, name: 'شهرين ورا بعض', title: 'ما بيسيبش' },
-  { id: 'streak_100', days: 100, name: 'مية يوم', title: 'صاحب اللسان' },
-  { id: 'streak_365', days: 365, name: 'سنة كاملة', title: 'اللسان الطليق' }
-];
+var GAME_QUIZ_PREFIX = 'lisan.quiz.v1.';
+var GAME_COIN_SESSION = 10;   /* زي finish_session */
+var GAME_COIN_QUEST = 25;     /* زي advance_quest */
+var GAME_COIN_BADGE = 50;     /* زي finish_session */
 var GAME_TEMPLATES = {
-  review_due: { reward: 10, title: 'راجع الكلمات المستحقة' },
-  speak: { reward: 10, title: 'قول ٣ جمل بصوت عالي' },
-  new_words: { reward: 10, title: 'اتعلم كلمات جديدة من درس النهارده' }
+  review_due: { title: 'راجع الكلمات المستحقة', sub: '' },
+  speak: { title: 'قول ٣ جمل بصوت عالي', sub: 'من خطوة النطق في الدرس' },
+  new_words: { title: 'اتعلم كلمات جديدة من درس النهارده', sub: '' }
 };
+var GAME_SLOTS = { review_due: 1, speak: 2, new_words: 3 };
 /* ح ن ت ر خ ج س — الأحد لحد السبت */
 var GAME_WD = ['ح', 'ن', 'ت', 'ر', 'خ', 'ج', 'س'];
 var GAME_FLAME = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3.6 3.2 5.2 6 5.2 8.6A5.2 5.2 0 0 1 12 17a5.2 5.2 0 0 1-5.2-5.4C6.8 9.8 8.6 7 12 3z"/><path d="M12 17v4"/></svg>';
 var GAME_COIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8.5v7M9.6 10.4h4.8M9.6 13.6h4.8"/></svg>';
 
 var GAME = (function () {
-  var G = null;
-
-  function learnerId() {
-    if (S.profile) {
-      var lid = S.profile.learner_id || S.profile.learnerId || (S.profile.learner && S.profile.learner.id);
-      if (lid) return String(lid);
-    }
-    return S.user && S.user.id ? String(S.user.id) : 'anon';
-  }
-  function key() { return GAME_KEY_PREFIX + learnerId(); }
-  function blank() {
-    return {
-      v: 1, learner_id: learnerId(), coins: 0, xp: 0,
-      streak_current: 0, streak_longest: 0, last_active_day: null, title_id: null,
-      ledger: {}, badges: {}, quests: {}, quiz: {}, days: {}
-    };
-  }
-  function load() {
-    var g = readLS(key(), null);
-    if (!g || typeof g !== 'object' || g.v !== 1) g = blank();
-    g.learner_id = learnerId();
-    ['ledger', 'badges', 'quests', 'quiz', 'days'].forEach(function (f) { g[f] = g[f] || {}; });
-    g.coins = Number(g.coins) || 0; g.xp = Number(g.xp) || 0;
-    g.streak_current = Number(g.streak_current) || 0; g.streak_longest = Number(g.streak_longest) || 0;
-    return g;
-  }
-  function save() { try { writeLS(key(), G); } catch (e) {} return G; }
-  function data() { if (!G) { G = load(); if (reconcile()) save(); } return G; }
-  function reset() { G = blank(); save(); return G; }
+  var G = {
+    ready: false, remote: false, profileId: null,
+    coins: 0, streak: 0, longest: 0, titleId: null,
+    badges: {}, catalog: [], quests: [], quiz: null, days: {}
+  };
+  var LOCAL = null;   /* وضع التجربة: نفس الشكل على الجهاز */
 
   function dayKey(d) {
     d = d || new Date();
@@ -1088,145 +1120,204 @@ var GAME = (function () {
     return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (x < 10 ? '0' + x : x);
   }
   function back(n) { var d = new Date(); d.setDate(d.getDate() - n); return dayKey(d); }
-  function drec(k) {
-    var g = data();
-    return g.days[k] || (g.days[k] = { lessons: 0, correct: 0, answers: 0, spoke: 0 });
-  }
-  /* العملات بتتصرف من مكان واحد، وممنوع تدفع نفس الحاجة مرتين:
-     نفس قاعدة (profile_id, reason, ref) الفريدة. */
-  function pay(reason, ref, delta) {
-    var g = data(), k = reason + ':' + ref;
-    if (Object.prototype.hasOwnProperty.call(g.ledger, k)) return 0;
-    g.ledger[k] = delta;
-    g.coins += delta;
-    return delta;
-  }
-  /* أي درس أو فيديو خلص قبل كده (من Supabase) بيحسب يوم فيه شغل،
-     عشان السلسلة تفضل صح لو الجهاز اتغيّر. */
-  function reconcile() {
-    var touched = false;
+  function key() { return GAME_KEY_PREFIX + ((S.learner && S.learner.id) || (S.user && S.user.id) || 'anon'); }
+
+  /* ---------- وضع التجربة (من غير Supabase) ---------- */
+  function localLoad() {
+    var g = readLS(key(), null);
+    if (!g || g.v !== 1) g = { v: 1, coins: 0, streak: 0, longest: 0, badges: {}, quests: {}, quiz: {}, days: {} };
+    g.days = g.days || {}; g.quests = g.quests || {}; g.quiz = g.quiz || {}; g.badges = g.badges || {};
     (S.completions || []).forEach(function (c) {
       if (!c || !c.at) return;
       var k = dayKey(new Date(c.at));
-      if (!G.days[k]) { G.days[k] = { lessons: 0, correct: 0, answers: 0, spoke: 0 }; touched = true; }
-      if (!G.days[k].lessons) { G.days[k].lessons = 1; touched = true; }
+      if (!g.days[k]) g.days[k] = { lessons: 0 };
+      g.days[k].lessons = 1;
     });
-    if (touched) syncStreak();
-    return touched;
-  }
-  function trim() {
-    var keep = {}, i, k;
-    for (i = 0; i < 75; i++) { k = back(i); if (G.days[k]) keep[k] = G.days[k]; }
-    G.days = keep;
-    ['quests', 'quiz'].forEach(function (f) {
-      var keys = Object.keys(G[f]).sort().slice(-8), o = {};
-      keys.forEach(function (kk) { o[kk] = G[f][kk]; });
-      G[f] = o;
-    });
-    var lk = Object.keys(G.ledger).slice(-400), lo = {};
-    lk.forEach(function (kk) { lo[kk] = G.ledger[kk]; });
-    G.ledger = lo;
-  }
-  /* السلسلة بتتحسب على أيام القاهرة، من الأيام اللي فيها شغل فعلي. */
-  function countStreak() {
-    var g = data(), start = -1;
-    if (g.days[back(0)] && g.days[back(0)].lessons) start = 0;
-    else if (g.days[back(1)] && g.days[back(1)].lessons) start = 1;
-    if (start < 0) return 0;
+    var start = -1;
+    if (g.days[back(0)]) start = 0; else if (g.days[back(1)]) start = 1;
     var n = 0;
-    for (var i = start; i < 500; i++) {
-      var d = g.days[back(i)];
-      if (d && d.lessons) n++; else break;
-    }
-    return n;
+    if (start >= 0) for (var i = start; i < 400; i++) { if (g.days[back(i)]) n++; else break; }
+    g.streak = n;
+    if (n > g.longest) g.longest = n;
+    return g;
   }
-  function syncStreak() {
-    var g = data(), n = countStreak();
-    g.streak_current = n;
-    if (n > g.streak_longest) g.streak_longest = n;
-    return n;
-  }
-  function checkBadges() {
-    var g = data(), n = g.streak_current, fresh = [];
-    GAME_BADGES.forEach(function (b) {
-      if (n >= b.days && !g.badges[b.id]) {
-        g.badges[b.id] = dayKey();
-        g.title_id = b.id;
-        pay('badge', b.id, GAME_COIN_BADGE);
-        fresh.push(b);
-      }
+  function localSave(g) { LOCAL = g; try { writeLS(key(), g); } catch (e) {} return g; }
+  function localQuests(g) {
+    var k = dayKey();
+    if (!g.quests[k]) g.quests[k] = questsFromContent(g.quiz[k]).map(function (q) {
+      return { template_id: q.template_id, target: q.target, progress: 0, completed_at: null, payload: { items: q.items } };
     });
-    return fresh;
+    return g.quests[k];
   }
-  function title() {
-    var g = data(), t = 'مبتدئ';
-    GAME_BADGES.forEach(function (b) { if (g.badges[b.id]) t = b.title; });
-    return t;
-  }
-  function nextBadge() {
-    var g = data();
-    for (var i = 0; i < GAME_BADGES.length; i++) {
-      if (!g.badges[GAME_BADGES[i].id]) {
-        return { badge: GAME_BADGES[i], left: Math.max(0, GAME_BADGES[i].days - g.streak_current) };
-      }
-    }
-    return null;
-  }
+
+  /* ---------- المحتوى اللي بيغذي المهام ---------- */
   function todayLesson() {
     var level = (S.profile && S.profile.level) || 'A1';
     var done = (S.completions || []).map(function (c) { return c.lessonId; });
     return nextLesson(level, done);
   }
-  function todayQuiz() { return data().quiz[dayKey()] || null; }
-
-  /* --- المهام: ٣ خانات، من محتوى التطبيق نفسه --- */
   function dueItems(limit) {
     var out = [];
-    ALL_VOCAB.forEach(function (v) {
-      if (out.length < limit && isDue(S.progress[v.itemId])) out.push(v.itemId);
+    ALL_VOCAB.forEach(function (v) { if (out.length < limit && isDue(S.progress[v.itemId])) out.push(v.itemId); });
+    return out;
+  }
+  function cachedQuiz() { return readLS(GAME_QUIZ_PREFIX + key(), null); }
+  function questsFromContent(quiz) {
+    var lesson = todayLesson();
+    var missed = (quiz && quiz.missed) || [];
+    var review = missed.slice(0, 6);
+    dueItems(6).forEach(function (id) { if (review.length < 6 && review.indexOf(id) < 0) review.push(id); });
+    var fresh = lessonVocab(lesson).slice(0, 4).map(function (v) { return v.itemId; });
+    return [
+      { template_id: 'review_due', target: Math.max(2, review.length), items: review },
+      { template_id: 'speak', target: 3, items: [] },
+      { template_id: 'new_words', target: Math.max(2, fresh.length), items: fresh }
+    ];
+  }
+  function payloads() {
+    var out = {};
+    questsFromContent(cachedQuiz()).forEach(function (q) {
+      out[q.template_id] = { target: q.target, items: q.items };
     });
     return out;
   }
-  function buildQuests(qz) {
-    var lesson = todayLesson();
-    var missed = (qz && qz.missed) || [];
-    var reviewItems = missed.slice(0, 6);
-    dueItems(6).forEach(function (id) { if (reviewItems.length < 6 && reviewItems.indexOf(id) < 0) reviewItems.push(id); });
-    var newItems = lessonVocab(lesson).slice(0, 4).map(function (v) { return v.itemId; });
-    return [
-      { slot: 1, template_id: 'review_due', target: Math.max(2, reviewItems.length), progress: 0,
-        done_at: null, items: reviewItems, sub: missed.length ? 'منها الكلمات اللي غلطت فيها في الكويز' : '' },
-      { slot: 2, template_id: 'speak', target: 3, progress: 0, done_at: null, items: [], sub: 'من خطوة النطق في الدرس' },
-      { slot: 3, template_id: 'new_words', target: Math.max(2, newItems.length), progress: 0, done_at: null,
-        items: newItems, sub: lesson ? lesson.title : '' }
-    ];
-  }
-  function todayQuests() {
-    var g = data(), k = dayKey();
-    if (!g.quests[k]) { g.quests[k] = buildQuests(g.quiz[k]); save(); }
-    return g.quests[k];
-  }
-  function advance(slot, delta, itemId) {
-    var g = data(), qs = todayQuests(), hit = [];
-    qs.forEach(function (q) {
-      if (q.done_at || q.slot !== slot) return;
-      if (itemId && q.items && q.items.length && q.items.indexOf(itemId) < 0) return;
-      q.progress = Math.min(q.target, (q.progress || 0) + (delta || 1));
-      if (q.progress >= q.target) {
-        q.done_at = new Date().toISOString();
-        pay('quest', dayKey() + '#' + q.slot, (GAME_TEMPLATES[q.template_id] || {}).reward || 10);
-        hit.push(q);
-      }
+
+  /* ---------- القراءة من السيرفر ---------- */
+  function refresh() {
+    if (DEMO || !S.user) {
+      LOCAL = localLoad();
+      G.remote = false;
+      G.ready = true;
+      G.coins = LOCAL.coins; G.streak = LOCAL.streak; G.longest = LOCAL.longest;
+      G.badges = LOCAL.badges;
+      G.catalog = [];
+      G.quests = localQuests(LOCAL).map(function (q) {
+        return { template_id: q.template_id, target: q.target, progress: q.progress || 0,
+          completed_at: q.completed_at, payload: q.payload || {} };
+      });
+      G.quiz = LOCAL.quiz[dayKey()] || null;
+      return Promise.resolve(G);
+    }
+    return store.ensureLearner(S.user).then(function (lp) {
+      S.learner = lp;
+      G.profileId = lp.id;
+      return Promise.all([
+        store.gameState(lp.id),
+        store.gameBadges(),
+        store.gameMyBadges(lp.id),
+        store.gameQuests(lp.id, payloads())
+      ]);
+    }).then(function (r) {
+      var st = r[0] || {}, cat = r[1] || [], mine = r[2] || [], quests = r[3] || [];
+      G.remote = true; G.ready = true;
+      G.coins = st.coins || 0;
+      G.streak = st.streak_days || 0;
+      G.longest = st.longest_streak || 0;
+      G.titleId = st.title_id || null;
+      G.catalog = cat;
+      G.badges = {};
+      mine.forEach(function (b) { G.badges[b.badge_id] = b.earned_at; });
+      G.quests = quests.map(function (q) {
+        return { template_id: q.template_id, target: q.target, progress: q.progress || 0,
+          completed_at: q.completed_at, payload: q.payload || {} };
+      });
+      G.quiz = cachedQuiz();
+      return G;
+    }).catch(function () {
+      /* لو الشبكة وقعت، منكسرش الشاشة: بنعرض آخر حالة معروفة */
+      G.ready = true;
+      return G;
     });
-    save();
-    return hit;
-  }
-  function advanceByItem(itemId) {
-    var hit = advance(1, 1, itemId);
-    var h3 = advance(3, 1, itemId);
-    return hit.concat(h3);
   }
 
+  function refreshLight() {
+    if (!G.remote) return Promise.resolve(G);
+    return Promise.all([store.gameState(G.profileId), store.gameMyBadges(G.profileId), store.gameQuests(G.profileId, payloads())])
+      .then(function (r) {
+        var st = r[0] || {};
+        G.coins = st.coins || 0; G.streak = st.streak_days || 0; G.longest = st.longest_streak || 0; G.titleId = st.title_id || null;
+        G.badges = {};
+        (r[1] || []).forEach(function (b) { G.badges[b.badge_id] = b.earned_at; });
+        G.quests = (r[2] || []).map(function (q) {
+          return { template_id: q.template_id, target: q.target, progress: q.progress || 0, completed_at: q.completed_at, payload: q.payload || {} };
+        });
+        return G;
+      }).catch(function () { return G; });
+  }
+
+  /* ---------- الأفعال ---------- */
+  function questByTemplate(t) {
+    for (var i = 0; i < G.quests.length; i++) if (G.quests[i].template_id === t) return G.quests[i];
+    return null;
+  }
+  function advance(template, amount, ref) {
+    if (!G.remote) {
+      var qs = localQuests(LOCAL), done = [];
+      qs.forEach(function (q) {
+        if (q.template_id !== template || q.completed_at) return;
+        q.progress = Math.min(q.target, (q.progress || 0) + (amount || 1));
+        if (q.progress >= q.target) { q.completed_at = new Date().toISOString(); LOCAL.coins += GAME_COIN_QUEST; done.push(q); }
+      });
+      localSave(LOCAL);
+      G.quests = qs; G.coins = LOCAL.coins;
+      return Promise.resolve({ completed: done.length > 0, quest: questByTemplate(template) });
+    }
+    return store.advanceQuest(G.profileId, template, amount || 1, ref).then(function (res) {
+      res = res || {};
+      var q = questByTemplate(template);
+      if (q) { q.progress = res.progress || q.progress; q.completed_at = res.completed ? new Date().toISOString() : q.completed_at; }
+      if (res.coins_awarded) G.coins += res.coins_awarded;
+      return { completed: !!res.completed, quest: q, coins: res.coins_awarded || 0 };
+    }).catch(function () { return { completed: false }; });
+  }
+
+  function onAnswer(itemId, correct) {
+    if (!correct) return Promise.resolve({ completed: false });
+    return advance('review_due', 1, itemId).then(function (r) {
+      var nw = questByTemplate('new_words');
+      var inNew = nw && nw.payload && nw.payload.items && nw.payload.items.indexOf(itemId) >= 0;
+      if (inNew) return advance('new_words', 1, itemId);
+      return r;
+    });
+  }
+  function onSpeak() { return advance('speak', 1, 'speak:' + dayKey()); }
+
+  function finishSession(opts) {
+    opts = opts || {};
+    var sid = (S.user ? S.user.id : 'anon') + ':' + dayKey() + ':' + (opts.lessonId || 'x');
+    if (!G.remote) {
+      var d = LOCAL.days[dayKey()] || (LOCAL.days[dayKey()] = { lessons: 0 });
+      d.lessons = 1;
+      var before = LOCAL.streak;
+      LOCAL = localLoad();
+      var gain = 0;
+      if (!LOCAL.lastPaid || LOCAL.lastPaid !== dayKey()) { LOCAL.lastPaid = dayKey(); LOCAL.coins += GAME_COIN_SESSION; gain = GAME_COIN_SESSION; }
+      localSave(LOCAL);
+      G.coins = LOCAL.coins; G.streak = LOCAL.streak; G.longest = LOCAL.longest;
+      return Promise.resolve({ gain: gain, coins: G.coins, streak: G.streak, badges: [], questsDone: [] });
+    }
+    return store.finishSession(G.profileId, sid, opts.correct || 0, opts.total || 0).then(function (res) {
+      res = res || {};
+      G.coins = res.coins_balance != null ? res.coins_balance : G.coins;
+      G.streak = res.streak_days || G.streak;
+      G.longest = res.longest_streak || G.longest;
+      G.titleId = res.title_id || G.titleId;
+      (res.new_badges || []).forEach(function (id) { G.badges[id] = new Date().toISOString(); });
+      var q = res.quest;
+      if (q && q.found) {
+        var mine = questByTemplate('speak');
+        if (mine) { mine.progress = q.progress; mine.completed_at = q.completed ? new Date().toISOString() : mine.completed_at; }
+      }
+      return {
+        gain: (res.session_coins || 0) + (res.badge_coins || 0) + (res.quest_coins || 0),
+        coins: G.coins, streak: G.streak,
+        badges: (res.new_badges || []).map(function (id) { return badgeById(id); }),
+        questsDone: q && q.completed ? [questByTemplate('speak')] : []
+      };
+    }).catch(function () { return { gain: 0, coins: G.coins, streak: G.streak, badges: [], questsDone: [] }; });
+  }
+
+  /* ---------- الكويز ---------- */
   function seedOf(s) {
     var h = 2166136261; s = String(s);
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -1236,7 +1327,7 @@ var GAME = (function () {
     var s = (seed >>> 0) || 7;
     return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
   }
-  /* كويز اليوم ثابت طول اليوم: نفس الأسئلة لو رجع له تاني. */
+  function quizId() { return 'quiz:' + dayKey() + ':' + ((S.user && S.user.id) || 'anon'); }
   function buildQuiz() {
     var lesson = todayLesson();
     var pool = [], seen = {};
@@ -1244,7 +1335,7 @@ var GAME = (function () {
     dueItems(50).forEach(function (id) { if (VOCAB_INDEX[id]) push(VOCAB_INDEX[id]); });
     lessonVocab(lesson).forEach(push);
     ALL_VOCAB.forEach(push);
-    var r = rnd(seedOf(dayKey() + ':' + learnerId()));
+    var r = rnd(seedOf(dayKey() + ':' + ((S.user && S.user.id) || 'anon')));
     var pick = [];
     while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
     return pick.map(function (it) {
@@ -1256,57 +1347,82 @@ var GAME = (function () {
     });
   }
   function submitQuiz(answers) {
-    var g = data(), qs = buildQuiz(), correct = 0, missed = [];
+    var qs = buildQuiz(), correct = 0, missed = [];
     qs.forEach(function (q, i) { if (answers[i] === q.ar) correct++; else missed.push(q.itemId); });
-    g.quiz[dayKey()] = { done: true, correct: correct, total: qs.length, missed: missed, at: new Date().toISOString() };
-    var coins = 0;
-    for (var i = 0; i < correct; i++) coins += pay('quiz', dayKey() + '#q' + i, 2);
-    g.xp += correct * 2;
-    /* الكلمات اللي غلطت فيها بتدخل مهمة المراجعة بتاعة النهارده */
-    var qs2 = todayQuests();
-    qs2.forEach(function (q) {
-      if (q.template_id !== 'review_due') return;
-      missed.forEach(function (id) { if (q.items.indexOf(id) < 0) q.items.push(id); });
-      if (missed.length) q.target = Math.max(q.target, Math.min(6, q.items.length));
+    var result = { done: true, correct: correct, total: qs.length, missed: missed, at: new Date().toISOString() };
+    try { writeLS(GAME_QUIZ_PREFIX + key(), result); } catch (e) {}
+    G.quiz = result;
+    var p = !G.remote
+      ? Promise.resolve({ coins_awarded: correct * 2 })
+      : store.awardQuiz(G.profileId, quizId(), correct).catch(function () { return { coins_awarded: 0 }; });
+    return p.then(function (res) {
+      G.coins += (res && res.coins_awarded) || 0;
+      if (!G.remote) {
+        LOCAL.coins = G.coins; LOCAL.quiz[dayKey()] = result;
+        LOCAL.quests[dayKey()] = null; localSave(LOCAL); localQuests(LOCAL); localSave(LOCAL);
+        G.quests = localQuests(LOCAL);
+      } else {
+        /* الكلمات اللي غلطت فيها بتتحط في payload مهمة المراجعة */
+        return store.gameQuests(G.profileId, payloads()).then(function (rows) {
+          G.quests = (rows || []).map(function (q) {
+            return { template_id: q.template_id, target: q.target, progress: q.progress || 0, completed_at: q.completed_at, payload: q.payload || {} };
+          });
+          return { correct: correct, total: qs.length, missed: missed, coins: (res && res.coins_awarded) || 0, quests: G.quests };
+        }).catch(function () {
+          return { correct: correct, total: qs.length, missed: missed, coins: (res && res.coins_awarded) || 0, quests: G.quests };
+        });
+      }
+      return { correct: correct, total: qs.length, missed: missed, coins: (res && res.coins_awarded) || 0, quests: G.quests };
     });
-    trim(); save();
-    return { correct: correct, total: qs.length, missed: missed, coins: coins, quests: qs2 };
   }
 
-  /* نهاية جلسة: السلسلة + عملات اليوم (مرة واحدة) + الشارات */
-  function finishSession(opts) {
-    opts = opts || {};
-    var g = data(), day = dayKey(), d = drec(day);
-    d.lessons = (d.lessons || 0) + 1;
-    g.last_active_day = day;
-    g.xp += opts.video ? 6 : 10;
-    var gain = pay('session', day, GAME_COIN_SESSION);
-    syncStreak();
-    var fresh = checkBadges();
-    trim(); save();
-    return { gain: gain, coins: g.coins, streak: g.streak_current, questsDone: [], badges: fresh, title: title() };
+  /* ---------- العرض ---------- */
+  function badgeById(id) {
+    for (var i = 0; i < G.catalog.length; i++) if (G.catalog[i].badge_id === id) return G.catalog[i];
+    return { badge_id: id, title_ar: id, threshold_days: 0 };
   }
-  function onAnswer(itemId, correct) {
-    var d = drec(dayKey());
-    d.answers = (d.answers || 0) + 1;
-    var hit = [];
-    if (correct) { d.correct = (d.correct || 0) + 1; hit = advanceByItem(itemId); }
-    trim(); save();
-    return hit;
+  function title() {
+    if (G.remote) {
+      if (!G.titleId) return 'مبتدئ';
+      return badgeById(G.titleId).title_ar || 'مبتدئ';
+    }
+    var t = 'مبتدئ';
+    (G.catalog.length ? G.catalog : LOCAL_CATALOG).forEach(function (b) { if (G.badges[b.badge_id]) t = b.title_ar; });
+    return t;
   }
-  function onSpeak() { var d = drec(dayKey()); d.spoke = (d.spoke || 0) + 1; var hit = advance(2, 1, null); save(); return hit; }
-
+  var LOCAL_CATALOG = [
+    { badge_id: 'streak_3', title_ar: 'ثابت', threshold_days: 3 },
+    { badge_id: 'streak_7', title_ar: 'مواظب', threshold_days: 7 },
+    { badge_id: 'streak_14', title_ar: 'مداوم', threshold_days: 14 },
+    { badge_id: 'streak_30', title_ar: 'لسان بيتكلم', threshold_days: 30 },
+    { badge_id: 'streak_60', title_ar: 'ما بيسيبش', threshold_days: 60 },
+    { badge_id: 'streak_100', title_ar: 'صاحب اللسان', threshold_days: 100 },
+    { badge_id: 'streak_365', title_ar: 'اللسان الطليق', threshold_days: 365 }
+  ];
+  function catalog() { return G.catalog.length ? G.catalog : LOCAL_CATALOG; }
+  function nextBadge() {
+    var list = catalog();
+    for (var i = 0; i < list.length; i++) {
+      if (!G.badges[list[i].badge_id]) return { badge: list[i], left: Math.max(0, list[i].threshold_days - G.streak) };
+    }
+    return null;
+  }
   function weekDots() {
-    var g = data(), out = '';
+    var out = '';
     for (var i = 0; i <= 6; i++) {
-      var k = back(i), d = g.days[k];
+      var on = false;
+      if (G.remote) on = false; /* السيرفر بيحفظ آخر يوم بس، فالنقط بتتحسب من الأيام المحلية */
+      var k = back(i);
+      var d = (LOCAL && LOCAL.days && LOCAL.days[k]) || (G.days && G.days[k]);
+      on = !!(d && (d.lessons || d.active));
+      if (i < G.streak) on = true;
       var wd = new Date(); wd.setDate(wd.getDate() - i);
-      out += '<i class="' + (d && d.lessons ? 'on' : '') + (i === 0 ? ' today' : '') + '">' + GAME_WD[wd.getDay()] + '</i>';
+      out += '<i class="' + (on ? 'on' : '') + (i === 0 ? ' today' : '') + '">' + GAME_WD[wd.getDay()] + '</i>';
     }
     return out;
   }
   function streakCard() {
-    var g = data(), n = g.streak_current, nb = nextBadge();
+    var n = G.streak, nb = nextBadge();
     return '<div class="card streak-card">' +
       '<div class="row between">' +
       '<div class="row" style="gap:12px">' +
@@ -1314,68 +1430,66 @@ var GAME = (function () {
       '<div><p class="streak-n">' + n + '</p>' +
       '<p class="tiny" style="margin:0">' + (n === 1 ? 'يوم ورا يوم' : 'أيام ورا بعض') + '</p></div>' +
       '</div>' +
-      '<span class="coin">' + GAME_COIN + ' ' + g.coins + '</span>' +
+      '<span class="coin">' + GAME_COIN + ' ' + G.coins + '</span>' +
       '</div>' +
       '<div class="week">' + weekDots() + '</div>' +
       '<div class="row between" style="gap:8px;align-items:flex-start">' +
       '<span class="pill">لقبك: ' + esc(title()) + '</span>' +
       (nb
         ? '<span class="tiny" style="text-align:left;max-width:62%">فاضل ' + nb.left + ' ' + (nb.left === 1 ? 'يوم' : 'أيام') +
-          ' على شارة «' + esc(nb.badge.name) + '»</span>'
+          ' على شارة «' + esc(nb.badge.title_ar) + '»</span>'
         : '<span class="tiny" style="text-align:left">خدت كل الشارات</span>') +
       '</div></div>';
   }
   function questRow(q) {
-    var t = GAME_TEMPLATES[q.template_id] || {};
+    var t = GAME_TEMPLATES[q.template_id] || { title: q.template_id, sub: '' };
     var pct = Math.round(((q.progress || 0) / q.target) * 100);
-    return '<div class="quest ' + (q.done_at ? 'qd' : '') + '">' +
-      '<span class="q-ic" aria-hidden="true">' + (q.done_at ? '✓' : (['١', '٢', '٣'][q.slot - 1] || q.slot)) + '</span>' +
-      '<div class="q-body"><p class="q-t">' + esc(t.title || q.template_id) + '</p>' +
-      (q.sub ? '<p class="tiny" style="margin:2px 0 0">' + esc(q.sub) + '</p>' : '') +
+    var done = !!q.completed_at;
+    return '<div class="quest ' + (done ? 'qd' : '') + '">' +
+      '<span class="q-ic" aria-hidden="true">' + (done ? '✓' : (GAME_SLOTS[q.template_id] || '•')) + '</span>' +
+      '<div class="q-body"><p class="q-t">' + esc(t.title) + '</p>' +
+      (t.sub ? '<p class="tiny" style="margin:2px 0 0">' + esc(t.sub) + '</p>' : '') +
       '<div class="progress"><span style="width:' + pct + '%"></span></div>' +
       '<p class="tiny" style="margin:4px 0 0">' + (q.progress || 0) + ' من ' + q.target + '</p></div>' +
-      '<span class="rew">+' + (t.reward || 10) + '</span></div>';
+      '<span class="rew">+' + GAME_COIN_QUEST + '</span></div>';
   }
   function questsCard() {
-    var qs = todayQuests(), qz = todayQuiz();
-    var done = qs.filter(function (q) { return q.done_at; }).length;
-    var all = done === qs.length;
+    var qs = G.quests || [];
+    var done = qs.filter(function (q) { return q.completed_at; }).length;
+    var all = qs.length && done === qs.length;
     return '<div class="card"><div class="row between"><h3 style="margin:0">مهام النهارده</h3>' +
       '<span class="pill">' + done + ' من ' + qs.length + '</span></div>' +
       (all ? '<div class="done-banner" style="margin-top:10px">خلصت مهام النهارده — السلسلة محفوظة ✓</div>' : '') +
       '<div style="margin-top:8px">' + qs.map(questRow).join('') + '</div>' +
-      (qz
-        ? '<p class="tiny" style="margin:10px 0 0">كويز النهارده: ' + qz.correct + ' من ' + qz.total + ' ✓</p>'
+      (G.quiz
+        ? '<p class="tiny" style="margin:10px 0 0">كويز النهارده: ' + G.quiz.correct + ' من ' + G.quiz.total + ' ✓</p>'
         : '<p class="tiny" style="margin:10px 0 8px">كويز النهارده بيضيف الكلمات اللي بتغلط فيها على مهمة المراجعة.</p>' +
           '<button class="btn ghost" id="b-quiz">كويز النهارده — ٣ أسئلة</button>') +
       '</div>';
   }
   function badgesCard() {
-    var g = data();
     return '<div class="card"><div class="row between"><h3 style="margin:0">الشارات والألقاب</h3>' +
       '<span class="pill">' + esc(title()) + '</span></div>' +
-      '<p class="tiny" style="margin:4px 0 10px">أطول سلسلة: ' + g.streak_longest + ' يوم · ' +
-      g.coins + ' عملة · ' + g.xp + ' نقطة خبرة</p>' +
-      '<div class="badge-grid">' + GAME_BADGES.map(function (b) {
-        var on = !!g.badges[b.id];
-        return '<div class="badge-cell ' + (on ? 'on' : '') + '"><b>' + esc(b.name) + '</b>' +
-          '<span class="tiny">' + (on ? 'اتفتحت' : b.days + ' يوم') + '</span></div>';
+      '<p class="tiny" style="margin:4px 0 10px">أطول سلسلة: ' + G.longest + ' يوم · ' + G.coins + ' عملة</p>' +
+      '<div class="badge-grid">' + catalog().map(function (b) {
+        var on = !!G.badges[b.badge_id];
+        return '<div class="badge-cell ' + (on ? 'on' : '') + '"><b>' + esc(b.title_ar) + '</b>' +
+          '<span class="tiny">' + (on ? 'اتفتحت' : b.threshold_days + ' يوم') + '</span></div>';
       }).join('') + '</div></div>';
   }
 
   return {
-    init: function () { data(); return G; },
-    reset: reset,
-    learnerId: learnerId,
-    key: key,
-    streak: function () { return data().streak_current; },
-    longest: function () { return data().streak_longest; },
-    coins: function () { return data().coins; },
-    xp: function () { return data().xp; },
+    refresh: refresh,
+    refreshLight: refreshLight,
+    ready: function () { return G.ready; },
+    streak: function () { return G.streak; },
+    longest: function () { return G.longest; },
+    coins: function () { return G.coins; },
     title: title,
-    badges: function () { return data().badges; },
-    todayQuiz: todayQuiz,
-    todayQuests: todayQuests,
+    badges: function () { return G.badges; },
+    catalog: catalog,
+    todayQuests: function () { return G.quests; },
+    todayQuiz: function () { return G.quiz; },
     buildQuiz: buildQuiz,
     submitQuiz: submitQuiz,
     finishSession: finishSession,
@@ -1385,7 +1499,7 @@ var GAME = (function () {
     questsCard: questsCard,
     questRow: questRow,
     badgesCard: badgesCard,
-    snapshot: function () { return data(); }
+    snapshot: function () { return G; }
   };
 })();
 window.LISAN_GAME = GAME;
@@ -1393,7 +1507,6 @@ window.LISAN_GAME = GAME;
 var views = {};
 views['/quiz'] = function (root) {
   if (!S.user) return needLogin(root);
-  GAME.init();
   var qs = GAME.buildQuiz();
   var answers = [], i = 0;
   if (!qs.length) {
@@ -1429,17 +1542,20 @@ views['/quiz'] = function (root) {
     });
   }
   function done() {
-    var res = GAME.submitQuiz(answers);
-    root.innerHTML = '<div class="wrap"><div class="card">' +
-      '<div style="text-align:center">' +
-      '<h2 style="margin-bottom:4px">' + res.correct + ' من ' + res.total + '</h2>' +
-      '<p class="muted">' + (res.correct === res.total ? 'كويز كامل من غير غلطة.' : 'تمام. الكلمات اللي غلطت فيها دخلت مهمة المراجعة.') + '</p>' +
-      (res.coins ? '<span class="coin">' + GAME_COIN + ' +' + res.coins + '</span>' : '') +
-      '</div>' +
-      '<div style="margin-top:12px">' + res.quests.map(GAME.questRow).join('') + '</div>' +
-      '<button class="btn teal" id="b-go" style="margin-top:12px">يلا على المهام</button>' +
-      '</div></div>';
-    $('#b-go').onclick = function () { go('/app'); };
+    root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنحسب نتيجتك...</p></div></div>';
+    GAME.submitQuiz(answers).then(function (res) {
+      root.innerHTML = '<div class="wrap"><div class="card">' +
+        '<div style="text-align:center">' +
+        '<h2 style="margin-bottom:4px">' + res.correct + ' من ' + res.total + '</h2>' +
+        '<p class="muted">' + (res.correct === res.total ? 'كويز كامل من غير غلطة.' : 'تمام. الكلمات اللي غلطت فيها دخلت مهمة المراجعة.') + '</p>' +
+        (res.coins ? '<span class="coin">' + GAME_COIN + ' +' + res.coins + '</span>' : '') +
+        '</div>' +
+        '<div style="margin-top:12px">' + (res.quests || []).map(GAME.questRow).join('') + '</div>' +
+        '<button class="btn teal" id="b-go" style="margin-top:12px">يلا على المهام</button>' +
+        '</div></div>';
+      var bg = $('#b-go');
+      if (bg) bg.onclick = function () { go('/app'); };
+    });
   }
   render();
 };
@@ -1865,7 +1981,11 @@ views['/app'] = function (root) {
   var doneIds = S.completions.map(function (c) { return c.lessonId; });
   var lesson = nextLesson(level, doneIds);
   var due = ALL_VOCAB.filter(function (v) { return isDue(S.progress[v.itemId]); }).length;
-  GAME.init();
+  if (!GAME.ready()) {
+    root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنحمّل حسابك...</p></div></div>';
+    GAME.refresh().then(function () { views['/app'](root); });
+    return;
+  }
   var streak = GAME.streak();
   var name = (S.user.name || p.display_name || '').trim() || 'صاحبي';
 
@@ -1896,7 +2016,7 @@ views['/app'] = function (root) {
     '<p class="tiny" style="margin:0">كلمة</p></div>' +
     '<div class="card" style="margin:0"><p class="tiny" style="margin:0">شارات</p>' +
     '<p style="font-size:24px;font-weight:700;margin:2px 0">' + Object.keys(GAME.badges()).length + '</p>' +
-    '<p class="tiny" style="margin:0">من ' + GAME_BADGES.length + '</p></div>' +
+    '<p class="tiny" style="margin:0">من ' + GAME.catalog().length + '</p></div>' +
     '</div>' +
 
     '<div class="card"><div class="row between">' +
@@ -1957,19 +2077,25 @@ views['/lesson'] = function (root, arg) {
     store.completeLesson(S.user.id, lesson.id, score).then(function (entry) {
       S.completions = [entry].concat(S.completions.filter(function (c) { return c.lessonId !== lesson.id; }));
     }).catch(function () {}).then(function () {
-      var res = GAME.finishSession({});
       root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center">' +
         '<h2>خلصت الدرس</h2>' +
         '<p class="muted">' + esc(lesson.title) + '</p>' +
         '<p class="muted">' + score + ' إجابة صح في المراجعة والنطق.</p>' +
-        '<div class="row" style="justify-content:center;gap:8px;margin:6px 0 10px;flex-wrap:wrap">' +
-        '<span class="coin">' + GAME_COIN + ' +' + res.gain + '</span>' +
-        '<span class="pill">السلسلة: ' + res.streak + ' يوم</span></div>' +
-        (res.questsDone.length ? '<p class="ok" style="margin:0 0 6px">خلصت مهمة: ' +
-          esc(res.questsDone.map(function (q) { return q.title; }).join(' · ')) + '</p>' : '') +
-        (res.badges.length ? '<p class="ok" style="margin:0 0 10px">شارة جديدة: ' +
-          esc(res.badges.map(function (b) { return b.name; }).join(' · ')) + '</p>' : '') +
-        '<button class="btn teal" id="b-back">رجوع للرئيسية</button></div></div>';
+        '<p class="muted" id="g-wait">بنسجل الجلسة...</p></div></div>';
+      GAME.finishSession({ lessonId: lesson.id, correct: score, total: queue.length }).then(function (res) {
+        root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center">' +
+          '<h2>خلصت الدرس</h2>' +
+          '<p class="muted">' + esc(lesson.title) + '</p>' +
+          '<p class="muted">' + score + ' إجابة صح في المراجعة والنطق.</p>' +
+          '<div class="row" style="justify-content:center;gap:8px;margin:6px 0 10px;flex-wrap:wrap">' +
+          '<span class="coin">' + GAME_COIN + ' +' + (res.gain || 0) + '</span>' +
+          '<span class="pill">السلسلة: ' + res.streak + ' يوم</span></div>' +
+          ((res.badges || []).length ? '<p class="ok" style="margin:0 0 10px">شارة جديدة: ' +
+            esc(res.badges.map(function (b) { return b.title_ar; }).join(' · ')) + '</p>' : '') +
+          '<button class="btn teal" id="b-back">رجوع للرئيسية</button></div></div>';
+        var bb = $('#b-back');
+        if (bb) bb.onclick = function () { go('/app'); };
+      });
       $('#b-back').onclick = function () { go('/app'); };
     });
   }
@@ -2002,8 +2128,9 @@ views['/lesson'] = function (root, arg) {
         });
         if (!right) btn.classList.add('wrong');
         if (right) score++;
-        var hitQ = GAME.onAnswer(item.itemId, right);
-        if (hitQ && hitQ.length) toast('خلصت مهمة: ' + (GAME_TEMPLATES[hitQ[0].template_id] || {}).title + ' ✓');
+        GAME.onAnswer(item.itemId, right).then(function (r) {
+          if (r && r.completed) toast('خلصت مهمة: ' + (GAME_TEMPLATES[(r.quest || {}).template_id] || {}).title + ' ✓');
+        });
         store.recordAnswer(S.user.id, item.itemId, right, S.progress[item.itemId]).then(function (entry) {
           S.progress[item.itemId] = entry;
         }).catch(function () {});
@@ -2294,7 +2421,11 @@ views['/read'] = function (root) {
    ============================================================ */
 views['/progress'] = function (root) {
   if (!S.user) return needLogin(root);
-  GAME.init();
+  if (!GAME.ready()) {
+    root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنحمّل تقدمك...</p></div></div>';
+    GAME.refresh().then(function () { views['/progress'](root); });
+    return;
+  }
   var p = S.profile || {};
   var level = p.level || 'A1';
   var done = {};
@@ -2510,7 +2641,7 @@ views['/video'] = function (root, arg) {
 
     store.completeLesson(S.user.id, v.id, score).then(function (entry) {
       S.completions = [entry].concat(S.completions.filter(function (c) { return c.lessonId !== v.id; }));
-      GAME.finishSession({ video: true });
+      GAME.finishSession({ lessonId: v.id, correct: score, total: (v.quiz || []).length });
     }).catch(function () {});
 
     $('#q-result').innerHTML = '<div class="card" style="margin:12px 0 0;background:var(--teal-soft)">' +
