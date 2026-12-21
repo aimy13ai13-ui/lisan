@@ -779,8 +779,8 @@ var store = {
   ensureLearner: function (user) {
     if (DEMO) return Promise.resolve({ id: user.id });
     return loadSupabase().then(function (c) {
-      return c.from('learner_profiles').select('id,display_name,level').eq('account_id', user.id)
-        .order('created_at', { ascending: true }).limit(1);
+      return c.from('learner_profiles').select('id,display_name,level,is_child').eq('account_id', user.id)
+        .order('created_at', { ascending: true });
     }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       if (res.data && res.data.length) {
