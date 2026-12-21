@@ -1009,7 +1009,7 @@ var store = {
   getProgressMap: function (userId) {
     if (DEMO) { var all = readLS(LS.progress, {}); return Promise.resolve(all[userId] || {}); }
     return loadSupabase().then(function (c) {
-      return c.from('progress').select('item_id,box,due_at,reps').eq('user_id', userId);
+      return c.from('progress').select('item_id,box,due_at,reps').eq('user_id', userId).eq('profile_id', store.activePid(userId));
     }).then(function (res) {
       var map = {};
       ((res.data) || []).forEach(function (r) { map[r.item_id] = { box: r.box, dueAt: r.due_at, reps: r.reps }; });
@@ -1029,7 +1029,7 @@ var store = {
     }
     return loadSupabase().then(function (c) {
       return c.from('progress').upsert({
-        user_id: userId, item_id: itemId, box: box, due_at: entry.dueAt,
+        user_id: userId, profile_id: store.activePid(userId), item_id: itemId, box: box, due_at: entry.dueAt,
         reps: entry.reps, updated_at: new Date().toISOString()
       }, { onConflict: 'user_id,item_id' });
     }).then(function () { return entry; });
@@ -1037,7 +1037,7 @@ var store = {
   getCompletions: function (userId) {
     if (DEMO) { var all = readLS(LS.completions, {}); return Promise.resolve(all[userId] || []); }
     return loadSupabase().then(function (c) {
-      return c.from('lesson_completions').select('lesson_id,score,completed_at').eq('user_id', userId).order('completed_at', { ascending: false });
+      return c.from('lesson_completions').select('lesson_id,score,completed_at').eq('user_id', userId).eq('profile_id', store.activePid(userId)).order('completed_at', { ascending: false });
     }).then(function (res) {
       return ((res.data) || []).map(function (r) { return { lessonId: r.lesson_id, score: r.score, at: r.completed_at }; });
     });
@@ -1052,7 +1052,7 @@ var store = {
       return Promise.resolve(entry);
     }
     return loadSupabase().then(function (c) {
-      return c.from('lesson_completions').insert({ user_id: userId, lesson_id: lessonId, score: score });
+      return c.from('lesson_completions').insert({ user_id: userId, profile_id: store.activePid(userId), lesson_id: lessonId, score: score });
     }).then(function () { return entry; });
   },
   getMessages: function (userId, kind) {
@@ -1061,7 +1061,7 @@ var store = {
       return Promise.resolve(((all[userId] || {})[kind]) || []);
     }
     return loadSupabase().then(function (c) {
-      return c.from('messages').select('role,content,created_at').eq('user_id', userId).eq('kind', kind).order('created_at', { ascending: true }).limit(60);
+      return c.from('messages').select('role,content,created_at').eq('user_id', userId).eq('kind', kind).eq('profile_id', store.activePid(userId)).order('created_at', { ascending: true }).limit(60);
     }).then(function (res) {
       return ((res.data) || []).map(function (r) { return { role: r.role, content: r.content }; });
     });
@@ -1077,7 +1077,7 @@ var store = {
       return Promise.resolve(entry);
     }
     return loadSupabase().then(function (c) {
-      return c.from('messages').insert({ user_id: userId, kind: kind, role: msg.role, content: msg.content });
+      return c.from('messages').insert({ user_id: userId, profile_id: store.activePid(userId), kind: kind, role: msg.role, content: msg.content });
     }).then(function () { return entry; });
   },
   clearMessages: function (userId, kind) {
@@ -1090,11 +1090,13 @@ var store = {
       return Promise.resolve();
     }
     return loadSupabase().then(function (c) {
-      return c.from('messages').delete().eq('user_id', userId).eq('kind', kind);
+      return c.from('messages').delete().eq('user_id', userId).eq('kind', kind).eq('profile_id', store.activePid(userId));
     });
   },
 
   /* --- اللعب: بروفايل المتعلم + قراءة الحالة + نداء الدوال --- */
+  /* البروفايل الشغال: كل قراءة وكتابة في التقدم والدروس والشات بتبقى عليه */
+  activePid: function (fallback) { return S.learner && S.learner.id ? S.learner.id : fallback; },
   learners: function (user) {
     if (DEMO) {
       var all = readLS(LS.profiles, {});
