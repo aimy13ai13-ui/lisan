@@ -240,6 +240,16 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 .done{color:var(--brand);font-weight:700;}
 /* ===== اللعب: السلسلة والعملات والمهام ===== */
 .streak-card{padding:16px 18px;}
+.nafas-card{padding:16px 18px;}
+.nafas-n{font-size:38px;font-weight:800;margin:0;line-height:1.05;letter-spacing:-1px;}
+.nafas-ic{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:14px;background:var(--brand-soft);color:var(--brand);}
+.maqam-chip{font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;background:var(--brand-soft);color:var(--brand);}
+.wasam-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.wasam-cell{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:14px;border:1px solid var(--hair);background:var(--page2);}
+.wasam-cell b{font-size:14px;}
+.wasam-cell.off{opacity:.55;}
+.wasam-cell.on{border-color:var(--brand);background:var(--brand-soft);}
+.wasam-mark{color:var(--brand);display:inline-flex;}
 .streak-n{font-size:34px;font-weight:800;margin:0;line-height:1.15;letter-spacing:-1px;}
 .flame{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;
   background:var(--cta);color:var(--on-cta);flex:none;}
@@ -303,6 +313,14 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 .lv-chip{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--page2);color:var(--ink3);border:1px solid var(--hair);}
 .lv-chip.now{background:var(--brand-soft);color:var(--brand);border-color:var(--brand);}
 .lv-chip.on{background:var(--ok-soft);color:var(--ok);border-color:var(--ok);}
+.wcard-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.wcard{display:flex;flex-direction:column;gap:2px;text-align:right;font:inherit;cursor:pointer;
+  background:var(--field);border:1px solid var(--hair2);border-radius:var(--r-sm);padding:12px;}
+.wcard.on{border-color:var(--brand);background:var(--brand-soft);}
+.drill-row{border:1px solid var(--hair);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:8px;background:var(--page2);}
+.btn.rec{background:var(--red);color:#fff;border-color:var(--red);}
+.bubble.me{background:var(--brand-soft);border-color:var(--brand);}
+
 </style>
 </head>
 <body>
@@ -451,7 +469,7 @@ function go(hash) { if (location.hash !== '#' + hash) location.hash = hash; else
 
 var LEVELS = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
-/* العلامة المرسومة المعتمدة (لسان) — نفس الملف في الهيدر والشاشة الأولى. */
+/* العلامة المرسومة النهائية (لسان) — نفس الملف في الهيدر والشاشة الأولى. */
 var BRAND_SVG = '<svg class="wm" xmlns="http://www.w3.org/2000/svg" viewBox="-205.33 -103.57 220.66 174.83" width="221" height="175" role="img" aria-label="لسان"><title>لسان / Lisan</title><path fill="currentColor" d="M-1.66,-88.20 0.31,-54.20 1.62,-30.04 1.63,-26.98 1.47,-23.77 1.19,-20.40 0.76,-17.08 0.37,-15.03 -0.12,-13.16 -0.30,-12.28 -0.77,-10.65 -1.06,-9.90 -1.40,-9.18 -2.16,-7.86 -3.00,-6.72 -4.27,-5.25 -5.41,-4.23 -6.67,-3.33 -7.99,-2.57 -10.00,-1.64 -12.06,-0.88 -13.66,-0.60 -15.95,-0.38 -20.97,-0.20 -33.01,-0.40 -32.99,-11.60 -21.03,-11.80 -15.12,-11.48 -12.54,-11.51 -10.93,-11.62 -9.95,-11.77 -9.33,-11.95 -7.90,-12.60 -7.33,-12.90 -6.79,-13.30 -6.52,-13.58 -5.96,-14.34 -5.68,-14.84 -5.23,-17.04 -5.00,-18.90 -4.82,-20.93 -4.62,-25.10 -4.65,-27.89 -4.86,-30.57 -5.60,-37.79 -6.58,-53.80 -8.55,-87.80ZM-8.50,-79.00 -11.30,-88.00 -12.70,-96.20 -9.50,-99.20 -4.50,-91.40 -4.50,-87.40 -4.90,-84.00 -4.50,-81.00 -4.70,-79.00ZM-29.00,-0.90 -29.27,-0.46 -29.53,-0.37 -30.33,-0.25 -31.13,-0.22 -33.00,-0.31 -37.00,-0.74 -38.60,-0.86 -40.20,-0.90 -41.80,-0.83 -43.13,-0.69 -44.47,-0.49 -48.73,0.36 -50.33,0.64 -51.93,0.82 -53.27,0.89 -54.87,0.84 -56.47,0.68 -58.07,0.41 -63.13,-0.62 -64.73,-0.82 -66.07,-0.90 -67.67,-0.86 -69.27,-0.70 -71.13,-0.38 -75.93,0.62 -77.53,0.84 -79.13,0.94 -80.73,0.91 -82.33,0.75 -84.20,0.44 -89.00,-0.54 -90.60,-0.77 -92.20,-0.89 -93.80,-0.89 -95.40,-0.78 -100.73,-0.05 -102.60,0.13 -104.73,0.17 -106.60,0.03 -107.67,-0.14 -108.47,-0.34 -108.73,-0.46 -109.00,-0.90 -109.00,-11.25 -107.67,-11.30 -106.60,-11.42 -105.53,-11.62 -104.73,-11.84 -103.67,-12.25 -102.87,-12.66 -102.07,-13.16 -101.27,-13.76 -100.47,-14.48 -99.67,-15.31 -98.33,-16.97 -97.00,-18.92 -94.60,-22.79 -93.53,-24.29 -93.00,-24.87 -92.73,-25.09 -92.47,-25.25 -92.20,-25.26 -91.93,-25.02 -91.67,-24.67 -91.13,-23.75 -89.00,-19.10 -88.20,-17.46 -87.13,-15.59 -86.33,-14.46 -85.80,-13.83 -85.27,-13.29 -84.20,-12.45 -83.67,-12.13 -82.87,-11.76 -81.53,-11.36 -81.00,-11.31 -79.93,-11.44 -78.87,-11.66 -77.80,-11.99 -76.73,-12.46 -75.93,-12.92 -75.13,-13.47 -74.33,-14.13 -73.00,-15.50 -71.67,-17.19 -70.33,-19.18 -67.93,-23.04 -67.13,-24.17 -66.33,-25.02 -66.07,-25.20 -65.80,-25.29 -65.53,-25.13 -65.27,-24.82 -64.73,-23.94 -64.20,-22.87 -62.60,-19.31 -61.80,-17.65 -61.00,-16.19 -60.20,-14.95 -59.40,-13.94 -58.87,-13.38 -58.33,-12.91 -57.27,-12.19 -56.20,-11.70 -55.40,-11.45 -54.60,-11.30 -53.53,-11.43 -52.47,-11.64 -51.40,-11.96 -50.33,-12.41 -49.27,-13.02 -48.47,-13.60 -47.13,-14.81 -45.80,-16.35 -44.20,-18.61 -41.80,-22.48 -41.00,-23.68 -40.20,-24.67 -39.67,-25.14 -39.40,-25.27 -39.13,-25.21 -38.87,-24.94 -38.33,-24.13 -37.53,-22.51 -35.40,-17.85 -34.33,-15.91 -33.53,-14.72 -33.00,-14.05 -32.47,-13.48 -31.40,-12.58 -30.33,-11.96 -29.80,-11.74 -29.00,-11.48ZM-107.10,-0.28 -108.48,-0.74 -109.29,-1.06 -110.19,-1.51 -111.15,-2.12 -112.11,-2.91 -113.01,-3.89 -113.80,-5.06 -114.41,-6.30 -114.79,-7.50 -115.31,-9.85 -115.50,-11.07 -115.80,-13.68 -116.62,-23.58 -118.17,-38.52 -118.93,-47.19 -119.33,-52.98 -119.64,-58.71 -119.73,-61.75 -119.84,-68.08 -119.96,-83.14 -120.11,-87.85 -120.24,-89.70 -120.40,-91.21 -120.59,-92.43 -121.02,-94.15 -121.42,-95.14 -122.36,-96.60 -122.73,-97.26 -122.98,-97.83 -116.43,-100.57 -116.37,-100.41 -115.49,-99.08 -115.07,-98.31 -114.65,-97.40 -114.26,-96.33 -113.91,-95.11 -113.61,-93.72 -113.36,-92.12 -113.17,-90.30 -112.96,-85.85 -112.88,-80.46 -112.85,-64.99 -112.72,-58.97 -112.60,-56.19 -112.20,-50.63 -111.40,-42.05 -110.50,-33.80 -109.37,-24.42 -108.34,-17.49 -107.88,-14.80 -107.41,-12.60 -107.16,-11.69 -106.64,-10.21 -106.26,-9.43 -106.07,-9.26 -105.54,-9.05 -104.23,-8.68 -103.48,-8.41 -102.90,-8.12ZM-138.20,-62.99 -137.96,-62.27 -137.71,-61.30 -137.24,-58.76 -136.97,-56.55 -136.62,-51.96 -136.58,-49.24 -136.68,-47.23 -136.92,-45.07 -137.26,-42.80 -137.98,-39.07 -138.58,-36.43 -139.30,-33.74 -140.14,-31.06 -141.10,-28.49 -142.74,-24.68 -143.98,-22.12 -145.34,-19.59 -146.84,-17.13 -148.47,-14.77 -149.35,-13.68 -151.21,-11.60 -153.19,-9.63 -155.26,-7.79 -157.42,-6.11 -158.53,-5.33 -159.66,-4.61 -160.84,-3.93 -162.10,-3.35 -163.38,-2.85 -164.65,-2.43 -165.90,-2.08 -167.15,-1.81 -169.56,-1.44 -171.86,-1.28 -174.02,-1.27 -175.10,-1.32 -176.27,-1.47 -177.45,-1.68 -179.68,-2.27 -180.72,-2.62 -182.67,-3.41 -184.45,-4.28 -186.07,-5.17 -186.85,-5.63 -188.42,-6.75 -189.18,-7.36 -190.62,-8.61 -192.59,-10.61 -193.77,-11.99 -194.87,-13.42 -195.39,-14.21 -196.33,-15.84 -197.13,-17.45 -197.80,-19.04 -198.86,-22.03 -199.49,-24.17 -199.84,-25.59 -200.10,-26.97 -200.29,-28.31 -200.63,-32.41 -200.66,-33.89 -200.61,-35.98 -200.54,-37.17 -200.39,-38.40 -196.41,-38.80 -196.05,-37.51 -195.37,-34.50 -194.86,-32.75 -194.67,-32.25 -193.96,-30.74 -193.18,-29.28 -192.61,-28.34 -191.67,-26.95 -190.55,-25.43 -189.32,-23.87 -188.47,-22.90 -187.61,-22.03 -186.76,-21.30 -185.42,-20.28 -184.45,-19.60 -182.94,-18.70 -181.40,-17.97 -178.03,-16.62 -176.93,-16.27 -175.91,-16.03 -174.98,-15.90 -172.90,-15.83 -171.03,-15.89 -169.28,-16.15 -168.19,-16.45 -167.68,-16.64 -165.88,-17.44 -164.41,-18.27 -163.65,-18.77 -162.86,-19.31 -161.29,-20.52 -159.03,-22.53 -156.92,-24.67 -156.21,-25.49 -154.79,-27.26 -152.73,-30.18 -150.79,-33.25 -149.04,-36.25 -147.42,-39.50 -145.95,-42.83 -143.94,-47.81 -143.10,-50.24 -142.44,-52.54 -141.14,-57.54 -140.18,-61.81 -139.80,-63.01ZM-163.56,-77.78 -163.13,-77.60 -162.76,-77.32 -162.47,-76.95 -162.29,-76.51 -162.23,-76.05 -162.29,-75.58 -165.22,-64.56 -165.40,-64.13 -165.68,-63.76 -166.05,-63.47 -166.49,-63.29 -166.95,-63.23 -167.42,-63.29 -178.44,-66.22 -178.87,-66.40 -179.24,-66.68 -179.53,-67.05 -179.71,-67.49 -179.77,-67.95 -179.71,-68.42 -176.78,-79.44 -176.60,-79.87 -176.32,-80.24 -175.95,-80.53 -175.51,-80.71 -175.05,-80.77 -174.58,-80.71Z"/><path fill="currentColor" d="M12.33,7.97 11.82,8.52 11.09,9.11 8.35,10.96 7.53,11.58 -1.24,13.43 -20.84,17.89 -28.91,19.68 -37.00,21.37 -44.21,22.76 -50.98,23.94 -57.77,24.98 -64.11,25.82 -70.46,26.52 -76.82,27.07 -82.72,27.44 -89.09,27.68 -95.00,27.75 -100.91,27.68 -107.28,27.44 -113.18,27.07 -119.54,26.52 -125.89,25.82 -132.23,24.98 -139.02,23.94 -145.79,22.76 -153.00,21.37 -161.09,19.68 -169.16,17.89 -188.76,13.43 -197.53,11.58 -198.35,10.96 -201.09,9.11 -201.82,8.52 -202.33,7.97 -201.17,4.18 -200.73,4.46 -200.37,4.84 -200.13,5.30 -200.01,5.81 -200.03,6.33 -200.18,6.83 -200.46,7.27 -200.84,7.63 -201.30,7.87 -201.81,7.99 11.81,7.99 11.30,7.87 10.84,7.63 10.46,7.27 10.18,6.83 10.03,6.33 10.01,5.81 10.13,5.30 10.37,4.84 10.73,4.46 11.17,4.18 -201.67,4.03 -201.02,3.67 -200.14,3.35 -199.11,3.06 -195.77,2.24 -187.60,3.96 -164.85,9.13 -154.67,11.33 -148.92,12.49 -143.63,13.49 -138.35,14.42 -133.52,15.19 -127.81,16.00 -122.55,16.65 -116.86,17.24 -111.61,17.66 -106.36,17.97 -101.12,18.17 -95.87,18.25 -90.63,18.21 -86.26,18.09 -81.45,17.86 -76.64,17.53 -71.83,17.11 -67.01,16.60 -62.19,16.00 -57.36,15.32 -52.09,14.49 -43.28,12.92 -33.57,10.96 -24.26,8.93 -2.85,4.06 5.77,2.24 9.11,3.06 10.14,3.35 11.02,3.67 11.67,4.03Z"/><path fill="var(--tongue,currentColor)" d="M-77.03,15.80 -76.78,18.85 -76.64,22.10 -76.55,25.93 -76.55,32.25 -76.71,36.62 -77.68,40.20 -79.23,45.21 -80.95,50.03 -82.19,53.12 -83.53,56.24 -85.62,59.50 -87.73,62.31 -88.77,63.54 -90.75,65.65 -91.68,66.51 -92.55,67.22 -93.35,67.76 -94.04,68.06 -94.68,68.26 -111.74,52.51 -109.65,50.19 -107.16,48.66 -104.46,48.03 -101.73,48.34 -99.16,49.57 -96.91,51.66 -95.15,54.41 -93.99,57.70 -93.51,61.26 -93.75,64.87 -113.32,55.48 -113.46,54.41 -113.52,53.17 -113.68,45.21 -113.78,43.97 -113.93,42.85 -114.17,41.91 -114.47,41.11 -114.60,37.33 -114.78,34.28 -115.05,31.12 -115.29,29.04 -114.86,27.13 -114.43,24.38 -113.31,15.24 -112.97,12.90Z"/></svg>';
 var LEVEL_LABEL = { A0: 'صفر', A1: 'مبتدئ', A2: 'أساسي', B1: 'متوسط', B2: 'متوسط عالي', C1: 'متقدم', C2: 'إتقان' };
 function levelLabel(l) { return LEVEL_LABEL[l] || l || ''; }
@@ -1199,7 +1217,7 @@ views['/delete-account'] = function (root) {
     '<p style="margin:0;font-weight:700">ده بيمسح كل حاجة، ومفيش رجوع.</p></div>' +
     '<ul class="muted" style="padding-inline-start:20px;margin:12px 0">' +
     '<li>حسابك نفسه، ومش هتقدر تسجل دخول تاني بيه.</li>' +
-    '<li>تقدمك، والسلسلة، والكوينز، والشارات، ومهام النهارده.</li>' +
+    '<li>تقدمك، والنَفَس، والكلمات، والأوسمة، ووِرد النهارده.</li>' +
     '<li>موافقاتك المسجلة.</li>' +
     '<li>رسايل المحادثة اللي اتبعتت للتصحيح.</li>' +
     '</ul>' +
@@ -1289,8 +1307,47 @@ var GAME_TEMPLATES = {
 var GAME_SLOTS = { review_due: 1, speak: 2, new_words: 3 };
 /* ح ن ت ر خ ج س — الأحد لحد السبت */
 var GAME_WD = ['ح', 'ن', 'ت', 'ر', 'خ', 'ج', 'س'];
-var GAME_FLAME = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3.6 3.2 5.2 6 5.2 8.6A5.2 5.2 0 0 1 12 17a5.2 5.2 0 0 1-5.2-5.4C6.8 9.8 8.6 7 12 3z"/><path d="M12 17v4"/></svg>';
-var GAME_COIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8.5v7M9.6 10.4h4.8M9.6 13.6h4.8"/></svg>';
+/* ============================================================
+   6ج) أسماء لسان: من النَفَس والكلام
+   كل اسم هنا من البقّ والكلام والصدور، مفيش لهب ولا حيوانات ولا أسماء ألعاب.
+   ============================================================ */
+var LISAN_W = {
+  nafas: 'نَفَس',
+  wasm: 'وِسام',
+  wasam: 'أوسمة',
+  kalima: 'كلمة',
+  kalimat: 'كلمات',
+  maqam: 'مقام',
+  wird: 'وِرد النهارده'
+};
+
+/* المقام = رتبة الكلام، وبيطلع مع المستوى */
+var MAQAM = [
+  { level: 'A0', name: 'همس', line: 'أول صوت بيطلع، لسه من غير كلام كامل.' },
+  { level: 'A1', name: 'نُطق', line: 'الكلمة بتطلع واضحة، واحدة واحدة.' },
+  { level: 'A2', name: 'كلام', line: 'جمل كاملة تتقال وتتفهم.' },
+  { level: 'B1', name: 'حوار', line: 'بتسمع وترد في نفس الوقت.' },
+  { level: 'B2', name: 'بلاغة', line: 'الكلام فيه معنى أكتر من الكلمات اللي فيه.' },
+  { level: 'C1', name: 'بيان', line: 'تقول الفكرة، واللي سامع يفهمها من أول مرة.' },
+  { level: 'C2', name: 'لسان', line: 'آخر مقام: الكلام بيطلع زي ما انت عايزه بالظبط.' }
+];
+
+/* أسماء الأوسمة اللي جاية من السيرفر (سلم الأنفاس) */
+var WASM_NAMES = {
+  streak_3: 'تلات أنفاس',
+  streak_7: 'أسبوع نَفَس',
+  streak_14: 'نص شهر نَفَس',
+  streak_30: 'شهر نَفَس',
+  streak_60: 'شهرين نَفَس',
+  streak_100: 'مية نَفَس',
+  streak_365: 'سنة نَفَس'
+};
+
+/* علامة النَفَس: موجتين، مش لهب */
+var GAME_BREATH = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3.5 10.5c2.2-2.6 4.4-2.6 6.6 0s4.4 2.6 6.6 0"/><path d="M3.5 15c3.1-3.1 6.2-3.1 9.3 0 1.6 1.6 3.2 1.6 4.8 0"/></svg>';
+var GAME_LOCK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.5"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg>';
+
+var GAME_COIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h7"/></svg>';
 
 var GAME = (function () {
   var G = {
@@ -1567,15 +1624,24 @@ var GAME = (function () {
     for (var i = 0; i < G.catalog.length; i++) if (G.catalog[i].badge_id === id) return G.catalog[i];
     return { badge_id: id, title_ar: id, threshold_days: 0 };
   }
-  function title() {
-    if (G.remote) {
-      if (!G.titleId) return 'مبتدئ';
-      return badgeById(G.titleId).title_ar || 'مبتدئ';
-    }
-    var t = 'مبتدئ';
-    (G.catalog.length ? G.catalog : LOCAL_CATALOG).forEach(function (b) { if (G.badges[b.badge_id]) t = b.title_ar; });
-    return t;
+  function wasmName(id, fallback) {
+    return WASM_NAMES[id] || fallback || id;
   }
+  function maqamIndex(level) {
+    var lv = String(level || 'A0').toUpperCase();
+    for (var i = 0; i < MAQAM.length; i++) if (MAQAM[i].level === lv) return i;
+    return 0;
+  }
+  function maqamNow() {
+    return MAQAM[maqamIndex(S.profile && S.profile.level)];
+  }
+  function maqamNext() {
+    var i = maqamIndex(S.profile && S.profile.level);
+    return i + 1 < MAQAM.length ? MAQAM[i + 1] : null;
+  }
+  /* العنوان القديم كان جاي من الأوسمة؛ بقى المقام، وهو مربوط بالمستوى */
+  function title() { return maqamNow().name; }
+
   var LOCAL_CATALOG = [
     { badge_id: 'streak_3', title_ar: 'ثابت', threshold_days: 3 },
     { badge_id: 'streak_7', title_ar: 'مواظب', threshold_days: 7 },
@@ -1593,40 +1659,81 @@ var GAME = (function () {
     }
     return null;
   }
+  /* أوسمة الكلام: بتتحسب من حاجات محفوظة فعلًا (الدروس، الكلمات، الكويز) */
+  function talkWasam() {
+    var done = (S.completions || []).length;
+    var words = Object.keys(S.progress || {}).length;
+    var q = G.quiz;
+    return [
+      { id: 'first_lesson', name: 'أول كلمة', line: 'أول درس تخلصه', on: done >= 1 },
+      { id: 'ten_lessons', name: 'عشرة دروس', line: 'عشرة دروس كاملة', on: done >= 10 },
+      { id: 'hundred_words', name: 'مية كلمة', line: 'مية كلمة عدّت عليك', on: words >= 100 },
+      { id: 'full_quiz', name: 'كويز من غير غلطة', line: 'كويز النهارده كله صح', on: !!(q && q.total > 0 && q.correct === q.total) }
+    ];
+  }
+  function isChildTrack() {
+    var band = (S.profile && S.profile.age_band) || '';
+    return band === '1-5';
+  }
   function weekDots() {
     var out = '';
     for (var i = 0; i <= 6; i++) {
-      var on = false;
-      if (G.remote) on = false; /* السيرفر بيحفظ آخر يوم بس، فالنقط بتتحسب من الأيام المحلية */
       var k = back(i);
       var d = (LOCAL && LOCAL.days && LOCAL.days[k]) || (G.days && G.days[k]);
-      on = !!(d && (d.lessons || d.active));
+      var on = !!(d && (d.lessons || d.active));
       if (i < G.streak) on = true;
       var wd = new Date(); wd.setDate(wd.getDate() - i);
       out += '<i class="' + (on ? 'on' : '') + (i === 0 ? ' today' : '') + '">' + GAME_WD[wd.getDay()] + '</i>';
     }
     return out;
   }
-  function streakCard() {
-    var n = G.streak, nb = nextBadge();
-    return '<div class="card streak-card">' +
-      '<div class="row between">' +
-      '<div class="row" style="gap:12px">' +
-      '<span class="flame" aria-hidden="true">' + GAME_FLAME + '</span>' +
-      '<div><p class="streak-n">' + n + '</p>' +
-      '<p class="tiny" style="margin:0">' + (n === 1 ? 'يوم ورا يوم' : 'أيام ورا بعض') + '</p></div>' +
-      '</div>' +
-      '<span class="coin">' + GAME_COIN + ' ' + G.coins + '</span>' +
-      '</div>' +
-      '<div class="week">' + weekDots() + '</div>' +
-      '<div class="row between" style="gap:8px;align-items:flex-start">' +
-      '<span class="pill">لقبك: ' + esc(title()) + '</span>' +
-      (nb
-        ? '<span class="tiny" style="text-align:left;max-width:62%">فاضل ' + nb.left + ' ' + (nb.left === 1 ? 'يوم' : 'أيام') +
-          ' على شارة «' + esc(nb.badge.title_ar) + '»</span>'
-        : '<span class="tiny" style="text-align:left">خدت كل الشارات</span>') +
-      '</div></div>';
+
+  function kalimaUnit(n) {
+    if (n === 1) return 'كلمة واحدة';
+    if (n === 2) return 'كلمتين';
+    if (n >= 3 && n <= 10) return n + ' كلمات';
+    return n + ' كلمة';
   }
+  function nafasUnit(n) {
+    if (n === 1) return 'نَفَس واحد';
+    if (n === 2) return 'نَفَسين';
+    if (n >= 3 && n <= 10) return n + ' أنفاس';
+    return n + ' نَفَس';
+  }
+  function nafasCard() {
+    var n = G.streak;
+    var child = isChildTrack();
+    var m = maqamNow(), nx = maqamNext();
+    var nb = nextBadge();
+    var unit = nafasUnit(n);
+    var who = child ? 'نَفَس ولي الأمر' : 'أنفاسك ورا بعض';
+    return '<div class="card nafas-card">' +
+      '<div class="row between">' +
+      '<div class="row" style="gap:12px;align-items:center">' +
+      '<span class="nafas-ic" aria-hidden="true">' + GAME_BREATH + '</span>' +
+      '<div><p class="nafas-n">' + n + '</p>' +
+      '<p class="tiny" style="margin:0">' + esc(unit) + ' · ' + esc(who) + '</p></div>' +
+      '</div>' +
+      '<span class="coin" title="كلمات">' + GAME_COIN + ' ' + G.coins + ' ' + esc(LISAN_W.kalima) + '</span>' +
+      '</div>' +
+      '<p class="tiny" style="margin:12px 0 4px">أنفاس الأسبوع</p>' +
+      '<div class="week">' + weekDots() + '</div>' +
+      '<div class="row between" style="gap:8px;align-items:center;margin-top:12px">' +
+      '<span class="maqam-chip">' + esc(LISAN_W.maqam) + ': ' + esc(m.name) + '</span>' +
+      '<span class="tiny" style="text-align:left">أطول نَفَس: ' + G.longest + '</span>' +
+      '</div>' +
+      (nx
+        ? '<p class="tiny" style="margin:8px 0 0">اللي بعده: <b>' + esc(nx.name) + '</b> عند ' + esc(nx.level) + ' — ' + esc(nx.line) + '</p>'
+        : '<p class="tiny" style="margin:8px 0 0">وصلت لآخر مقام.</p>') +
+      (child
+        ? '<p class="tiny" style="margin:8px 0 0">الطفل مش محاسب على النَفَس؛ العدّاد بيتحسب لولي الأمر.</p>'
+        : (nb
+          ? '<p class="tiny" style="margin:8px 0 0">فاضل ' + nafasUnit(nb.left) +
+            ' على وِسام «' + esc(wasmName(nb.badge.badge_id, nb.badge.title_ar)) + '»</p>'
+          : '<p class="tiny" style="margin:8px 0 0">خدت كل أوسمة الأنفاس.</p>')) +
+      '</div>';
+  }
+
   function questRow(q) {
     var t = GAME_TEMPLATES[q.template_id] || { title: q.template_id, sub: '' };
     var pct = Math.round(((q.progress || 0) / q.target) * 100);
@@ -1643,26 +1750,48 @@ var GAME = (function () {
     var qs = G.quests || [];
     var done = qs.filter(function (q) { return q.completed_at; }).length;
     var all = qs.length && done === qs.length;
-    return '<div class="card"><div class="row between"><h3 style="margin:0">مهام النهارده</h3>' +
+    return '<div class="card"><div class="row between"><h3 style="margin:0">' + esc(LISAN_W.wird) + '</h3>' +
       '<span class="pill">' + done + ' من ' + qs.length + '</span></div>' +
-      (all ? '<div class="done-banner" style="margin-top:10px">خلصت مهام النهارده — السلسلة محفوظة ✓</div>' : '') +
+      '<p class="tiny" style="margin:4px 0 0">كل وِرد بيخلص بيديك ' + GAME_COIN_QUEST + ' ' + esc(LISAN_W.kalimat) + '.</p>' +
+      (all ? '<div class="done-banner" style="margin-top:10px">خلصت وِرد النهارده — نَفَس النهارده محفوظ ✓</div>' : '') +
       '<div style="margin-top:8px">' + qs.map(questRow).join('') + '</div>' +
       (G.quiz
         ? '<p class="tiny" style="margin:10px 0 0">كويز النهارده: ' + G.quiz.correct + ' من ' + G.quiz.total + ' ✓</p>'
-        : '<p class="tiny" style="margin:10px 0 8px">كويز النهارده بيضيف الكلمات اللي بتغلط فيها على مهمة المراجعة.</p>' +
+        : '<p class="tiny" style="margin:10px 0 8px">كويز النهارده بيضيف الكلمات اللي بتغلط فيها على وِرد المراجعة.</p>' +
           '<button class="btn ghost" id="b-quiz">كويز النهارده — ٣ أسئلة</button>') +
       '</div>';
   }
-  function badgesCard() {
-    return '<div class="card"><div class="row between"><h3 style="margin:0">الشارات والألقاب</h3>' +
-      '<span class="pill">' + esc(title()) + '</span></div>' +
-      '<p class="tiny" style="margin:4px 0 10px">أطول سلسلة: ' + G.longest + ' يوم · ' + G.coins + ' عملة</p>' +
-      '<div class="badge-grid">' + catalog().map(function (b) {
-        var on = !!G.badges[b.badge_id];
-        return '<div class="badge-cell ' + (on ? 'on' : '') + '"><b>' + esc(b.title_ar) + '</b>' +
-          '<span class="tiny">' + (on ? 'اتفتحت' : b.threshold_days + ' يوم') + '</span></div>';
-      }).join('') + '</div></div>';
+
+  function wasmCell(o) {
+    return '<div class="wasam-cell ' + (o.on ? 'on' : 'off') + '">' +
+      '<span class="wasam-mark" aria-hidden="true">' + (o.on ? GAME_BREATH : GAME_LOCK) + '</span>' +
+      '<b>' + esc(o.name) + '</b>' +
+      '<span class="tiny">' + esc(o.line) + '</span>' +
+      '</div>';
   }
+  function wasmShelf() {
+    var streakCells = catalog().map(function (b) {
+      var on = !!G.badges[b.badge_id];
+      return wasmCell({
+        on: on,
+        name: wasmName(b.badge_id, b.title_ar),
+        line: on ? 'اتفتح' : b.threshold_days + ' أنفاس'
+      });
+    }).join('');
+    var talkCells = talkWasam().map(wasmCell).join('');
+    var got = Object.keys(G.badges).length + talkWasam().filter(function (x) { return x.on; }).length;
+    var all = catalog().length + talkWasam().length;
+    return '<div class="card"><div class="row between"><h3 style="margin:0">رفّ الأوسمة</h3>' +
+      '<span class="pill">' + got + ' من ' + all + '</span></div>' +
+      '<p class="tiny" style="margin:4px 0 12px">' + G.longest + ' أطول نَفَس · ' + kalimaUnit(G.coins) +
+      ' · ' + esc(LISAN_W.maqam) + 'ك: ' + esc(maqamNow().name) + '</p>' +
+      '<p class="tiny" style="margin:0 0 6px">أوسمة الأنفاس</p>' +
+      '<div class="wasam-grid">' + streakCells + '</div>' +
+      '<p class="tiny" style="margin:14px 0 6px">أوسمة الكلام</p>' +
+      '<div class="wasam-grid">' + talkCells + '</div>' +
+      '</div>';
+  }
+
 
   return {
     refresh: refresh,
@@ -1681,10 +1810,11 @@ var GAME = (function () {
     finishSession: finishSession,
     onAnswer: onAnswer,
     onSpeak: onSpeak,
-    streakCard: streakCard,
+    streakCard: nafasCard,
     questsCard: questsCard,
     questRow: questRow,
-    badgesCard: badgesCard,
+    badgesCard: wasmShelf,
+    maqam: maqamNow,
     snapshot: function () { return G; }
   };
 })();
@@ -1706,10 +1836,10 @@ var CONSENT_TEXT = {
     'بنحفظ إيميلك ونتايج تمارينك والرسايل اللي بتبعتها للتصحيح. مش بنبيع بياناتك.',
     'التطبيق ممكن يتغير، وممكن نضيف ميزات أو نشيلها. لو الشروط اتغيرت بشكل مؤثر، هنطلب منك توافق على نسخة جديدة.'
   ],
-  notCertified: 'تطبيق لسان مجهود فردي وتعليمي، ومش معتمد: مفيش شهادة معتمدة، ولا اعتماد أو إشراف من أي جهة رسمية، ولا انتماء لأي جامعة أو معهد. الشارات والكوينز والمستوى أدوات تحفيز جوّا التطبيق، مش مؤهلات.',
+  notCertified: 'تطبيق لسان مجهود فردي وتعليمي، ومش تابع لأي جهة رسمية ولا جامعة ولا معهد. الأوسمة والكلمات والمستوى أدوات تحفيز جوّا التطبيق.',
   crossBorder: 'كل حاجة في التطبيق بتشتغل على خدمات برّا مصر، ومفيش نسخة منه بتشتغل ببيانات جوّا مصر لوحدها. Supabase: قاعدة البيانات وتسجيل الدخول، وفيها إيميلك واسم العرض وتقدمك ورسايلك. Groq: بيرد عليك في المحادثة، بياخد رسايلك عشان يكتب الرد. GitHub Pages: بيستضيف صفحات التطبيق نفسه. والتعرف على الكلام بيحصل في متصفحك (في كروم دي خدمة من جوجل)، بياخد الصوت وقت التسجيل بس، وإحنا مش بنسجل الصوت ولا بنحتفظ بيه. اللي بيطلع برّا مصر: الإيميل، اسم العرض، تقدمك، رسايلك في المحادثة، والنص اللي بيتحوّل من كلامك. اللي مابيطلعش: مفيش تسجيل صوتي محفوظ عندنا، ومفيش بيانات دفع. ولو رفضت البند ده، الحساب ما بيفتحش، مش بيفتح بصلاحيات أقل.',
-  required: 'بالمتابعة، أنا موافق على شروط الاستخدام، وسياسة الخصوصية، وتخزين بياناتي على سيرفرات برّا مصر عند Supabase و Groq و GitHub Pages، وإني فاهم إن التطبيق مجهود فردي وتعليمي وغير معتمد، وإنه مفيش شهادة معتمدة ولا اعتماد من أي جهة رسمية. الأربعة دول إلزاميين، ومن غيرهم الحساب ما بيفتحش، وسحبهم الوحيد هو حذف الحساب.',
-  notifications: 'أقدر أبعتلك تذكير بمواعيد المذاكرة وبالسلسلة اليومية. اختياري، والتطبيق شغال من غيره، وتقدر تقفله من الإعدادات في أي وقت.',
+  required: 'بالمتابعة، أنا موافق على شروط الاستخدام، وسياسة الخصوصية، وتخزين بياناتي على سيرفرات برّا مصر عند Supabase و Groq و GitHub Pages، وإني فاهم إن التطبيق مجهود فردي وتعليمي ومش تابع لأي جهة رسمية. الأربعة دول إلزاميين، ومن غيرهم الحساب ما بيفتحش، وسحبهم الوحيد هو حذف الحساب.',
+  notifications: 'أقدر أبعتلك تذكير بمواعيد المذاكرة وبالنَفَس اليومي. اختياري، والتطبيق شغال من غيره، وتقدر تقفله من الإعدادات في أي وقت.',
   ads: 'مفيش إعلانات في التطبيق دلوقتي. المفتاح ده معناه إنك موافق على إعلانات لو اتضافت في المستقبل. اختياري، وتقدر تقفله في أي وقت، ورفضه مش بيقلل من الخدمة.'
 };
 var CONSENT_LABEL = {
@@ -1888,7 +2018,7 @@ function appbar(title, back) {
 
 function tabs(active) {
   var items = [
-    ['/app', 'الرئيسية'], ['/videos', 'فيديوهات'], ['/conversation', 'محادثة'],
+    ['/app', 'الرئيسية'], ['/levels', 'المستويات'], ['/videos', 'فيديوهات'],
     ['/read', 'قراءة ورد'], ['/chat', 'شات'], ['/progress', 'تقدمي']
   ];
   return '<div class="tabs">' + items.map(function (it) {
@@ -2296,6 +2426,1160 @@ views['/placement'] = function (root) {
 /* ============================================================
    12) الرئيسية
    ============================================================ */
+window.COURSE_SEEDS = {"a0-1":{"schema_version":"1.0","level":{"id":"a0-1","track":"adult","band":"A0","ordinal":1,"title_ar":"أول أسبوع مع الناس: تعرّف، اسأل، واطلب","title_en":"First week with people: meet, ask, ask again","cefr":"A0 (pre-A1)","hours":20,"minutes_per_lesson":17,"sessions_planned":47,"replays_per_lesson":3,"guardian_required":false,"can_do_ar":"يعرّف بنفسه (اسمه، بلده، شغله، سكنه، لغاته)، يسأل حد تاني نفس الأسئلة، ويطلب إن حد يكرر أو يتكلم أبطأ.","prereq_level_id":null,"status":"ready","badge":{"key":"mada","name_ar":"مَدَى","display_ar":"مَدَى ١","meaning_ar":"عدّيت اختبار المستوى الأول، ومدى كلامك اتوسّع","award_on":"all_stage_exams_and_level_exam_pass"},"reward_coins":50,"stages_count":3},"conversations":[{"id":"a0-1-conv","level_id":"a0-1","ordinal":1,"title_ar":"أول يوم في الشركة","title_en":"First day at the company","setting_ar":"مطبخ الشركة الصبح. كريم من الفريق، وانت جديد.","learner_turns":6,"scored_by":"app","source_lessons":["a0-1-l01","a0-1-l02","a0-1-l03","a0-1-l04","a0-1-l07","a0-1-l09"],"turns":[{"n":1,"speaker":"other","en":"Hi! I'm Karim.","ar":"أهلاً! أنا كريم."},{"n":2,"speaker":"learner","en":"Hello, Karim. I'm ... Nice to meet you.","ar":"أهلاً يا كريم. أنا ... تشرّفت.","hint_ar":"قول اسمك، وقول «تشرّفت»."},{"n":3,"speaker":"other","en":"Where are you from?","ar":"انت منين؟"},{"n":4,"speaker":"learner","en":"I'm from Egypt. I live in Cairo.","ar":"أنا من مصر. ساكن في القاهرة.","hint_ar":"بلدك، وبعدين مدينتك."},{"n":5,"speaker":"other","en":"What do you do here?","ar":"بتشتغل إيه هنا؟"},{"n":6,"speaker":"learner","en":"I'm an engineer. I work in this company.","ar":"أنا مهندس. بشتغل في الشركة دي.","hint_ar":"شغلك، وبعدين فين بتشتغل."},{"n":7,"speaker":"other","en":"Sorry, what's your name again?","ar":"معلش، اسمك إيه تاني؟"},{"n":8,"speaker":"learner","en":"Sorry, I don't understand. Can you repeat, please?","ar":"معلش، أنا مش فاهم. ممكن تعيد؟","hint_ar":"اطلب تكرار، متخمّنش."},{"n":9,"speaker":"other","en":"Your name? What's your name?","ar":"اسمك؟ اسمك إيه؟"},{"n":10,"speaker":"learner","en":"My name is ...","ar":"اسمي ...","hint_ar":"قول اسمك في جملة."},{"n":11,"speaker":"other","en":"Nice to meet you. See you tomorrow!","ar":"تشرّفت. أشوفك بكرة!"},{"n":12,"speaker":"learner","en":"Thank you. How are you? ... I'm fine. Bye!","ar":"شكرًا. إزيك؟ ... أنا كويس. باي!","hint_ar":"اشكره، اسأله إزيه، وبعدين سلّم."}]}],"stages":[{"id":"a0-1-st1","level_id":"a0-1","ordinal":1,"title_ar":"التعريف والطلب","can_do_ar":"يعرّف بنفسه، يقول بلده، ويطلب إن حد يكرر.","lessons":["a0-1-l01","a0-1-l02","a0-1-l03"],"exam":{"id":"a0-1-st1-exam","level_id":"a0-1","stage_id":"a0-1-st1","scope":"stage","ordinal":1,"title_ar":"اختبار المرحلة الأولى","minutes":6,"items_total":6,"pass_mark":4,"pass_percent":67,"speaking_points":4,"speaking_share":0.67,"retake_hours":12,"scored_by":"app","tests_ar":"يعرّف بنفسه ويقول بلده، ويطلب تكرار — الدروس 1 لـ 3.","sections":[{"id":"a0-1-st1-exam-s1","ordinal":1,"skill":"speaking","items":1,"points":2,"pass_points":1,"title_ar":"عرّف بنفسك","prompt_ar":"عرّف بنفسك وقول انت منين، في جملتين.","task_type":"answer","prompt_en":"Introduce yourself and say where you are from.","expected_en":"Hello, I'm ... I'm from ...","accept":["hello","i'm","from"],"min_words":5,"source_lessons":["a0-1-l01","a0-1-l03"]},{"id":"a0-1-st1-exam-s2","ordinal":2,"skill":"speaking","items":1,"points":2,"pass_points":1,"title_ar":"اطلب واسأل","prompt_ar":"اطلب مني أعيد الجملة، وبعدين اسألني اسمي.","task_type":"roleplay","prompt_en":"Ask me to repeat, then ask my name.","expected_en":"Can you repeat, please? What's your name?","accept":["repeat","what's your name"],"min_words":5,"turns":3,"source_lessons":["a0-1-l01","a0-1-l02"]},{"id":"a0-1-st1-exam-s3","ordinal":3,"skill":"listening","items":2,"points":1,"pass_points":1,"title_ar":"سماع","prompt_ar":"اسمع الحوار مرة واحدة وجاوب.","task_type":null,"script":[{"speaker":"A","en":"Hello. I'm Rami. I'm from Egypt.","ar":"أهلاً. أنا رامي. من مصر."},{"speaker":"B","en":"Sorry, can you repeat, please?","ar":"معلش، ممكن تعيد؟"}],"questions":[{"q_ar":"رامي منين؟","answer":"Egypt","points":1},{"q_ar":"التاني طلب إيه؟","answer":"repeat","points":1}],"source_lessons":["a0-1-l02","a0-1-l03"]},{"id":"a0-1-st1-exam-s4","ordinal":4,"skill":"reading","items":1,"points":1,"pass_points":1,"title_ar":"قراءة","prompt_ar":"اقرا وجاوب.","task_type":null,"text_en":"Hello. I'm Salma. I'm from Egypt. I live in Cairo.","questions":[{"q_ar":"سلوى ساكنة فين؟","answer":"Cairo","points":1}],"source_lessons":["a0-1-l03"]}],"kind":"stage"}},{"id":"a0-1-st2","level_id":"a0-1","ordinal":2,"title_ar":"الحال والعيلة","can_do_ar":"يسأل عن الحال، يعد، ويحكي عن عيلته.","lessons":["a0-1-l04","a0-1-l05","a0-1-l06"],"exam":{"id":"a0-1-st2-exam","level_id":"a0-1","stage_id":"a0-1-st2","scope":"stage","ordinal":2,"title_ar":"اختبار المرحلة التانية","minutes":6,"items_total":6,"pass_mark":4,"pass_percent":67,"speaking_points":4,"speaking_share":0.67,"retake_hours":12,"scored_by":"app","tests_ar":"يسأل عن الحال، يعد من 1 لـ 10، ويحكي عن عيلته — الدروس 4 لـ 6.","sections":[{"id":"a0-1-st2-exam-s1","ordinal":1,"skill":"speaking","items":1,"points":2,"pass_points":1,"title_ar":"الحال","prompt_ar":"اسألني إزيك، وجاوب على سؤالي.","task_type":"roleplay","prompt_en":"Ask how I am, then answer my question.","expected_en":"How are you? I'm fine, thank you.","accept":["how are you","fine"],"min_words":4,"turns":3,"source_lessons":["a0-1-l04"]},{"id":"a0-1-st2-exam-s2","ordinal":2,"skill":"speaking","items":1,"points":2,"pass_points":1,"title_ar":"العيلة","prompt_ar":"عرّفني بشخص من عيلتك وقول عندك كام أخ أو أخت.","task_type":"describe","prompt_en":"Introduce one person from your family and say how many brothers you have.","expected_en":"This is my ... I have ...","accept":["this is my","i have"],"min_words":6,"source_lessons":["a0-1-l05","a0-1-l06"]},{"id":"a0-1-st2-exam-s3","ordinal":3,"skill":"listening","items":2,"points":1,"pass_points":1,"title_ar":"سماع","prompt_ar":"اسمع وجاوب.","task_type":null,"script":[{"speaker":"A","en":"How are you today?","ar":"إزيك النهاردة؟"},{"speaker":"B","en":"I'm tired. I have three brothers.","ar":"أنا تعبان. عندي تلات أخوات."}],"questions":[{"q_ar":"هو حاسس بإيه؟","answer":"tired","points":1},{"q_ar":"عنده كام أخ؟","answer":"three","points":1}],"source_lessons":["a0-1-l04","a0-1-l05"]},{"id":"a0-1-st2-exam-s4","ordinal":4,"skill":"reading","items":1,"points":1,"pass_points":1,"title_ar":"قراءة","prompt_ar":"اقرا وجاوب.","task_type":null,"text_en":"This is my sister. Her name is Hana. I have two sisters.","questions":[{"q_ar":"اسم أخته إيه؟","answer":"Hana","points":1}],"source_lessons":["a0-1-l05","a0-1-l06"]}],"kind":"stage"}},{"id":"a0-1-st3","level_id":"a0-1","ordinal":3,"title_ar":"الشغل والسكن","can_do_ar":"يقول شغله، لغاته، وساكن فين.","lessons":["a0-1-l07","a0-1-l08","a0-1-l09","a0-1-l10"],"exam":{"id":"a0-1-st3-exam","level_id":"a0-1","stage_id":"a0-1-st3","scope":"stage","ordinal":3,"title_ar":"اختبار المرحلة التالتة","minutes":6,"items_total":6,"pass_mark":4,"pass_percent":67,"speaking_points":4,"speaking_share":0.67,"retake_hours":12,"scored_by":"app","tests_ar":"يقول شغله وفين بيشتغل، لغاته، وساكن فين — الدروس 7 لـ 9.","sections":[{"id":"a0-1-st3-exam-s1","ordinal":1,"skill":"speaking","items":1,"points":2,"pass_points":1,"title_ar":"الشغل","prompt_ar":"قول شغلك وفين بتشتغل، في جملتين.","task_type":"answer","prompt_en":"What do you do?","expected_en":"I'm a ... I work in a ...","accept":["i'm a","i work"],"min_words":5,"source_lessons":["a0-1-l07"]},{"id":"a0-1-st3-exam-s2","ordinal":2,"skill":"speaking","items":1,"points":2,"pass_points":1,"title_ar":"اللغات والسكن","prompt_ar":"قول بتتكلم إيه وقد إيه، وساكن فين.","task_type":"answer","prompt_en":"What languages do you speak, and where do you live?","expected_en":"I speak Arabic and a little English. I live in ...","accept":["i speak","i live in"],"min_words":7,"source_lessons":["a0-1-l08","a0-1-l09"]},{"id":"a0-1-st3-exam-s3","ordinal":3,"skill":"listening","items":2,"points":1,"pass_points":1,"title_ar":"سماع","prompt_ar":"اسمع وجاوب.","task_type":null,"script":[{"speaker":"A","en":"What do you do?","ar":"بتشتغل إيه؟"},{"speaker":"B","en":"I'm a teacher. I live in Giza.","ar":"أنا مدرّس. ساكن في الجيزة."}],"questions":[{"q_ar":"هو بيشتغل إيه؟","answer":"teacher","points":1},{"q_ar":"ساكن فين؟","answer":"Giza","points":1}],"source_lessons":["a0-1-l07","a0-1-l09"]},{"id":"a0-1-st3-exam-s4","ordinal":4,"skill":"writing","items":1,"points":1,"pass_points":1,"title_ar":"كتابة","prompt_ar":"اكتب جملتين: شغلك وساكن فين.","task_type":null,"model_en":"I'm a teacher. I live in Cairo.","min_words":6,"source_lessons":["a0-1-l07","a0-1-l09"]}],"kind":"stage"}}],"exam":{"id":"a0-1-exam","level_id":"a0-1","ordinal":1,"title_ar":"اختبار المستوى الأول","minutes":15,"items_total":20,"pass_mark":14,"pass_percent":70,"speaking_points":12,"speaking_share":0.6,"retake_hours":24,"tests_ar":"اللي المستوى ده علّمه بالظبط: يعرّف بنفسه، يسأل حد تاني، يطلب تكرار، ويعد ويحكي عن عيلته وشغله.","sections":[{"id":"a0-1-exam-s1","ordinal":1,"skill":"speaking","items":3,"points":4,"pass_points":3,"title_ar":"عرّف بنفسك","prompt_ar":"اتكلم 30 ثانية: اسمك، بلدك، شغلك، عيلتك، واللغات اللي بتتكلمها.","task_type":"describe","prompt_en":"Talk for 30 seconds about yourself.","expected_en":"My name is ... I'm from ... I work ... I have ... I speak ...","accept":["my name","from","work","brother","sister","speak"],"min_words":15,"source_lessons":["a0-1-l01","a0-1-l03","a0-1-l06","a0-1-l07","a0-1-l08"]},{"id":"a0-1-exam-s2","ordinal":2,"skill":"speaking","items":4,"points":4,"pass_points":3,"title_ar":"اسأل أنا","prompt_ar":"اسألني أربع أسئلة: اسمي إيه، أنا منين، بشتغل إيه، وساكن فين.","task_type":"roleplay","prompt_en":"Ask me four questions: my name, where I'm from, my job, where I live.","expected_en":"What's your name? Where are you from? What do you do? Where do you live?","accept":["what's your name","where are you from","what do you do","where do you live"],"min_words":8,"turns":4,"source_lessons":["a0-1-l01","a0-1-l03","a0-1-l07","a0-1-l09"]},{"id":"a0-1-exam-s3","ordinal":3,"skill":"speaking","items":2,"points":4,"pass_points":3,"title_ar":"موقف: مش فاهم","prompt_ar":"هقولك جملة بسرعة. اطلب مني أعيد، وبعدين عرّف بنفسك، وبعدين اشكرني.","task_type":"roleplay","prompt_en":"I'll say something fast. Ask me to repeat, introduce yourself, then thank me.","expected_en":"Sorry, I don't understand. Can you repeat, please? I'm ... Thank you.","accept":["repeat","understand","i'm","thank you"],"min_words":8,"turns":4,"source_lessons":["a0-1-l02","a0-1-l01"]},{"id":"a0-1-exam-s4","ordinal":4,"skill":"listening","items":2,"points":3,"pass_points":2,"title_ar":"سماع حوار","prompt_ar":"اسمع الحوار مرة واحدة من غير نص، وبعدين جاوب.","task_type":null,"script":[{"speaker":"A","en":"Hi. I'm Dina. I'm from Egypt. I live in Giza.","ar":"أهلاً. أنا دينا. من مصر. ساكنة في الجيزة."},{"speaker":"B","en":"Nice to meet you. I'm Sam. I'm a teacher.","ar":"تشرّفت. أنا سام. أنا مدرّس."},{"speaker":"A","en":"Do you speak Arabic?","ar":"بتتكلم عربي؟"},{"speaker":"B","en":"A little.","ar":"شوية."}],"questions":[{"q_ar":"دينا ساكنة فين؟","answer":"Giza","points":1},{"q_ar":"سام بيشتغل إيه؟","answer":"teacher","points":1},{"q_ar":"سام بيتكلم عربي قد إيه؟","answer":"a little","points":1}],"source_lessons":["a0-1-l03","a0-1-l07","a0-1-l08","a0-1-l09"]},{"id":"a0-1-exam-s5","ordinal":5,"skill":"reading","items":3,"points":3,"pass_points":2,"title_ar":"قراءة","prompt_ar":"اقرا الرسالة، وبعدين جاوب.","task_type":null,"text_en":"Hello. I'm Hany. I'm from Egypt. I live in Cairo with my family. I have one brother and two sisters. I'm a driver. I speak Arabic and a little English.","questions":[{"q_ar":"هاني عنده كام أخت؟","answer":"two","points":1},{"q_ar":"هاني بيشتغل إيه؟","answer":"driver","points":1},{"q_ar":"هو ساكن فين؟","answer":"Cairo","points":1}],"source_lessons":["a0-1-l05","a0-1-l07","a0-1-l09"]},{"id":"a0-1-exam-s6","ordinal":6,"skill":"writing","items":3,"points":2,"pass_points":1,"title_ar":"كتابة","prompt_ar":"اكتب 3 جمل: اسمك، بلدك، وشغلك.","task_type":null,"model_en":"I'm Omar. I'm from Egypt. I'm a teacher.","min_words":9,"source_lessons":["a0-1-l01","a0-1-l03","a0-1-l07"]}],"weakness_map":{"speaking":"يرجع لدروس التعريف والكلام: l01 و l03 و l07 و l09","listening":"يرجع لدروس السماع والحوار: l02 و l08","reading":"يرجع لدروس القراءة والأرقام: l05 و l09","writing":"يرجع لدروس الكتابة: l03 و l07 و l09"},"rules":["الاختبار بيقيس مادة المستوى ده بس. أي سؤال من برّه المستوى بيتشال.","الكلام 60% من الدرجات. اللي بيعدّي بالقراءة بس مش بيعدّي.","النجاح 14 من 20. وكل جزء ليه حد أدنى، عشان واحد قوي في الكلام وضعيف في السماع مايعدّيش بالتعويض.","كل مهمة مربوطة بدروس مصدرها. اللي بيسقط بيتقاله الجزء الضعيف، والتطبيق بيرجّعه للدروس دي، مش يعيد من غير ما يعرف.","إعادة بعد 24 ساعة، ومن غير حد أقصى للمحاولات."],"requires":["a0-1-st1-exam","a0-1-st2-exam","a0-1-st3-exam"],"kind":"level"},"lessons":[{"id":"a0-1-l01","ordinal":1,"title_ar":"أول مرة تقابل حد","title_en":"Meeting someone for the first time","goal_ar":"تقف قدام حد جديد، تقول اسمك، وتسمع اسمه، وتقول تشرّفت","minutes":18,"guardian_required":false,"stage_id":"a0-1-st1","stage":1,"steps":[{"kind":"warmup","minutes":1,"prompt_ar":"قول «hello» بصوت عالي مرة واحدة. مش مهم تنطقها صح من أول مرة. المهم إنك تسمّع نفسك.","items":[],"id":"a0-1-l01-s01","ordinal":1},{"kind":"conversation","minutes":2,"mode":"listen","conversation_id":"a0-1-conv","prompt_ar":"اسمع المحادثة كاملة من أولها لآخرها. دي نفس المحادثة اللي هتعملها لوحدك آخر المستوى، فمتقلقش لو مافهمتش كل حاجة.","scored_by":"app","id":"a0-1-l01-s02","ordinal":2},{"kind":"listen","minutes":3,"prompt_ar":"اسمع الحوار مرة من غير ما تقرا. بعدين اقراه واسمع تاني.","script":[{"speaker":"A","en":"Hello. I'm Sara.","ar":"أهلاً. أنا سارة."},{"speaker":"B","en":"Hi, Sara. I'm Omar.","ar":"أهلاً يا سارة. أنا عمر."},{"speaker":"A","en":"Nice to meet you.","ar":"تشرّفت بمعرفتك."},{"speaker":"B","en":"Nice to meet you, too.","ar":"وأنا كمان اتشرّفت."}],"questions":[{"q_ar":"اسم الست إيه؟","answer":"Sara"},{"q_ar":"الراجل قال إيه بعد ما عرّف بنفسه؟","answer":"Nice to meet you"}],"id":"a0-1-l01-s03","ordinal":3},{"kind":"teach","minutes":3,"prompt_ar":"خمس كلمات وبس. قول كل واحدة ورا الصوت.","items":[{"en":"hello","ar":"أهلاً","ipa":"həˈloʊ"},{"en":"hi","ar":"أهلاً (أخف)","ipa":"haɪ"},{"en":"I'm","ar":"أنا","ipa":"aɪm"},{"en":"my name is","ar":"اسمي","ipa":"maɪ neɪm ɪz"},{"en":"nice to meet you","ar":"تشرّفت بمعرفتك","ipa":"naɪs tə miːt juː"}],"id":"a0-1-l01-s04","ordinal":4},{"kind":"drill","minutes":3,"prompt_ar":"بدّل الاسم وقول الجملة كاملة كل مرة.","frames":[{"template_en":"Hello, I'm {name}.","slots":["Sara","Omar","Mona","Ali"]},{"template_en":"My name is {name}.","slots":["Nour","Hassan"]}],"id":"a0-1-l01-s05","ordinal":5},{"kind":"speak","minutes":2,"task_type":"repeat","prompt_ar":"اسمع الجملة وقولها زي ما هي.","prompt_en":"Hello, I'm Sara. Nice to meet you.","expected_en":"Hello, I'm Sara. Nice to meet you.","accept":[],"min_words":5,"id":"a0-1-l01-s06","ordinal":6},{"kind":"speak","minutes":2,"task_type":"answer","prompt_ar":"جاوب على السؤال بصوتك، بجملة كاملة.","prompt_en":"What's your name?","expected_en":"My name is ...","accept":["my name is","i'm","i am"],"min_words":2,"id":"a0-1-l01-s07","ordinal":7},{"kind":"read","minutes":1,"prompt_ar":"اقرا الجملتين دول.","text_en":"Hello. I'm Omar. I'm from Egypt.","questions":[{"q_ar":"هو عرّف بنفسه إزاي؟","answer":"I'm Omar"}],"id":"a0-1-l01-s08","ordinal":8},{"kind":"exit","minutes":1,"task_type":"answer","prompt_ar":"التسجيل الأخير: عرّف بنفسك في جملة واحدة.","prompt_en":"Introduce yourself in one sentence.","expected_en":"Hello, I'm ...","accept":["hello","hi","i'm","my name is"],"min_words":2,"stored":true,"id":"a0-1-l01-s09","ordinal":9}]},{"id":"a0-1-l02","ordinal":2,"title_ar":"مش فاهم اللي بيتقال","title_en":"When you don't understand","goal_ar":"حد بيتكلم بسرعة وانت مش فاهم، فتطلب منه يعيد أو يتكلم على مهله، وتشكره","minutes":16,"guardian_required":false,"stage_id":"a0-1-st1","stage":1,"steps":[{"kind":"review","minutes":2,"prompt_ar":"من الدرس اللي فات: قول اسمك في جملة.","items":[{"en":"Hello, I'm ...","ar":"أهلاً، أنا ..."},{"en":"My name is ...","ar":"اسمي ..."}],"prompt_en":"Say your name in a full sentence.","id":"a0-1-l02-s01","ordinal":1},{"kind":"listen","minutes":3,"prompt_ar":"اسمع الحوار. ده أهم حوار في المستوى كله، هتستخدمه كل يوم.","script":[{"speaker":"A","en":"Sorry, I don't understand. Can you repeat, please?","ar":"معلش، أنا مش فاهم. ممكن تعيد؟"},{"speaker":"B","en":"Yes, of course.","ar":"أيوه، طبعًا."},{"speaker":"A","en":"Can you speak slowly, please?","ar":"ممكن تتكلم على مهلك؟"},{"speaker":"B","en":"Sure.","ar":"أكيد."},{"speaker":"A","en":"Thank you.","ar":"شكرًا."}],"questions":[{"q_ar":"طلب إيه في أول الحوار؟","answer":"repeat"},{"q_ar":"قال إيه في الآخر؟","answer":"Thank you"}],"id":"a0-1-l02-s02","ordinal":2},{"kind":"teach","minutes":3,"prompt_ar":"سبع كلمات. دي اللي هتنقذك لما تحس إنك تايه.","items":[{"en":"sorry","ar":"معلش / آسف","ipa":"ˈsɑːri"},{"en":"I don't understand","ar":"أنا مش فاهم","ipa":"aɪ doʊnt ˌʌndərˈstænd"},{"en":"can you repeat","ar":"ممكن تعيد","ipa":"kən juː rɪˈpiːt"},{"en":"please","ar":"لو سمحت","ipa":"pliːz"},{"en":"slowly","ar":"على مهلك","ipa":"ˈsloʊli"},{"en":"thank you","ar":"شكرًا","ipa":"ˈθæŋk juː"},{"en":"of course","ar":"طبعًا","ipa":"əv kɔːrs"}],"id":"a0-1-l02-s03","ordinal":3},{"kind":"drill","minutes":2,"prompt_ar":"قول الطلب كامل، من غير ما تختصر.","frames":[{"template_en":"Can you repeat, please?","slots":["",""]},{"template_en":"Can you speak slowly, please?","slots":["",""]}],"id":"a0-1-l02-s04","ordinal":4},{"kind":"speak","minutes":3,"task_type":"roleplay","prompt_ar":"هتلعب دور واحد مش فاهم. المساعد هيقول جملة بسرعة، وانت تطلب منه يعيد، وبعدين تشكره.","prompt_en":"I will say something. Ask me to repeat it, then thank me.","expected_en":"Sorry, I don't understand. Can you repeat, please? Thank you.","accept":["repeat","understand","thank you"],"min_words":4,"turns":4,"id":"a0-1-l02-s05","ordinal":5},{"kind":"speak","minutes":1,"task_type":"repeat","prompt_ar":"اسمع وقول.","prompt_en":"Sorry, I don't understand. Can you speak slowly, please?","expected_en":"Sorry, I don't understand. Can you speak slowly, please?","accept":[],"min_words":6,"id":"a0-1-l02-s06","ordinal":6},{"kind":"read","minutes":1,"prompt_ar":"اقرا الرسالة القصيرة دي.","text_en":"Hi. I'm Mona. I don't understand English very well. Can you speak slowly, please? Thank you.","questions":[{"q_ar":"مونى بتطلب إيه؟","answer":"speak slowly"}],"id":"a0-1-l02-s07","ordinal":7},{"kind":"exit","minutes":1,"task_type":"answer","prompt_ar":"التسجيل الأخير: اطلب من حد يعيد الجملة، واشكره.","prompt_en":"Ask me to repeat something, and thank me.","expected_en":"Can you repeat, please? Thank you.","accept":["repeat","thank you"],"min_words":3,"stored":true,"id":"a0-1-l02-s08","ordinal":8}]},{"id":"a0-1-l03","ordinal":3,"title_ar":"تعارف: انت منين؟","title_en":"Getting to know someone","goal_ar":"حد سألك انت منين، فتقول بلدك ومدينتك، وتسأله هو منين","minutes":18,"guardian_required":false,"stage_id":"a0-1-st1","stage":1,"steps":[{"kind":"review","minutes":2,"prompt_ar":"من اللي فات: اطلب مني أعيد.","items":[{"en":"Can you repeat, please?","ar":"ممكن تعيد؟"},{"en":"Thank you.","ar":"شكرًا."}],"prompt_en":"Ask me to repeat.","id":"a0-1-l03-s01","ordinal":1},{"kind":"listen","minutes":3,"prompt_ar":"اسمع الحوار ده.","script":[{"speaker":"A","en":"Where are you from?","ar":"انت منين؟"},{"speaker":"B","en":"I'm from Egypt. I'm from Cairo.","ar":"أنا من مصر. من القاهرة."},{"speaker":"A","en":"I'm from Turkey.","ar":"أنا من تركيا."}],"questions":[{"q_ar":"هو منين؟","answer":"Egypt"},{"q_ar":"هي منين؟","answer":"Turkey"}],"id":"a0-1-l03-s02","ordinal":2},{"kind":"teach","minutes":4,"prompt_ar":"بلاد. قول كل واحدة ورا الصوت.","items":[{"en":"where","ar":"فين / منين","ipa":"wer"},{"en":"from","ar":"من","ipa":"frʌm"},{"en":"Egypt","ar":"مصر","ipa":"ˈiːdʒɪpt"},{"en":"England","ar":"إنجلترا","ipa":"ˈɪŋɡlənd"},{"en":"America","ar":"أمريكا","ipa":"əˈmerɪkə"},{"en":"Saudi Arabia","ar":"السعودية","ipa":"ˌsaʊdi əˈreɪbiə"},{"en":"Turkey","ar":"تركيا","ipa":"ˈtɜːrki"},{"en":"city","ar":"مدينة","ipa":"ˈsɪti"}],"id":"a0-1-l03-s03","ordinal":3},{"kind":"drill","minutes":2,"prompt_ar":"بدّل البلد.","frames":[{"template_en":"I'm from {country}.","slots":["Egypt","England","America","Turkey"]}],"id":"a0-1-l03-s04","ordinal":4},{"kind":"speak","minutes":2,"task_type":"answer","prompt_ar":"جاوب بصوتك.","prompt_en":"Where are you from?","expected_en":"I'm from Egypt. I'm from Cairo.","accept":["from","egypt","cairo"],"min_words":3,"id":"a0-1-l03-s05","ordinal":5},{"kind":"speak","minutes":2,"task_type":"roleplay","prompt_ar":"اسألني أنا منين، وبعدين قول لي انت منين.","prompt_en":"Ask me where I am from, then tell me where you are from.","expected_en":"Where are you from? I'm from ...","accept":["where are you from","i'm from"],"min_words":4,"turns":4,"id":"a0-1-l03-s06","ordinal":6},{"kind":"read","minutes":1,"prompt_ar":"اقرا الجملتين.","text_en":"I'm from Egypt. My city is Cairo.","questions":[{"q_ar":"مدينته إيه؟","answer":"Cairo"}],"id":"a0-1-l03-s07","ordinal":7},{"kind":"write","minutes":1,"prompt_ar":"اكتب جملة واحدة: انت منين.","prompt_en":"Write one sentence: where are you from?","model_en":"I'm from Egypt.","min_words":3,"id":"a0-1-l03-s08","ordinal":8},{"kind":"exit","minutes":1,"task_type":"answer","prompt_ar":"التسجيل الأخير: قول انت منين، واسألني.","prompt_en":"Say where you are from and ask me.","expected_en":"I'm from ... Where are you from?","accept":["from","where"],"min_words":4,"stored":true,"id":"a0-1-l03-s09","ordinal":9}]},{"id":"a0-1-l04","ordinal":4,"title_ar":"الصبح في الشغل: إزيك؟","title_en":"Morning at work","goal_ar":"تدخل الصبح، تسلّم، تسأل زميلك إزيه، وتقول حالتك، وتسأله هو","minutes":17,"guardian_required":false,"stage_id":"a0-1-st2","stage":2,"steps":[{"kind":"review","minutes":2,"prompt_ar":"من اللي فات: انت منين؟","items":[{"en":"Where are you from?","ar":"انت منين؟"},{"en":"I'm from ...","ar":"أنا من ..."}],"prompt_en":"Say where you are from.","id":"a0-1-l04-s01","ordinal":1},{"kind":"listen","minutes":3,"prompt_ar":"اسمع الحوار.","script":[{"speaker":"A","en":"Hi, Omar. How are you?","ar":"أهلاً يا عمر. إزيك؟"},{"speaker":"B","en":"I'm fine, thank you. And you?","ar":"أنا كويس، شكرًا. وانت؟"},{"speaker":"A","en":"Not bad. I'm tired today.","ar":"مش وحش. أنا تعبان النهاردة."}],"questions":[{"q_ar":"عمر رد إيه؟","answer":"I'm fine"},{"q_ar":"التاني قال إنه إيه النهاردة؟","answer":"tired"}],"id":"a0-1-l04-s02","ordinal":2},{"kind":"teach","minutes":4,"prompt_ar":"كلمات الحالة. قولها ورا الصوت.","items":[{"en":"how are you","ar":"إزيك","ipa":"haʊ ɑːr juː"},{"en":"I'm fine","ar":"أنا كويس","ipa":"aɪm faɪn"},{"en":"good","ar":"كويس","ipa":"ɡʊd"},{"en":"not bad","ar":"مش وحش","ipa":"nɑːt bæd"},{"en":"tired","ar":"تعبان","ipa":"ˈtaɪərd"},{"en":"happy","ar":"مبسوط","ipa":"ˈhæpi"},{"en":"and you","ar":"وانت","ipa":"ənd juː"}],"id":"a0-1-l04-s03","ordinal":3},{"kind":"drill","minutes":2,"prompt_ar":"بدّل الحالة.","frames":[{"template_en":"I'm {feeling}, thank you.","slots":["fine","good","tired","happy"]},{"template_en":"How are you?","slots":[""]}],"id":"a0-1-l04-s04","ordinal":4},{"kind":"speak","minutes":2,"task_type":"answer","prompt_ar":"جاوب على السؤال، وبعدين اسألني.","prompt_en":"How are you?","expected_en":"I'm fine, thank you. And you?","accept":["fine","good","not bad","and you"],"min_words":3,"id":"a0-1-l04-s05","ordinal":5},{"kind":"speak","minutes":2,"task_type":"roleplay","prompt_ar":"ابدأ انت التحية: قول أهلاً، واسألني إزيك.","prompt_en":"Greet me and ask how I am.","expected_en":"Hello. How are you?","accept":["hello","how are you"],"min_words":3,"turns":4,"id":"a0-1-l04-s06","ordinal":6},{"kind":"read","minutes":1,"prompt_ar":"اقرا.","text_en":"Hi Mona. How are you? I'm happy today. My brother is here.","questions":[{"q_ar":"هو مبسوط ولا تعبان؟","answer":"happy"}],"id":"a0-1-l04-s07","ordinal":7},{"kind":"exit","minutes":1,"task_type":"answer","prompt_ar":"التسجيل الأخير: اسألني إزيك، وجاوب على سؤالي.","prompt_en":"Ask me how I am, then answer my question.","expected_en":"How are you? I'm fine, thank you.","accept":["how are you","fine"],"min_words":4,"stored":true,"id":"a0-1-l04-s08","ordinal":8}]},{"id":"a0-1-l05","ordinal":5,"title_ar":"عند الكشك: كام؟","title_en":"At the kiosk","goal_ar":"تقف عند الكشك، تعد حاجاتك وتقول عايز كام، وتفهم الرد بالأرقام","minutes":18,"guardian_required":false,"stage_id":"a0-1-st2","stage":2,"steps":[{"kind":"review","minutes":2,"prompt_ar":"من اللي فات: اسألني إزيك.","items":[{"en":"How are you?","ar":"إزيك؟"},{"en":"I'm fine, thank you.","ar":"أنا كويس، شكرًا."}],"prompt_en":"Ask me how I am.","id":"a0-1-l05-s01","ordinal":1},{"kind":"listen","minutes":3,"prompt_ar":"اسمع الحوار.","script":[{"speaker":"A","en":"How many brothers do you have?","ar":"عندك كام أخ؟"},{"speaker":"B","en":"I have two brothers and one sister.","ar":"عندي أخين وأخت واحدة."},{"speaker":"A","en":"How old are they?","ar":"عندهم كام سنة؟"},{"speaker":"B","en":"My brothers are ten and eight.","ar":"أخويا عندهم عشر سنين وتمانية."}],"questions":[{"q_ar":"عنده كام أخ وكام أخت؟","answer":"two brothers and one sister"},{"q_ar":"أخوه الكبير عنده كام سنة؟","answer":"ten"}],"id":"a0-1-l05-s02","ordinal":2},{"kind":"teach","minutes":4,"prompt_ar":"الأرقام من 1 لـ 10، وبعدين كلمتين محتاجينهم معاها.","items":[{"en":"one","ar":"واحد","ipa":"wʌn"},{"en":"two","ar":"اتنين","ipa":"tuː"},{"en":"three","ar":"تلاتة","ipa":"θriː"},{"en":"four","ar":"أربعة","ipa":"fɔːr"},{"en":"five","ar":"خمسة","ipa":"faɪv"},{"en":"six","ar":"ستة","ipa":"sɪks"},{"en":"seven","ar":"سبعة","ipa":"ˈsevən"},{"en":"eight","ar":"تمانية","ipa":"eɪt"},{"en":"nine","ar":"تسعة","ipa":"naɪn"},{"en":"ten","ar":"عشرة","ipa":"ten"},{"en":"how many","ar":"كام","ipa":"haʊ ˈmeni"},{"en":"brother","ar":"أخ","ipa":"ˈbrʌðər"},{"en":"sister","ar":"أخت","ipa":"ˈsɪstər"}],"id":"a0-1-l05-s03","ordinal":3},{"kind":"drill","minutes":2,"prompt_ar":"بدّل الرقم والكلمة.","frames":[{"template_en":"I have {number} {noun}.","slots":["two brothers","one sister","three sisters","five books"]}],"id":"a0-1-l05-s04","ordinal":4},{"kind":"speak","minutes":2,"task_type":"answer","prompt_ar":"جاوب بصوتك: عد من واحد لعشرة، وبعدين قول عندك كام أخ أو أخت.","prompt_en":"Count from one to ten. Then say how many brothers or sisters you have.","expected_en":"One, two, three ... I have ...","accept":["one","two","three","i have"],"min_words":6,"id":"a0-1-l05-s05","ordinal":5},{"kind":"speak","minutes":2,"task_type":"roleplay","prompt_ar":"اسألني عندي كام أخ، وأنا هسألك نفس السؤال.","prompt_en":"Ask me how many brothers I have.","expected_en":"How many brothers do you have?","accept":["how many","brothers"],"min_words":4,"turns":4,"id":"a0-1-l05-s06","ordinal":6},{"kind":"read","minutes":1,"prompt_ar":"اقرا.","text_en":"I have three brothers and two sisters. My sister is ten.","questions":[{"q_ar":"عنده كام أخت؟","answer":"two"}],"id":"a0-1-l05-s07","ordinal":7},{"kind":"write","minutes":1,"prompt_ar":"اكتب جملة: عندك كام أخ أو أخت.","prompt_en":"Write one sentence about your brothers or sisters.","model_en":"I have two brothers.","min_words":3,"id":"a0-1-l05-s08","ordinal":8},{"kind":"exit","minutes":1,"task_type":"answer","prompt_ar":"التسجيل الأخير: عد من واحد لخمسة، وقول عندك كام أخ.","prompt_en":"Count to five and say how many brothers you have.","expected_en":"One, two, three, four, five. I have ...","accept":["one","two","i have"],"min_words":5,"stored":true,"id":"a0-1-l05-s09","ordinal":9}]},{"id":"a0-1-l06","ordinal":6,"title_ar":"في لمّة العيلة","title_en":"At the family gathering","goal_ar":"حد بيسألك مين ده، فتعرفهم بأمك وأبوك وأخواتك، وتقول عندك كام أخ","minutes":19,"guardian_required":false,"stage_id":"a0-1-st2","stage":2,"steps":[{"kind":"review","minutes":2,"prompt_ar":"من اللي فات: عندك كام أخ؟","items":[{"en":"I have two brothers.","ar":"عندي أخين."},{"en":"How many?","ar":"كام؟"}],"prompt_en":"Say how many brothers or sisters you have.","id":"a0-1-l06-s01","ordinal":1},{"kind":"listen","minutes":3,"prompt_ar":"اسمع الحوار.","script":[{"speaker":"A","en":"This is my mother. Her name is Fatma.","ar":"دي أمي. اسمها فاطمة."},{"speaker":"B","en":"Nice to meet you.","ar":"تشرّفت."},{"speaker":"A","en":"And this is my father. He works in a school.","ar":"وده أبويا. بيشتغل في مدرسة."}],"questions":[{"q_ar":"اسم أمه إيه؟","answer":"Fatma"},{"q_ar":"أبوه بيشتغل فين؟","answer":"school"}],"id":"a0-1-l06-s02","ordinal":2},{"kind":"teach","minutes":4,"prompt_ar":"العيلة. قول كل كلمة ورا الصوت.","items":[{"en":"this is","ar":"ده / دي","ipa":"ðɪs ɪz"},{"en":"my mother","ar":"أمي","ipa":"maɪ ˈmʌðər"},{"en":"my father","ar":"أبويا","ipa":"maɪ ˈfɑːðər"},{"en":"my brother","ar":"أخويا","ipa":"maɪ ˈbrʌðər"},{"en":"my sister","ar":"أختي","ipa":"maɪ ˈsɪstər"},{"en":"my son","ar":"ابني","ipa":"maɪ sʌn"},{"en":"my daughter","ar":"بنتي","ipa":"maɪ ˈdɔːtər"},{"en":"her name","ar":"اسمها","ipa":"hɜːr neɪm"},{"en":"his name","ar":"اسمه","ipa":"hɪz neɪm"}],"id":"a0-1-l06-s03","ordinal":3},{"kind":"drill","minutes":2,"prompt_ar":"بدّل الشخص.","frames":[{"template_en":"This is my {person}. {possessive} name is {name}.","slots":["mother/her/Fatma","father/his/Ahmed","sister/her/Mona"]}],"id":"a0-1-l06-s04","ordinal":4},{"kind":"speak","minutes":3,"task_type":"describe","prompt_ar":"عرّفني بشخصين من عيلتك: «This is my ...» واسمه إيه.","prompt_en":"Introduce two people from your family.","expected_en":"This is my mother. Her name is ...","accept":["this is my","her name is","his name is"],"min_words":6,"id":"a0-1-l06-s05","ordinal":5},{"kind":"speak","minutes":2,"task_type":"roleplay","prompt_ar":"أنا هسألك: مين ده؟ جاوب بجملة كاملة.","prompt_en":"Who is this?","expected_en":"This is my brother.","accept":["this is my"],"min_words":3,"turns":3,"id":"a0-1-l06-s06","ordinal":6},{"kind":"read","minutes":1,"prompt_ar":"اقرا.","text_en":"This is my family. My father is Ahmed. My mother is Fatma. I have one sister.","questions":[{"q_ar":"اسم الأب إيه؟","answer":"Ahmed"}],"id":"a0-1-l06-s07","ordinal":7},{"kind":"write","minutes":1,"prompt_ar":"اكتب جملتين عن عيلتك.","prompt_en":"Write two sentences about your family.","model_en":"This is my mother. Her name is Fatma.","min_words":6,"id":"a0-1-l06-s08","ordinal":8},{"kind":"exit","minutes":1,"task_type":"answer","prompt_ar":"التسجيل الأخير: عرّفني بشخص واحد من عيلتك.","prompt_en":"Introduce one person from your family.","expected_en":"This is my ... His/Her name is ...","accept":["this is my"],"min_words":4,"stored":true,"id":"a0-1-l06-s09","ordinal":9}]},{"id":"a0-1-l07","ordinal":7,"title_ar":"أول يوم شغل","title_en":"First day at work","goal_ar":"حد بيسألك بتشتغل إيه، فتقول شغلك وفين بتشتغل، وتسأله هو","minutes":18,"guardian_required":false,"stage_id":"a0-1-st3","stage":3,"steps":[{"kind":"review","minutes":2,"prompt_ar":"من اللي فات: عرّفني بشخص من عيلتك.","items":[{"en":"This is my sister.","ar":"دي أختي."},{"en":"Her name is ...","ar":"اسمها ..."}],"prompt_en":"Introduce one person from your family.","id":"a0-1-l07-s01","ordinal":1},{"kind":"listen","minutes":3,"prompt_ar":"اسمع الحوار.","script":[{"speaker":"A","en":"What do you do?","ar":"بتشتغل إيه؟"},{"speaker":"B","en":"I'm a teacher. I work in a school.","ar":"أنا مدرّس. بشتغل في مدرسة."},{"speaker":"A","en":"I'm a driver. I work in a company.","ar":"أنا سواق. بشتغل في شركة."}],"questions":[{"q_ar":"هو بيشتغل إيه؟","answer":"teacher"},{"q_ar":"بيشتغل فين؟","answer":"school"}],"id":"a0-1-l07-s02","ordinal":2},{"kind":"teach","minutes":4,"prompt_ar":"شغل. قول كل واحدة ورا الصوت. خد بالك من a قبل الشغل.","items":[{"en":"what do you do","ar":"بتشتغل إيه","ipa":"wʌt duː juː duː"},{"en":"I'm a teacher","ar":"أنا مدرّس","ipa":"aɪm ə ˈtiːtʃər"},{"en":"I'm a student","ar":"أنا طالب","ipa":"aɪm ə ˈstjuːdənt"},{"en":"I'm an engineer","ar":"أنا مهندس","ipa":"aɪm ən ˌendʒɪˈnɪr"},{"en":"I'm a doctor","ar":"أنا دكتور","ipa":"aɪm ə ˈdɑːktər"},{"en":"I'm a driver","ar":"أنا سواق","ipa":"aɪm ə ˈdraɪvər"},{"en":"I work in a school","ar":"بشتغل في مدرسة","ipa":"aɪ wɜːrk ɪn ə skuːl"},{"en":"I work in a company","ar":"بشتغل في شركة","ipa":"aɪ wɜːrk ɪn ə ˈkʌmpəni"}],"id":"a0-1-l07-s03","ordinal":3},{"kind":"drill","minutes":2,"prompt_ar":"بدّل الشغل والمكان.","frames":[{"template_en":"I'm a {job}. I work in a {place}.","slots":["teacher/school","driver/company","doctor/hospital","student/university"]}],"id":"a0-1-l07-s04","ordinal":4},{"kind":"speak","minutes":2,"task_type":"answer","prompt_ar":"جاوب: بتشتغل إيه، وفين؟","prompt_en":"What do you do?","expected_en":"I'm a ... I work in a ...","accept":["i'm a","i work"],"min_words":5,"id":"a0-1-l07-s05","ordinal":5},{"kind":"speak","minutes":2,"task_type":"roleplay","prompt_ar":"اسألني أنا بشتغل إيه.","prompt_en":"Ask me what I do.","expected_en":"What do you do?","accept":["what do you do"],"min_words":3,"turns":3,"id":"a0-1-l07-s06","ordinal":6},{"kind":"read","minutes":1,"prompt_ar":"اقرا.","text_en":"I'm an engineer. I work in a company in Cairo. My brother is a doctor.","questions":[{"q_ar":"هو بيشتغل إيه؟","answer":"engineer"}],"id":"a0-1-l07-s07","ordinal":7},{"kind":"write","minutes":1,"prompt_ar":"اكتب جملتين: شغلك وفين بتشتغل.","prompt_en":"Write two sentences about your job.","model_en":"I'm a student. I work in a university.","min_words":6,"id":"a0-1-l07-s08","ordinal":8},{"kind":"exit","minutes":1,"task_type":"answer","prompt_ar":"التسجيل الأخير: قول شغلك وفين بتشتغل، في جملتين.","prompt_en":"Say your job and where you work, in two sentences.","expected_en":"I'm a ... I work in a ...","accept":["i'm a","i work"],"min_words":5,"stored":true,"id":"a0-1-l07-s09","ordinal":9}]},{"id":"a0-1-l08","ordinal":8,"title_ar":"قابلت حد بيتكلم إنجليزي","title_en":"Meeting someone who speaks English","goal_ar":"حد بيسألك بتتكلم إنجليزي، فتقول بتتكلم إيه وقد إيه، من غير ما تبالغ","minutes":17,"guardian_required":false,"stage_id":"a0-1-st3","stage":3,"steps":[{"kind":"review","minutes":2,"prompt_ar":"من اللي فات: بتشتغل إيه؟","items":[{"en":"I'm a ...","ar":"أنا ..."},{"en":"I work in ...","ar":"بشتغل في ..."}],"prompt_en":"Say your job and where you work.","id":"a0-1-l08-s01","ordinal":1},{"kind":"listen","minutes":3,"prompt_ar":"اسمع الحوار.","script":[{"speaker":"A","en":"Do you speak English?","ar":"بتتكلم إنجليزي؟"},{"speaker":"B","en":"A little. I speak Arabic very well.","ar":"شوية. بتكلم عربي كويس جدًا."},{"speaker":"A","en":"I don't speak Arabic.","ar":"أنا مش بتكلم عربي."}],"questions":[{"q_ar":"هو بيتكلم إنجليزي قد إيه؟","answer":"a little"},{"q_ar":"هي بتتكلم عربي؟","answer":"no"}],"id":"a0-1-l08-s02","ordinal":2},{"kind":"teach","minutes":4,"prompt_ar":"اللغات والمستوى.","items":[{"en":"do you speak ...","ar":"بتتكلم ...","ipa":"duː juː spiːk"},{"en":"I speak Arabic","ar":"بتكلم عربي","ipa":"aɪ spiːk ˈærəbɪk"},{"en":"English","ar":"إنجليزي","ipa":"ˈɪŋɡlɪʃ"},{"en":"a little","ar":"شوية","ipa":"ə ˈlɪtəl"},{"en":"very well","ar":"كويس جدًا","ipa":"ˈveri wel"},{"en":"I don't speak","ar":"أنا مش بتكلم","ipa":"aɪ doʊnt spiːk"},{"en":"a lot","ar":"كتير","ipa":"ə lɑːt"}],"id":"a0-1-l08-s03","ordinal":3},{"kind":"drill","minutes":2,"prompt_ar":"بدّل اللغة والمستوى.","frames":[{"template_en":"I speak {language} {level}.","slots":["Arabic/very well","English/a little","English/a lot"]}],"id":"a0-1-l08-s04","ordinal":4},{"kind":"speak","minutes":2,"task_type":"answer","prompt_ar":"جاوب: بتتكلم إيه، وقد إيه؟","prompt_en":"Do you speak English?","expected_en":"A little. I speak Arabic very well.","accept":["a little","i speak","arabic"],"min_words":4,"id":"a0-1-l08-s05","ordinal":5},{"kind":"speak","minutes":2,"task_type":"roleplay","prompt_ar":"اسألني بتكلم عربي ولا لأ.","prompt_en":"Ask me if I speak Arabic.","expected_en":"Do you speak Arabic?","accept":["do you speak"],"min_words":3,"turns":3,"id":"a0-1-l08-s06","ordinal":6},{"kind":"read","minutes":1,"prompt_ar":"اقرا.","text_en":"I speak Arabic very well. I speak English a little. I don't speak French.","questions":[{"q_ar":"هو مش بيتكلم إيه؟","answer":"French"}],"id":"a0-1-l08-s07","ordinal":7},{"kind":"exit","minutes":1,"task_type":"answer","prompt_ar":"التسجيل الأخير: قول بتتكلم إيه، وقد إيه.","prompt_en":"Say what languages you speak and how well.","expected_en":"I speak Arabic very well and English a little.","accept":["i speak","a little"],"min_words":5,"stored":true,"id":"a0-1-l08-s08","ordinal":8}]},{"id":"a0-1-l09","ordinal":9,"title_ar":"في العمارة: ساكن فين؟","title_en":"In the building","goal_ar":"جار بيسألك ساكن فين، فتقول المدينة والمنطقة، وتسأله هو","minutes":18,"guardian_required":false,"stage_id":"a0-1-st3","stage":3,"steps":[{"kind":"review","minutes":2,"prompt_ar":"من اللي فات: بتتكلم إيه؟","items":[{"en":"I speak English a little.","ar":"بتكلم إنجليزي شوية."},{"en":"Do you speak Arabic?","ar":"بتتكلم عربي؟"}],"prompt_en":"Say what languages you speak.","id":"a0-1-l09-s01","ordinal":1},{"kind":"listen","minutes":3,"prompt_ar":"اسمع الحوار.","script":[{"speaker":"A","en":"Where do you live?","ar":"ساكن فين؟"},{"speaker":"B","en":"I live in Cairo. Near the school.","ar":"ساكن في القاهرة. قريب من المدرسة."},{"speaker":"A","en":"I live in Alexandria.","ar":"أنا ساكن في إسكندرية."}],"questions":[{"q_ar":"هو ساكن فين؟","answer":"Cairo"},{"q_ar":"هي ساكنة فين؟","answer":"Alexandria"}],"id":"a0-1-l09-s02","ordinal":2},{"kind":"teach","minutes":4,"prompt_ar":"السكن.","items":[{"en":"where do you live","ar":"ساكن فين","ipa":"wer duː juː lɪv"},{"en":"I live in","ar":"أنا ساكن في","ipa":"aɪ lɪv ɪn"},{"en":"Cairo","ar":"القاهرة","ipa":"ˈkaɪroʊ"},{"en":"Alexandria","ar":"إسكندرية","ipa":"ˌælɪɡˈzændriə"},{"en":"near","ar":"قريب من","ipa":"nɪr"},{"en":"street","ar":"شارع","ipa":"striːt"},{"en":"home","ar":"بيت","ipa":"hoʊm"}],"id":"a0-1-l09-s03","ordinal":3},{"kind":"drill","minutes":2,"prompt_ar":"بدّل المدينة.","frames":[{"template_en":"I live in {city}.","slots":["Cairo","Alexandria","Giza","Aswan"]}],"id":"a0-1-l09-s04","ordinal":4},{"kind":"speak","minutes":2,"task_type":"answer","prompt_ar":"جاوب: ساكن فين؟ زوّد حاجة عن المكان.","prompt_en":"Where do you live?","expected_en":"I live in Cairo. Near the school.","accept":["i live in","near"],"min_words":4,"id":"a0-1-l09-s05","ordinal":5},{"kind":"speak","minutes":2,"task_type":"roleplay","prompt_ar":"اسألني ساكن فين.","prompt_en":"Ask me where I live.","expected_en":"Where do you live?","accept":["where do you live"],"min_words":3,"turns":3,"id":"a0-1-l09-s06","ordinal":6},{"kind":"read","minutes":1,"prompt_ar":"اقرا.","text_en":"I live in Giza. My home is near the street. I work in Cairo.","questions":[{"q_ar":"هو ساكن فين؟","answer":"Giza"}],"id":"a0-1-l09-s07","ordinal":7},{"kind":"write","minutes":1,"prompt_ar":"اكتب جملة: ساكن فين.","prompt_en":"Write one sentence: where do you live?","model_en":"I live in Cairo.","min_words":3,"id":"a0-1-l09-s08","ordinal":8},{"kind":"exit","minutes":1,"task_type":"answer","prompt_ar":"التسجيل الأخير: قول ساكن فين، واسألني.","prompt_en":"Say where you live and ask me.","expected_en":"I live in ... Where do you live?","accept":["i live in","where do you live"],"min_words":5,"stored":true,"id":"a0-1-l09-s09","ordinal":9}]},{"id":"a0-1-l10","ordinal":10,"title_ar":"المحادثة الكاملة، واختبار المستوى","title_en":"The whole conversation, and the level exam","goal_ar":"تمشي المحادثة كاملة من أولها لآخرها لوحدك، وبعدها اختبار المستوى","minutes":29,"guardian_required":false,"level_test":true,"stage_id":"a0-1-st3","stage":3,"steps":[{"kind":"review","minutes":4,"prompt_ar":"مراجعة سريعة لكل كلمات المستوى. قول كل كلمة قبل ما تسمعها.","items":[{"en":"Hello, I'm ...","ar":"أهلاً، أنا ..."},{"en":"Can you repeat, please?","ar":"ممكن تعيد؟"},{"en":"I'm from Egypt.","ar":"أنا من مصر."},{"en":"How are you?","ar":"إزيك؟"},{"en":"I have two brothers.","ar":"عندي أخين."},{"en":"This is my mother.","ar":"دي أمي."},{"en":"I'm a teacher.","ar":"أنا مدرّس."},{"en":"I speak English a little.","ar":"بتكلم إنجليزي شوية."},{"en":"I live in Cairo.","ar":"ساكن في القاهرة."}],"id":"a0-1-l10-s01","ordinal":1},{"kind":"listen","minutes":3,"prompt_ar":"اسمع الحوار كامل، ده اللي هتعمله في الآخر.","script":[{"speaker":"A","en":"Hello. I'm Nadia.","ar":"أهلاً. أنا نادية."},{"speaker":"B","en":"Hi, Nadia. I'm Karim. Nice to meet you.","ar":"أهلاً يا نادية. أنا كريم. تشرّفت."},{"speaker":"A","en":"Where are you from?","ar":"انت منين؟"},{"speaker":"B","en":"I'm from Egypt. I live in Cairo.","ar":"أنا من مصر. ساكن في القاهرة."},{"speaker":"A","en":"What do you do?","ar":"بتشتغل إيه؟"},{"speaker":"B","en":"I'm an engineer. I work in a company.","ar":"أنا مهندس. بشتغل في شركة."}],"questions":[{"q_ar":"كريم بيشتغل إيه؟","answer":"engineer"}],"id":"a0-1-l10-s02","ordinal":2},{"kind":"speak","minutes":4,"task_type":"roleplay","prompt_ar":"محادثة تعريف كاملة. أنا شخص جديد، عرّف بنفسك، واسألني: اسمي، أنا منين، بشتغل إيه، ساكن فين.","prompt_en":"Introduce yourself and ask me four questions.","expected_en":"Hello, I'm ... Where are you from? What do you do? Where do you live?","accept":["i'm","where are you from","what do you do","where do you live"],"min_words":10,"turns":6,"id":"a0-1-l10-s03","ordinal":3},{"kind":"speak","minutes":3,"task_type":"describe","prompt_ar":"اتكلم 30 ثانية عن نفسك: اسمك، بلدك، شغلك، عيلتك، واللغات اللي بتتكلمها.","prompt_en":"Talk for 30 seconds about yourself.","expected_en":"My name is ... I'm from ... I work ... I have ... I speak ...","accept":["my name","from","work","brothers","sisters","speak"],"min_words":15,"id":"a0-1-l10-s04","ordinal":4},{"kind":"read","minutes":2,"prompt_ar":"اقرا الرسالة، وبعدين قولها بتعبيرك.","text_en":"Hello. I'm Hoda. I'm from Egypt. I live in Alexandria with my family. I'm a student. I speak Arabic and a little English. Nice to meet you.","questions":[{"q_ar":"هي ساكنة فين؟","answer":"Alexandria"},{"q_ar":"بتشتغل إيه؟","answer":"student"}],"id":"a0-1-l10-s05","ordinal":5},{"kind":"write","minutes":3,"prompt_ar":"اكتب 4 جمل عن نفسك: الاسم، البلد، الشغل، واللغات.","prompt_en":"Write four sentences about yourself.","model_en":"I'm Omar. I'm from Egypt. I'm a teacher. I speak Arabic and English.","min_words":12,"id":"a0-1-l10-s06","ordinal":6},{"kind":"scenario","minutes":5,"scored_by":"app","scenario_brief_ar":"انت جديد في الشركة وواقف في المطبخ. حد من الفريق بيسلّم عليك. عرّف بنفسك، قول انت منين وبتشتغل إيه، ولو مافهمتش حاجة اطلب منه يعيد.","character":"كريم، زميل في الفريق، ودود وبيسأل أسئلة بسيطة","place":"مطبخ الشركة، الصبح","level_band":"A0.1","max_turns":6,"goal_en":"Introduce yourself, say where you're from, say what you do, and ask for a repetition when you miss something.","must_say":["i'm","from","work","repeat"],"openers_en":["Hi! I'm Karim. Are you new here?","Morning! We haven't met. I'm Karim."],"source_lessons":["a0-1-l01","a0-1-l02","a0-1-l03","a0-1-l07"],"prompt_ar":"دورك في موقف حقيقي. كريم هيتكلم، وانت ترد. مفيش نص مكتوب تقراه: قول اللي انت عايزه بالإنجليزي.","bank":[{"id":"a0-1-sc1-b1","scenario_brief_ar":"واقف عند الكشك وعايز حاجتين.","character":"صاحب الكشك","place":"كشك على الناصية","level_band":"A0.1","max_turns":5,"goal_en":"Ask for two things and ask how much.","must_say":["please","how much","thank you"],"openers_en":["Hello! What can I get you?"],"source_lessons":["a0-1-l05"]},{"id":"a0-1-sc1-b2","scenario_brief_ar":"واقف في الأسانسير مع جارك.","character":"جار في العمارة","place":"أسانسير العمارة","level_band":"A0.1","max_turns":5,"goal_en":"Say where you live and ask him where he lives.","must_say":["i live","where do you"],"openers_en":["Hi! Do you live in this building?"],"source_lessons":["a0-1-l09"]},{"id":"a0-1-sc1-b3","scenario_brief_ar":"أول يوم في كورس إنجليزي، وقاعد جنبك حد.","character":"طالب في نفس الفصل","place":"فصل الكورس","level_band":"A0.1","max_turns":6,"goal_en":"Say your name, where you're from, and ask his name.","must_say":["my name","from","your name"],"openers_en":["Hi, is this seat free? I'm Nour."],"source_lessons":["a0-1-l01","a0-1-l03"]},{"id":"a0-1-sc1-b4","scenario_brief_ar":"في العيادة، وموظف الاستقبال بيسأل عن اسمك.","character":"موظف استقبال","place":"عيادة","level_band":"A0.1","max_turns":4,"goal_en":"Say your name and ask for a repetition.","must_say":["my name","repeat","thank you"],"openers_en":["Good morning. Can I have your name, please?"],"source_lessons":["a0-1-l01","a0-1-l02"]}],"id":"a0-1-l10-s07","ordinal":7},{"kind":"conversation","minutes":4,"mode":"produce","conversation_id":"a0-1-conv","prompt_ar":"دورك انت. المحادثة هتمشي لفة لفة، وفي كل لفة بتاعتك قولها بصوتك. هنسجّل كل لفة.","scored_by":"app","id":"a0-1-l10-s08","ordinal":8},{"kind":"exit","minutes":1,"task_type":"answer","prompt_ar":"التسجيل الأخير للمستوى: عرّف بنفسك في 3 جمل.","prompt_en":"Introduce yourself in three sentences.","expected_en":"Hello, I'm ... I'm from ... I'm a ...","accept":["i'm","from"],"min_words":8,"stored":true,"level_exit":true,"id":"a0-1-l10-s09","ordinal":9}]}]}};
+/* ============================================================
+   20) الكورس: المحتوى (course_*) + اللاعب + بوابة المراحل والمستوى
+   المحتوى بيتقري من course_levels/course_lessons/course_steps/course_items
+   + course_exams/course_exam_sections. الكتابة للسيرفر بس.
+   ============================================================ */
+
+var TTS = (function () {
+  var ok = (typeof window !== 'undefined') && ('speechSynthesis' in window);
+  var voice = null;
+  function pick() {
+    if (!ok) return;
+    try {
+      var vs = window.speechSynthesis.getVoices() || [];
+      for (var i = 0; i < vs.length; i++) {
+        if (/^en(-|_)/i.test(vs[i].lang)) { voice = vs[i]; if (/US|GB/i.test(vs[i].lang)) break; }
+      }
+    } catch (e) {}
+  }
+  if (ok) { pick(); try { window.speechSynthesis.onvoiceschanged = pick; } catch (e) {} }
+  function say(text, rate) {
+    if (!ok || !text) return Promise.resolve();
+    return new Promise(function (res) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      var u = new SpeechSynthesisUtterance(String(text));
+      u.lang = 'en-US'; u.rate = rate || 0.9;
+      if (voice) u.voice = voice;
+      u.onend = function () { res(); };
+      u.onerror = function () { res(); };
+      try { window.speechSynthesis.speak(u); } catch (e) { res(); }
+    });
+  }
+  function seq(lines, rate) {
+    var p = Promise.resolve();
+    (lines || []).forEach(function (t) { p = p.then(function () { return say(t, rate); }); });
+    return p;
+  }
+  function stop() { try { if (ok) window.speechSynthesis.cancel(); } catch (e) {} }
+  return { say: say, seq: seq, stop: stop, ok: ok };
+})();
+
+var MIC = (function () {
+  var SR = (typeof window !== 'undefined') && (window.SpeechRecognition || window.webkitSpeechRecognition);
+  var rec = null, chunks = [], stream = null, asr = null, heard = '';
+  function canRecord() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
+  function canHear() { return !!SR; }
+  function start(onHeard) {
+    heard = '';
+    var p = Promise.resolve();
+    if (canRecord()) {
+      p = navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+        stream = s; chunks = [];
+        rec = new MediaRecorder(s);
+        rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.start();
+      }).catch(function () { stream = null; rec = null; });
+    }
+    return p.then(function () {
+      if (!SR) return;
+      try {
+        asr = new SR();
+        asr.lang = 'en-US'; asr.interimResults = true; asr.continuous = true;
+        asr.onresult = function (ev) {
+          var t = '';
+          for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + ' ';
+          heard = t.replace(/\s+/g, ' ').trim();
+          if (onHeard) onHeard(heard);
+        };
+        asr.onerror = function () {};
+        asr.start();
+      } catch (e) { asr = null; }
+    });
+  }
+  function stop() {
+    var p = Promise.resolve(null);
+    if (asr) { try { asr.stop(); } catch (e) {} }
+    if (rec && rec.state === 'recording') {
+      p = new Promise(function (res) { rec.onstop = function () { res(); }; try { rec.stop(); } catch (e) { res(); } });
+    }
+    return p.then(function () {
+      if (stream) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} stream = null; }
+      asr = null;
+      var blob = null;
+      if (chunks && chunks.length) { try { blob = new Blob(chunks, { type: chunks[0].type || 'audio/webm' }); } catch (e) {} }
+      chunks = [];
+      return { heard: heard, blob: blob };
+    });
+  }
+  return { start: start, stop: stop, canRecord: canRecord, canHear: canHear, heard: function () { return heard; } };
+})();
+
+function normEn(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function wordCount(s) { var n = normEn(s); return n ? n.split(' ').length : 0; }
+function acceptHits(heard, accept) {
+  var h = ' ' + normEn(heard) + ' ';
+  var hit = 0, total = 0;
+  (accept || []).forEach(function (a) {
+    var k = normEn(a);
+    if (!k) return;
+    total++;
+    if (h.indexOf(k) >= 0) hit++;
+  });
+  return { hit: hit, total: total };
+}
+function speakQuality(heard, step) {
+  var w = wordCount(heard);
+  var minw = Math.max(1, step.min_words || 1);
+  var a = acceptHits(heard, step.accept);
+  var okWords = w >= minw;
+  var okAccept = a.total ? (a.hit >= Math.max(1, Math.ceil(a.total * 0.5))) : true;
+  var q = 0;
+  if (okWords) q += 0.5; else if (w >= Math.ceil(minw * 0.6)) q += 0.25;
+  if (okAccept) q += 0.5; else if (a.total && a.hit > 0) q += 0.25;
+  return { quality: Math.min(1, q), words: w, minWords: minw, hits: a.hit, acceptTotal: a.total, pass: okWords && okAccept };
+}
+function answerMatch(given, expected) {
+  var g = normEn(given), e = normEn(expected);
+  if (!g) return false;
+  if (g === e) return true;
+  if (e && (g.indexOf(e) >= 0 || e.indexOf(g) >= 0)) return true;
+  var gw = g.split(' '), ew = e.split(' '), hit = 0;
+  ew.forEach(function (w) { if (w.length > 2 && gw.indexOf(w) >= 0) hit++; });
+  return ew.length > 0 && hit >= Math.ceil(ew.length * 0.6);
+}
+
+var COURSE = (function () {
+  var C = { ready: false, err: null, data: null };
+  function cacheKey(id) { return 'lisan.course.v1.' + id; }
+
+  function normalize(level, lessons, steps, items, exams, sections, stages, conversations) {
+    var byStep = {}, byLesson = {}, convById = {};
+    (conversations || []).forEach(function (c) { convById[c.id] = c; });
+    (items || []).forEach(function (it) { (byStep[it.step_id] = byStep[it.step_id] || []).push(it); });
+    (steps || []).forEach(function (st) {
+      st.items = byStep[st.id] || [];
+      st.conversation = st.conversation_id ? (convById[st.conversation_id] || null) : null;
+      (byLesson[st.lesson_id] = byLesson[st.lesson_id] || []).push(st);
+    });
+    (lessons || []).forEach(function (l) { l.steps = byLesson[l.id] || l.steps || []; });
+    var list = (exams || []).slice().sort(function (a, b) { return (a.ordinal || 0) - (b.ordinal || 0); });
+    list.forEach(function (e) {
+      e.sections = (sections || []).filter(function (s) { return s.exam_id === e.id; })
+        .sort(function (a, b) { return (a.ordinal || 0) - (b.ordinal || 0); });
+    });
+    var levelExam = null;
+    for (var i = 0; i < list.length; i++) if (!list[i].kind || list[i].kind === 'level') { levelExam = list[i]; break; }
+    return { level: level, lessons: lessons || [], exams: list, exam: levelExam || list[0] || null,
+             stages: (stages || []).slice().sort(function (a, b) { return (a.ordinal || 0) - (b.ordinal || 0); }),
+             conversations: conversations || [] };
+  }
+
+  function fromSeed(id) {
+    var s = (window.COURSE_SEEDS || {})[id];
+    if (!s) return null;
+    var lessons = (s.lessons || []).map(function (l) {
+      var copy = Object.assign({}, l);
+      copy.steps = (l.steps || []).map(function (st) { return Object.assign({}, st, { items: st.items || [] }); });
+      return copy;
+    });
+    var exams = (s.exams && s.exams.length) ? s.exams : (s.exam ? [s.exam] : []);
+    exams = exams.map(function (e) { return Object.assign({}, e, { sections: (e.sections || []).slice() }); });
+    return normalize(s.level, lessons, [], [], exams, [], s.stages || [], s.conversations || []);
+  }
+
+  function fetchDb(id) {
+    return loadSupabase().then(function (c) {
+      return c.from('course_levels').select('*').eq('id', id).limit(1).then(function (r) {
+        if (r.error) throw new Error(r.error.message);
+        if (!r.data || !r.data.length) throw new Error('no-level');
+        var level = r.data[0];
+        return Promise.all([
+          c.from('course_lessons').select('*').eq('level_id', id).order('ordinal'),
+          c.from('course_exams').select('*').eq('level_id', id).order('ordinal'),
+          c.from('course_stages').select('*').eq('level_id', id).order('ordinal'),
+          c.from('course_conversations').select('*').eq('level_id', id).order('ordinal')
+        ]).then(function (r2) {
+          var lessons = (r2[0] && r2[0].data) || [];
+          var exams = (r2[1] && r2[1].data) || [];
+          var stages = (r2[2] && r2[2].data) || [];
+          var convs = (r2[3] && r2[3].data) || [];
+          var ids = lessons.map(function (l) { return l.id; });
+          var eids = exams.map(function (e) { return e.id; });
+          var pSteps = ids.length ? c.from('course_steps').select('*').in('lesson_id', ids).order('ordinal') : Promise.resolve({ data: [] });
+          var pSec = eids.length ? c.from('course_exam_sections').select('*').in('exam_id', eids).order('ordinal') : Promise.resolve({ data: [] });
+          return Promise.all([pSteps, pSec]).then(function (r3) {
+            var steps = (r3[0] && r3[0].data) || [];
+            var sections = (r3[1] && r3[1].data) || [];
+            var sids = steps.map(function (s) { return s.id; });
+            var pItems = sids.length ? c.from('course_items').select('*').in('step_id', sids).order('ordinal') : Promise.resolve({ data: [] });
+            return pItems.then(function (r4) {
+              return normalize(level, lessons, steps, (r4 && r4.data) || [], exams, sections, stages, convs);
+            });
+          });
+        });
+      });
+    });
+  }
+
+  function load(id) {
+    id = id || 'a0-1';
+    if (C.data && C.data.level && C.data.level.id === id) return Promise.resolve(C.data);
+    var cached = readLS(cacheKey(id), null);
+    if (cached && cached.data && cached.data.level) {
+      C.data = cached.data; C.ready = true; return Promise.resolve(C.data);
+    }
+    var seed = fromSeed(id);
+    if (DEMO || !SUPABASE_URL) {
+      C.data = seed; C.ready = !!seed;
+      return seed ? Promise.resolve(seed) : Promise.reject(new Error('مفيش محتوى محمّل'));
+    }
+    return fetchDb(id).then(function (data) {
+      writeLS(cacheKey(id), { at: Date.now(), data: data });
+      C.data = data; C.ready = true; return data;
+    }).catch(function (e) {
+      if (seed) { C.data = seed; C.ready = true; return seed; }
+      C.err = e && e.message;
+      throw e;
+    });
+  }
+
+  function data() { return C.data; }
+  function lesson(id) {
+    var d = C.data;
+    if (!d) return null;
+    for (var i = 0; i < d.lessons.length; i++) if (d.lessons[i].id === id) return d.lessons[i];
+    return null;
+  }
+  function nextLesson() {
+    var d = C.data;
+    if (!d) return null;
+    var done = doneLessonIds();
+    for (var i = 0; i < d.lessons.length; i++) if (!done[d.lessons[i].id]) return d.lessons[i];
+    return d.lessons[0] || null;
+  }
+  function progress() {
+    var d = C.data;
+    if (!d) return { done: 0, total: 0 };
+    var done = doneLessonIds(), n = 0;
+    d.lessons.forEach(function (l) { if (done[l.id]) n++; });
+    return { done: n, total: d.lessons.length };
+  }
+  function reset() { C = { ready: false, err: null, data: null }; }
+  return { load: load, data: data, lesson: lesson, nextLesson: nextLesson, progress: progress, reset: reset };
+})();
+
+function doneLessonIds() {
+  var out = {};
+  (S.completions || []).forEach(function (c) { if (c && c.lessonId) out[c.lessonId] = c; });
+  return out;
+}
+
+/* ---- المراحل: لو المحتوى فيه stage/kind بنستخدمه، وإلا المستوى مرحلة واحدة ---- */
+function stageList(d) {
+  d = d || COURSE.data();
+  if (!d) return { single: true, list: [], levelExam: null };
+  var exams = (d.exams || []).slice().sort(function (a, b) { return (a.ordinal || 0) - (b.ordinal || 0); });
+  var stageExams = exams.filter(function (e) { return e.kind === 'stage'; });
+  var levelExam = null;
+  for (var i = 0; i < exams.length; i++) if (!exams[i].kind || exams[i].kind === 'level') { levelExam = exams[i]; break; }
+  if (!levelExam && exams.length) levelExam = exams[exams.length - 1];
+  if (d.stages && d.stages.length) {
+    var list0 = d.stages.map(function (s) {
+      var ls = d.lessons.filter(function (l) { return l.stage_id === s.id || Number(l.stage) === Number(s.ordinal); });
+      var ex = null;
+      for (var j = 0; j < stageExams.length; j++) {
+        if (stageExams[j].stage_id === s.id || Number(stageExams[j].ordinal) === Number(s.ordinal)) { ex = stageExams[j]; break; }
+      }
+      return { n: s.ordinal, title: s.title_ar, lessons: ls, exam: ex };
+    });
+    return { single: false, list: list0, levelExam: levelExam };
+  }
+  var hasStage = d.lessons.some(function (l) { return l.stage != null; });
+  if (!hasStage && !stageExams.length) {
+    return {
+      single: true, levelExam: levelExam,
+      list: [{ n: 1, title: null, lessons: d.lessons.slice(), exam: levelExam, isOnly: true }]
+    };
+  }
+  var groups = {};
+  d.lessons.forEach(function (l) {
+    var n = (l.stage != null) ? Number(l.stage) : 1;
+    (groups[n] = groups[n] || []).push(l);
+  });
+  var nums = Object.keys(groups).map(Number).sort(function (a, b) { return a - b; });
+  var list = nums.map(function (n, i) {
+    var ex = null;
+    for (var j = 0; j < stageExams.length; j++) if (Number(stageExams[j].stage || stageExams[j].ordinal) === n) { ex = stageExams[j]; break; }
+    if (!ex && stageExams[i]) ex = stageExams[i];
+    return { n: n, title: (groups[n][0] && groups[n][0].stage_title) || null, lessons: groups[n], exam: ex };
+  });
+  return { single: false, list: list, levelExam: levelExam };
+}
+
+function stageDone(stage) {
+  var done = doneLessonIds();
+  var n = 0;
+  stage.lessons.forEach(function (l) { if (done[l.id]) n++; });
+  return { done: n, total: stage.lessons.length, all: stage.lessons.length > 0 && n === stage.lessons.length };
+}
+
+/* ---- الاختبار: السجل في profiles.placement.exams (عمود موجود) ---- */
+function examStoreAll() {
+  var p = (S.profile && S.profile.placement) || {};
+  return (p.exams && typeof p.exams === 'object') ? p.exams : {};
+}
+function examRecord(examId) { return examStoreAll()[examId] || null; }
+function examPassed(examId) { var r = examRecord(examId); return !!(r && r.passed_at); }
+function saveExamRecord(examId, rec) {
+  var p = Object.assign({}, (S.profile && S.profile.placement) || {});
+  var exams = Object.assign({}, p.exams || {});
+  exams[examId] = rec;
+  p.exams = exams;
+  if (!S.user) { S.profile = Object.assign({}, S.profile || {}, { placement: p }); return Promise.resolve(S.profile); }
+  return store.saveProfile(S.user.id, { placement: p }).then(function (pr) {
+    if (pr) S.profile = Object.assign({}, S.profile || {}, pr);
+    return S.profile;
+  }).catch(function () { return S.profile; });
+}
+function retakeTimeLeft(rec, hours) {
+  if (!rec || !rec.last_at) return 0;
+  var at = new Date(rec.last_at).getTime() + (Number(hours) || 24) * 3600 * 1000;
+  return Math.max(0, at - Date.now());
+}
+function hoursLeft(ms) { return Math.ceil(ms / 3600000); }
+
+function levelBadge(L) {
+  L = L || {};
+  var b = L.badge || {};
+  return {
+    key: L.badge_key || b.key || 'mada',
+    name: L.badge_name_ar || b.name_ar || 'مَدَى',
+    display: L.badge_display_ar || b.display_ar || 'مَدَى',
+    meaning: L.badge_meaning_ar || b.meaning_ar || ''
+  };
+}
+function levelReward(L) { L = L || {}; return Number(L.reward_coins || (L.badge && L.reward_coins) || 0); }
+
+function levelShelfCard(d) {
+  d = d || COURSE.data();
+  if (!d) return '';
+  var L = d.level || {};
+  var b = levelBadge(L);
+  var st = stageList(d);
+  var passed = st.levelExam ? examPassed(st.levelExam.id) : false;
+  var rec = st.levelExam ? (examRecord(st.levelExam.id) || {}) : {};
+  return '<div class="card">' +
+    '<div class="row between"><div><h3 style="margin:0">' + esc(b.name) + ' — شارة المستوى</h3>' +
+    '<p class="tiny" style="margin:2px 0 0">' + esc(b.meaning || '') + '</p></div>' +
+    '<span class="pill">' + esc(b.display) + '</span></div>' +
+    '<div class="badge-grid" style="margin-top:12px">' +
+    '<div class="badge-cell' + (passed ? ' on' : '') + '"><b>' + esc(b.display) + '</b>' +
+    '<span class="tiny">' + (passed ? 'اتفتحت · ' + esc(String(rec.best || 0)) + '/' + esc(String((st.levelExam && st.levelExam.items_total) || 0)) : 'مقفولة · لازم تعدّي اختبار المستوى') + '</span></div>' +
+    '<div class="badge-cell"><b>' + (levelReward(L) || 0) + ' كلمة</b><span class="tiny">مكافأة النجاح</span></div>' +
+    '</div></div>';
+}
+
+function stepsBar(total, idx) {
+  var h = '<div class="steps">';
+  for (var i = 0; i < total; i++) h += '<i class="' + (i <= idx ? 'on' : '') + '"></i>';
+  return h + '</div>';
+}
+function backBar(href, label) {
+  return '<div class="appbar"><a class="btn ghost" style="min-height:38px;padding:6px 12px" href="#' + href + '">‹ ' + esc(label) + '</a>' +
+    '<span class="brand mark">' + BRAND_SVG + '</span></div>';
+}
+function hashParts() { return location.hash.replace(/^#/, '').split('/').filter(Boolean); }
+
+/* ---- خريطة المستوى: مراحل، دروس، اختبار كل مرحلة، واختبار المستوى ---- */
+views['/levels'] = function (root) {
+  if (!S.user) return needLogin(root);
+  root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنحمّل المستوى...</p></div></div>';
+  COURSE.load().then(function (d) {
+    var L = d.level || {};
+    var pr = COURSE.progress();
+    var done = doneLessonIds();
+    var st = stageList(d);
+
+    function stageCard(s, i) {
+      var sd = stageDone(s);
+      var prevPassed = true;
+      for (var k = 0; k < i; k++) {
+        var pe = st.list[k].exam;
+        if (pe && !examPassed(pe.id)) prevPassed = false;
+      }
+      var examRec = s.exam ? examRecord(s.exam.id) : null;
+      var examOk = s.exam ? examPassed(s.exam.id) : sd.all;
+      var left = s.exam ? retakeTimeLeft(examRec, s.exam.retake_hours) : 0;
+      var locked = !st.single && i > 0 && !prevPassed;
+
+      var lessonsHtml = s.lessons.map(function (l) {
+        var isDone = !!done[l.id];
+        return '<button class="option" data-lesson="' + esc(l.id) + '"' + (locked ? ' disabled style="opacity:.55;text-align:right"' : ' style="text-align:right"') + '>' +
+          '<div class="row between"><span>' + (l.ordinal) + '. ' + esc(l.title_ar) + '</span>' +
+          '<span class="pill">' + (isDone ? 'خلصته' : (l.minutes || 15) + ' د') + '</span></div>' +
+          '<span class="tiny">' + esc(l.goal_ar || '') + '</span></button>';
+      }).join('');
+
+      var examLine;
+      if (!s.exam) examLine = '<span class="tiny">مفيش اختبار للمرحلة دي</span>';
+      else if (examOk) examLine = '<span class="ok">عدّيت اختبار المرحلة' + (examRec && examRec.best ? ' · ' + esc(String(examRec.best)) + '/' + esc(String(s.exam.items_total)) : '') + '</span>';
+      else if (locked) examLine = '<span class="tiny">مقفول: عدّي اختبار المرحلة اللي قبلها</span>';
+      else if (!sd.all) examLine = '<span class="tiny">مقفول: فاضل ' + (sd.total - sd.done) + ' دروس</span>';
+      else if (left > 0) examLine = '<span class="tiny">إعادة بعد ' + hoursLeft(left) + ' ساعة</span>';
+      else examLine = '<span class="tiny">' + (examRec && examRec.last_total ? 'آخر نتيجة ' + esc(String(examRec.last_total)) + '/' + esc(String(s.exam.items_total)) : 'جاهز') + '</span>';
+
+      var btn = '';
+      if (s.exam && !locked && sd.all && !examOk && left <= 0) {
+        btn = '<button class="btn teal" id="ex-' + i + '" style="margin-top:10px">ابدأ اختبار المرحلة</button>';
+      } else if (s.exam && examOk && left <= 0) {
+        btn = '<button class="btn ghost" id="ex-' + i + '" style="margin-top:10px">عيد الاختبار</button>';
+      }
+
+      return '<div class="card"' + (locked ? ' style="opacity:.75"' : '') + '>' +
+        '<div class="row between"><h3 style="margin:0">' + (st.single ? 'المستوى' : 'المرحلة ' + s.n) + (s.title ? ': ' + esc(s.title) : '') + '</h3>' +
+        '<span class="pill">' + sd.done + '/' + sd.total + '</span></div>' +
+        '<div class="progress" style="margin:8px 0 12px"><span style="width:' + (sd.total ? Math.round(sd.done * 100 / sd.total) : 0) + '%"></span></div>' +
+        lessonsHtml +
+        '<div style="margin-top:6px">' + examLine + '</div>' + btn +
+        '</div>';
+    }
+
+    var stagesHtml = st.list.map(stageCard).join('');
+
+    var lvlExam = st.levelExam;
+    var lvlRec = lvlExam ? examRecord(lvlExam.id) : null;
+    var lvlPassed = lvlExam ? examPassed(lvlExam.id) : false;
+    var allStagesPassed = st.list.every(function (s) { return !s.exam || examPassed(s.exam.id); });
+    var lvlLeft = lvlExam ? retakeTimeLeft(lvlRec, lvlExam.retake_hours) : 0;
+    var badge = levelBadge(L);
+
+    var levelExamBtn = '';
+    if (lvlExam) {
+      if (lvlPassed) {
+        levelExamBtn = lvlLeft > 0
+          ? '<p class="tiny" style="margin:8px 0 0">إعادة بعد ' + hoursLeft(lvlLeft) + ' ساعة</p>'
+          : '<button class="btn ghost" id="ex-level" style="margin-top:10px">عيد اختبار المستوى</button>';
+      } else if (!allStagesPassed) {
+        levelExamBtn = '<p class="tiny" style="margin:8px 0 0">مقفول: لازم تعدّي اختبار كل مرحلة الأول.</p>';
+      } else if (lvlLeft > 0) {
+        levelExamBtn = '<p class="tiny" style="margin:8px 0 0">إعادة بعد ' + hoursLeft(lvlLeft) + ' ساعة</p>';
+      } else {
+        levelExamBtn = '<button class="btn teal" id="ex-level" style="margin-top:10px">ابدأ اختبار المستوى</button>';
+      }
+    }
+
+    root.innerHTML = '<div class="wrap">' +
+      '<div class="appbar"><span class="brand mark">' + BRAND_SVG + '</span>' + userPill() + '</div>' +
+      tabs('/levels') + demoBanner() +
+      '<div class="card hero-card"><div class="row between">' +
+      '<div><p class="tiny" style="margin:0">مستواك الحالي</p>' +
+      '<h2 style="margin:2px 0 0">' + esc(L.title_ar || '') + '</h2>' +
+      '<p class="muted" style="margin:4px 0 0">' + esc(L.band || '') + ' · ' + esc(String(L.hours || '')) + ' ساعة · ' + esc(String(pr.done)) + '/' + esc(String(pr.total)) + ' دروس</p></div>' +
+      '<span class="badge">' + esc(L.band || '') + '</span></div>' +
+      (L.can_do_ar ? '<p class="tiny" style="margin:10px 0 0">' + esc(L.can_do_ar) + '</p>' : '') +
+      '</div>' +
+      levelShelfCard(d) +
+      stagesHtml +
+      '<div class="card"><div class="row between"><h3 style="margin:0">' + esc((lvlExam && lvlExam.title_ar) || 'اختبار المستوى') + '</h3>' +
+      '<span class="pill">' + (lvlExam ? esc(String(lvlExam.pass_mark)) + '/' + esc(String(lvlExam.items_total)) : '') + '</span></div>' +
+      '<p class="tiny" style="margin:6px 0 0">' + (lvlExam && lvlExam.tests_ar ? esc(lvlExam.tests_ar) : '') + '</p>' +
+      '<p class="tiny" style="margin:6px 0 0">الكلام ' + (lvlExam ? Math.round((lvlExam.speaking_share || 0) * 100) : 0) + '% من الدرجات · النجاح ' + (lvlExam ? lvlExam.pass_percent : 70) + '% · إعادة بعد ' + (lvlExam ? lvlExam.retake_hours : 24) + ' ساعة</p>' +
+      levelExamBtn + '</div>' +
+      '<div class="card"' + (lvlPassed ? '' : ' style="opacity:.85"') + '><div class="row between"><h3 style="margin:0">المستوى اللي بعده</h3>' +
+      '<span class="pill">' + (lvlPassed ? 'مفتوح' : 'مقفول') + '</span></div>' +
+      '<p class="tiny" style="margin:6px 0 0">' + (lvlPassed ? 'النجاح في اختبار المستوى فتح الباب للمستوى اللي بعده. المحتوى بينزل من فريق المنهج.' : 'بيفتح لما تعدّي اختبار المستوى ده، بعد ما تعدّي المراحل التلاتة.') + '</p></div>' +
+      '</div>';
+
+    Array.prototype.forEach.call(root.querySelectorAll('[data-lesson]'), function (b) {
+      if (b.disabled) return;
+      b.onclick = function () { go('/course/' + b.getAttribute('data-lesson')); };
+    });
+    st.list.forEach(function (s, i) {
+      var el = document.getElementById('ex-' + i);
+      if (el && s.exam) el.onclick = function () { go('/exam/' + s.exam.id); };
+    });
+    var le = document.getElementById('ex-level');
+    if (le && lvlExam) le.onclick = function () { go('/exam/' + lvlExam.id); };
+  }).catch(function (e) {
+    root.innerHTML = '<div class="wrap"><div class="card"><h2>المحتوى مش جاي</h2>' +
+      '<p class="muted">' + esc((e && e.message) || '') + '</p>' +
+      '<button class="btn ghost" onclick="location.hash=\'/app\'">رجوع</button></div></div>';
+  });
+};
+
+/* ---- أدوات صغيرة للاعب ---- */
+function q(sel, root) { return (root || document).querySelector(sel); }
+function kindLabel(k) {
+  return ({ warmup: 'تسخين', review: 'مراجعة', listen: 'سمع', teach: 'كلمات', drill: 'تمرين', speak: 'كلام', read: 'قراءة', write: 'كتابة', exit: 'تسجيل الدرس' })[k] || 'خطوة';
+}
+function taskLabel(t) {
+  return ({ repeat: 'ردّد', answer: 'جاوب', roleplay: 'مثّل الموقف', describe: 'اتكلم', retell: 'احكي' })[t] || '';
+}
+function questionsHtml(qs) {
+  return (qs || []).map(function (q0, i) {
+    return '<div class="field"><label>' + esc(q0.q_ar || '') + '</label>' +
+      '<input type="text" data-ans="' + i + '" placeholder="اكتب إجابتك بالإنجليزي" dir="ltr" autocomplete="off">' +
+      '<p class="tiny" data-fb="' + i + '"></p></div>';
+  }).join('');
+}
+function gradeQuestions(host, qs) {
+  var ok = 0;
+  (qs || []).forEach(function (q0, i) {
+    var inp = host.querySelector('[data-ans="' + i + '"]');
+    var fb = host.querySelector('[data-fb="' + i + '"]');
+    var right = answerMatch(inp ? inp.value : '', q0.answer || '');
+    if (right) ok++;
+    if (fb) { fb.className = 'tiny ' + (right ? 'ok' : 'err'); fb.textContent = right ? 'صح' : ('الإجابة: ' + (q0.answer || '')); }
+    if (inp) inp.disabled = true;
+  });
+  return { ok: ok, total: (qs || []).length };
+}
+
+/* ---- اللاعب: كل نوع خطوة بيترسم هنا ---- */
+function mountStep(host, step, done) {
+  TTS.stop();
+  var kind = step.kind || 'warmup';
+  var finished = false;
+  function finish(res) { if (finished) return; finished = true; TTS.stop(); done(res || { quality: 1, self: true }); }
+  var playBtn = '<button class="btn ghost" data-play style="min-height:40px;padding:8px 14px">🔊 اسمع</button>';
+
+  if (kind === 'warmup' || kind === 'review') {
+    host.innerHTML = (step.prompt_en ? '<p class="en big">' + esc(step.prompt_en) + '</p><div style="margin:10px 0">' + playBtn + '</div>' : '') +
+      '<button class="btn teal" data-done>قلتها</button>';
+    if (step.prompt_en) q('[data-play]', host).onclick = function () { TTS.say(step.prompt_en); };
+    q('[data-done]', host).onclick = function () { finish({ quality: 1, self: true }); };
+    return;
+  }
+
+  if (kind === 'listen') {
+    var lines = step.script || [];
+    var lq = step.questions || [];
+    host.innerHTML = lines.map(function (l, i) {
+      return '<div class="bubble" data-line="' + i + '"><b>' + esc(l.speaker || '') + '</b> <span class="en">' + esc(l.en || '') + '</span>' +
+        '<div class="tiny" data-ar style="display:none">' + esc(l.ar || '') + '</div></div>';
+    }).join('') +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">' + playBtn +
+      '<button class="btn ghost" data-text style="min-height:40px;padding:8px 14px">ورّيني النص</button></div>' +
+      questionsHtml(lq) +
+      (lq.length ? '<button class="btn teal" data-check style="margin-top:6px">صحّح</button>'
+                 : '<button class="btn teal" data-done style="margin-top:6px">خلصت السماع</button>');
+    q('[data-play]', host).onclick = function () { TTS.seq(lines.map(function (l) { return l.en; })); };
+    q('[data-text]', host).onclick = function () {
+      Array.prototype.forEach.call(host.querySelectorAll('[data-ar]'), function (d) { d.style.display = 'block'; });
+    };
+    if (lq.length) q('[data-check]', host).onclick = function () {
+      var r = gradeQuestions(host, lq);
+      finish({ quality: r.total ? r.ok / r.total : 1, ok: r.ok, total: r.total });
+    };
+    else q('[data-done]', host).onclick = function () { finish({ quality: 1, self: true }); };
+    return;
+  }
+
+  if (kind === 'teach') {
+    var items = step.items || [];
+    host.innerHTML = '<div class="wcard-grid">' + items.map(function (it, i) {
+      return '<button class="wcard" data-i="' + i + '"><span class="en">' + esc(it.en) + '</span>' +
+        '<span class="tiny">' + esc(it.ar || '') + (it.ipa ? ' · ' + esc(it.ipa) : '') + '</span></button>';
+    }).join('') + '</div><button class="btn teal" data-done style="margin-top:12px">خلصت الكلمات</button>';
+    Array.prototype.forEach.call(host.querySelectorAll('.wcard'), function (b) {
+      b.onclick = function () { var it = items[+b.getAttribute('data-i')]; if (it) { TTS.say(it.en); b.classList.add('on'); } };
+    });
+    q('[data-done]', host).onclick = function () { finish({ quality: 1, self: true }); };
+    return;
+  }
+
+  if (kind === 'drill') {
+    var frames = step.frames || [];
+    host.innerHTML = frames.map(function (f, i) {
+      return '<div class="drill-row"><p class="en big" data-tpl="' + i + '">' + esc(f.template_en || '') + '</p>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap">' + (f.slots || []).map(function (s, j) {
+          return '<button class="pill" data-fill="' + i + '" data-slot="' + j + '">' + esc(s) + '</button>';
+        }).join('') + '</div></div>';
+    }).join('') + '<button class="btn teal" data-done style="margin-top:10px">قلت التمارين</button>';
+    Array.prototype.forEach.call(host.querySelectorAll('[data-fill]'), function (b) {
+      b.onclick = function () {
+        var i = +b.getAttribute('data-fill');
+        var f = frames[i] || {};
+        var slot = (f.slots || [])[+b.getAttribute('data-slot')] || '';
+        var line = String(f.template_en || '').replace(/\{[a-z_]+\}/i, slot);
+        var tpl = host.querySelector('[data-tpl="' + i + '"]');
+        if (tpl) tpl.textContent = line;
+        TTS.say(line);
+      };
+    });
+    q('[data-done]', host).onclick = function () { finish({ quality: 1, self: true }); };
+    return;
+  }
+
+  if (kind === 'conversation') {
+    var conv = step.conversation || null;
+    if (!conv || !(conv.turns || []).length) {
+      host.innerHTML = '<button class="btn teal" data-done>كمّل</button>';
+      q('[data-done]', host).onclick = function () { finish({ quality: 1, self: true }); };
+      return;
+    }
+    var turns = conv.turns.slice().sort(function (a, b) { return (a.n || 0) - (b.n || 0); });
+
+    if (step.mode !== 'produce') {
+      host.innerHTML = (conv.setting_ar ? '<div class="note" style="margin:0 0 10px">' + esc(conv.setting_ar) + '</div>' : '') +
+        turns.map(function (t) {
+          return '<div class="bubble"><b class="tiny">' + (t.speaker === 'learner' ? 'انت' : esc(conv.title_ar || 'الموقف')) + '</b>' +
+            '<div class="en">' + esc(t.en || '') + '</div>' +
+            (t.ar ? '<div class="tiny" data-ar style="display:none">' + esc(t.ar) + '</div>' : '') + '</div>';
+        }).join('') +
+        '<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">' +
+        '<button class="btn ghost" data-play>🔊 اسمع المحادثة</button>' +
+        '<button class="btn ghost" data-text>ورّيني العربي</button></div>' +
+        '<button class="btn teal" data-done>خلصت السماع</button>';
+      q('[data-play]', host).onclick = function () { TTS.seq(turns.map(function (t) { return t.en; })); };
+      q('[data-text]', host).onclick = function () {
+        Array.prototype.forEach.call(host.querySelectorAll('[data-ar]'), function (d) { d.style.display = 'block'; });
+      };
+      q('[data-done]', host).onclick = function () { finish({ quality: 1, self: true }); };
+      return;
+    }
+
+    var li = 0, learnerN = 0, rightN = 0;
+    function drawTurn() {
+      var t = turns[li];
+      if (!t) {
+        var qy = learnerN ? rightN / learnerN : 1;
+        host.innerHTML = '<div class="' + (qy >= 0.6 ? 'done-banner' : 'note') + '">قلت ' + rightN + ' من ' + learnerN + ' لفات</div>' +
+          '<button class="btn teal" data-fin style="margin-top:10px">كمّل</button>';
+        q('[data-fin]', host).onclick = function () { finish({ quality: qy, self: false }); };
+        return;
+      }
+      var isMe = t.speaker === 'learner';
+      host.innerHTML = '<p class="tiny" style="margin:0 0 8px">لفة ' + (li + 1) + ' من ' + turns.length + '</p>' +
+        (isMe
+          ? '<div class="note" style="margin:0 0 10px">' + esc(t.hint_ar || 'قول اللي انت عايزه') + '</div>' +
+            '<div data-input><input type="text" data-txt dir="ltr" placeholder="Type your line in English" autocomplete="off">' +
+            '<button class="btn teal" data-send style="margin-top:8px">قلتها</button></div>' +
+            '<p class="tiny" data-live></p>'
+          : '<div class="bubble"><b class="tiny">' + esc(conv.title_ar || 'الموقف') + '</b><div class="en">' + esc(t.en || '') + '</div>' +
+            (t.ar ? '<div class="tiny">' + esc(t.ar) + '</div>' : '') + '</div>' +
+            '<button class="btn ghost" data-next style="margin-top:8px">🔊 اسمعها وكمّل</button>');
+      if (isMe) {
+        learnerN++;
+        var send = function (txt) {
+          if (!txt) return;
+          var ok = answerMatch(txt, t.en || '');
+          if (ok) rightN++;
+          var box = q('[data-input]', host);
+          if (box) box.innerHTML = '<div class="' + (ok ? 'done-banner' : 'note') + '">' +
+            (ok ? 'تمام' : ('اللي كان متوقع: ' + esc(t.en || ''))) + '</div>' +
+            '<button class="btn teal" data-next style="margin-top:8px">كمّل</button>';
+          q('[data-next]', host).onclick = function () { li++; drawTurn(); };
+        };
+        q('[data-send]', host).onclick = function () { var i0 = q('[data-txt]', host); send(i0 ? i0.value : ''); };
+        if (MIC.canHear() || MIC.canRecord()) {
+          var mb = document.createElement('button');
+          mb.className = 'btn ghost'; mb.style.cssText = 'margin-top:8px';
+          mb.textContent = '🎙 قولها بصوتك';
+          var on = false;
+          mb.onclick = function () {
+            if (!on) { on = true; mb.textContent = '⏹ وقّف'; MIC.start(function (h) { q('[data-live]', host).textContent = h ? ('سمعت: ' + h) : ''; }); return; }
+            on = false; mb.textContent = '🎙 قولها بصوتك';
+            MIC.stop().then(function (r) { send((r && r.heard) || ''); });
+          };
+          q('[data-input]', host).appendChild(mb);
+        }
+      } else {
+        TTS.say(t.en || '');
+        q('[data-next]', host).onclick = function () { li++; drawTurn(); };
+      }
+    }
+    drawTurn();
+    return;
+  }
+
+  if (kind === 'speak' || kind === 'exit') {
+    var canTalk = MIC.canHear() || MIC.canRecord();
+    host.innerHTML =
+      (step.prompt_en ? '<p class="en big" style="margin:0 0 8px">' + esc(step.prompt_en) + '</p>' : '') +
+      (step.task_type ? '<p class="tiny" style="margin:0 0 8px">' + esc(taskLabel(step.task_type)) + (step.turns ? ' · ' + step.turns + ' لفات' : '') + '</p>' : '') +
+      '<div class="row" style="gap:8px;flex-wrap:wrap;margin:0 0 10px">' +
+      (step.prompt_en ? playBtn : '') +
+      (canTalk ? '<button class="btn teal" data-mic>🎙 اتكلم</button>' : '') + '</div>' +
+      '<p class="tiny" data-live></p><div data-res></div><div data-self style="display:none"></div>';
+    if (step.prompt_en) q('[data-play]', host).onclick = function () { TTS.say(step.prompt_en); };
+
+    function showSelf() {
+      var box = q('[data-self]', host);
+      box.style.display = 'block';
+      box.innerHTML = '<p class="tiny" style="margin:8px 0 2px">الإجابة النموذجية:</p>' +
+        '<p class="en">' + esc(step.expected_en || step.prompt_en || '') + '</p>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn teal" data-yes>قلتها زي ما هي</button>' +
+        '<button class="btn ghost" data-no>مش دقيقة</button></div>';
+      q('[data-yes]', box).onclick = function () { finish({ quality: 1, self: true }); };
+      q('[data-no]', box).onclick = function () { finish({ quality: 0.3, self: true }); };
+    }
+
+    if (canTalk) {
+      var recOn = false;
+      q('[data-mic]', host).onclick = function () {
+        var btn = q('[data-mic]', host);
+        if (!recOn) {
+          recOn = true;
+          btn.textContent = '⏹ وقّف';
+          btn.classList.add('rec');
+          MIC.start(function (heard) { var lv = q('[data-live]', host); if (lv) lv.textContent = 'سمعت: ' + heard; });
+          return;
+        }
+        recOn = false;
+        btn.textContent = '🎙 اتكلم تاني';
+        btn.classList.remove('rec');
+        MIC.stop().then(function (r) {
+          var heard = (r && r.heard) || '';
+          var lv = q('[data-live]', host);
+          if (lv) lv.textContent = heard ? ('سمعت: ' + heard) : '';
+          var res = q('[data-res]', host);
+          if (!heard) { if (res) res.innerHTML = ''; showSelf(); return; }
+          var sc = speakQuality(heard, step);
+          res.innerHTML = '<div class="' + (sc.pass ? 'done-banner' : 'note') + '">' +
+            (sc.pass ? 'تمام: ' + sc.words + ' كلمة' : 'ناقص: ' + sc.words + '/' + sc.minWords + ' كلمة') + '</div>' +
+            '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">' +
+            '<button class="btn teal" data-go>كمّل</button>' +
+            '<button class="btn ghost" data-again>جرّب تاني</button></div>';
+          q('[data-go]', res).onclick = function () { finish({ quality: sc.quality, self: false, heard: heard }); };
+          q('[data-again]', res).onclick = function () { res.innerHTML = ''; if (lv) lv.textContent = ''; };
+        });
+      };
+    } else {
+      showSelf();
+    }
+    return;
+  }
+
+  if (kind === 'read') {
+    var rq = step.questions || [];
+    host.innerHTML = '<div class="card" style="margin:0 0 10px;background:var(--page2)"><p class="en big" style="margin:0">' + esc(step.text_en || '') + '</p></div>' +
+      (step.text_en ? '<div class="row" style="margin-bottom:10px">' + playBtn + '</div>' : '') +
+      questionsHtml(rq) +
+      (rq.length ? '<button class="btn teal" data-check>صحّح</button>' : '<button class="btn teal" data-done>خلصت</button>');
+    if (step.text_en) q('[data-play]', host).onclick = function () { TTS.say(step.text_en); };
+    if (rq.length) q('[data-check]', host).onclick = function () {
+      var r = gradeQuestions(host, rq);
+      finish({ quality: r.total ? r.ok / r.total : 1, ok: r.ok, total: r.total });
+    };
+    else q('[data-done]', host).onclick = function () { finish({ quality: 1, self: true }); };
+    return;
+  }
+
+  if (kind === 'write') {
+    var minw = step.min_words || 3;
+    host.innerHTML = '<textarea data-txt placeholder="اكتب هنا" dir="ltr" autocomplete="off"></textarea>' +
+      '<p class="tiny" data-wc>0 كلمة · المطلوب ' + minw + ' على الأقل</p>' +
+      '<button class="btn teal" data-check style="margin-top:8px">صحّح</button>' +
+      '<div data-model style="display:none"><p class="tiny" style="margin:10px 0 2px">نموذج:</p>' +
+      '<p class="en">' + esc(step.model_en || '') + '</p><button class="btn teal" data-go>كمّل</button></div>';
+    var ta = q('[data-txt]', host);
+    ta.oninput = function () { q('[data-wc]', host).textContent = wordCount(ta.value) + ' كلمة · المطلوب ' + minw + ' على الأقل'; };
+    q('[data-check]', host).onclick = function () {
+      var n = wordCount(ta.value);
+      var okw = n >= minw;
+      var box = q('[data-model]', host);
+      box.style.display = 'block';
+      q('[data-wc]', host).className = 'tiny ' + (okw ? 'ok' : 'err');
+      q('[data-wc]', host).textContent = n + ' كلمة' + (okw ? ' · تمام' : ' · محتاج ' + minw);
+      q('[data-go]', box).onclick = function () { finish({ quality: okw ? 1 : 0.4, words: n, minWords: minw }); };
+    };
+    return;
+  }
+
+  if (kind === 'scenario') {
+    /* سيناريو: الشخصية بتفتح، والمتعلم بيرد، والرد الجاي من البنك الجاهز
+       (لو الموديل متاح بيبقى رد حقيقي على كلامه، وده بيشتغل لما الدالة تدعم الوضع). */
+    var maxTurns = step.max_turns || 4;
+    var openers = (step.openers_en || []).slice();
+    var mustSay = step.must_say || [];
+    var said = [];
+    var turn = 0;
+    var live = (typeof SCENARIO_LIVE !== 'undefined') && SCENARIO_LIVE;
+
+    host.innerHTML =
+      '<div class="note" style="margin:0 0 10px">' + esc(step.scenario_brief_ar || step.prompt_ar || '') + '</div>' +
+      (step.place || step.character ? '<p class="tiny" style="margin:0 0 8px">' + esc(step.place || '') + (step.character ? ' · ' + esc(step.character) : '') + '</p>' : '') +
+      '<div data-log class="stack" style="margin-bottom:10px"></div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap">' +
+      '<button class="btn teal" data-mic>🎙 رد</button>' +
+      '<button class="btn ghost" data-type>اكتب بدل الكلام</button></div>' +
+      '<div data-input style="display:none;margin-top:10px">' +
+      '<input type="text" data-txt dir="ltr" placeholder="Type your reply in English" autocomplete="off">' +
+      '<button class="btn teal" data-send style="margin-top:8px">ابعت</button></div>' +
+      '<p class="tiny" data-live style="margin-top:8px"></p>' +
+      '<button class="btn ghost" data-end style="margin-top:10px">خلص السيناريو</button>';
+
+    function log(who, text) {
+      var box = q('[data-log]', host);
+      var div = document.createElement('div');
+      div.className = 'bubble' + (who === 'me' ? ' me' : '');
+      div.innerHTML = '<b class="tiny">' + (who === 'me' ? 'انت' : esc(step.character || 'الموقف')) + '</b>' +
+        '<div class="en">' + esc(text) + '</div>';
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function characterSays() {
+      var line = openers[turn] || '';
+      if (line) { log('them', line); TTS.say(line); }
+      turn++;
+    }
+
+    function learnerSays(text) {
+      if (!text) return;
+      said.push(text);
+      log('me', text);
+      if (turn >= maxTurns) return endScene();
+      characterSays();
+    }
+
+    function endScene() {
+      var hits = 0;
+      mustSay.forEach(function (m) {
+        var k = normEn(m);
+        if (!k) return;
+        var found = false;
+        said.forEach(function (t) { if (normEn(t).indexOf(k) >= 0) found = true; });
+        if (found) hits++;
+      });
+      var quality = mustSay.length ? hits / mustSay.length : (said.length ? 1 : 0);
+      var box = q('[data-log]', host);
+      var done = document.createElement('div');
+      done.className = quality >= 0.6 ? 'done-banner' : 'note';
+      done.innerHTML = mustSay.length
+        ? 'قلت ' + hits + ' من ' + mustSay.length + ' عبارات الموقف'
+        : 'رديت ' + said.length + ' مرة';
+      box.appendChild(done);
+      var btns = document.createElement('div');
+      btns.className = 'row';
+      btns.style.cssText = 'gap:8px;flex-wrap:wrap;margin-top:10px';
+      btns.innerHTML = '<button class="btn teal" data-fin>كمّل</button>';
+      host.appendChild(btns);
+      q('[data-fin]', host).onclick = function () { finish({ quality: quality, self: false, said: said }); };
+    }
+
+    characterSays();
+
+    q('[data-type]', host).onclick = function () { q('[data-input]', host).style.display = 'block'; };
+    q('[data-send]', host).onclick = function () {
+      var inp = q('[data-txt]', host);
+      var v = inp ? inp.value : '';
+      if (!v) return;
+      inp.value = '';
+      learnerSays(v);
+    };
+    q('[data-end]', host).onclick = function () { endScene(); };
+    var micBtn = q('[data-mic]', host);
+    if (!MIC.canHear() && !MIC.canRecord()) {
+      micBtn.style.display = 'none';
+      q('[data-input]', host).style.display = 'block';
+    } else {
+      var on = false;
+      micBtn.onclick = function () {
+        if (!on) {
+          on = true;
+          micBtn.textContent = '⏹ وقّف';
+          MIC.start(function (h) { q('[data-live]', host).textContent = h ? ('سمعت: ' + h) : ''; });
+          return;
+        }
+        on = false;
+        micBtn.textContent = '🎙 رد';
+        MIC.stop().then(function (r) {
+          var h = (r && r.heard) || '';
+          if (!h) { q('[data-live]', host).textContent = 'مسمعتش حاجة، جرّب تاني أو اكتب ردك.'; return; }
+          q('[data-live]', host).textContent = '';
+          learnerSays(h);
+        });
+      };
+    }
+    return;
+  }
+
+  host.innerHTML = '<button class="btn teal" data-done>كمّل</button>';
+  q('[data-done]', host).onclick = function () { finish({ quality: 1, self: true }); };
+}
+
+/* ---- الدرس: خطوة ورا خطوة ---- */
+var LESSON_SCORE = {};
+
+views['/course'] = function (root) {
+  if (!S.user) return needLogin(root);
+  var parts = hashParts();
+  var lessonId = parts[1];
+  var idx = parts[2] ? Math.max(0, parseInt(parts[2], 10) || 0) : 0;
+  root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنفتح الدرس...</p></div></div>';
+  COURSE.load().then(function () {
+    var lesson = COURSE.lesson(lessonId);
+    if (!lesson || !lesson.steps || !lesson.steps.length) {
+      root.innerHTML = '<div class="wrap"><div class="card"><h2>الدرس مش موجود</h2>' +
+        '<button class="btn ghost" onclick="location.hash=\'/levels\'">رجوع للمستويات</button></div></div>';
+      return;
+    }
+    if (idx >= lesson.steps.length) return lessonDone(root, lesson);
+    var step = lesson.steps[idx];
+    root.innerHTML = '<div class="wrap">' +
+      '<div class="appbar"><a class="btn ghost" style="min-height:38px;padding:6px 12px" href="#/levels">‹ المستويات</a>' +
+      '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
+      stepsBar(lesson.steps.length, idx) +
+      '<p class="tiny" style="margin:0 0 8px">' + esc(lesson.title_ar) + ' · خطوة ' + (idx + 1) + ' من ' + lesson.steps.length + ' · ' + esc(kindLabel(step.kind)) + '</p>' +
+      '<div class="card"><h3 style="margin:0 0 10px">' + esc(step.prompt_ar) + '</h3><div data-stage></div></div>' +
+      '<button class="btn ghost" data-skip>تخطّي الخطوة</button></div>';
+    q('[data-skip]', root).onclick = function () { go('/course/' + lesson.id + '/' + (idx + 1)); };
+    mountStep(q('[data-stage]', root), step, function (res) {
+      var s = LESSON_SCORE[lesson.id] || (LESSON_SCORE[lesson.id] = { sum: 0, n: 0 });
+      s.sum += (res && typeof res.quality === 'number') ? res.quality : 1;
+      s.n += 1;
+      go('/course/' + lesson.id + '/' + (idx + 1));
+    });
+  }).catch(function (e) {
+    root.innerHTML = '<div class="wrap"><div class="card"><h2>المحتوى مش جاي</h2><p class="muted">' + esc((e && e.message) || '') + '</p></div></div>';
+  });
+};
+
+function lessonDone(root, lesson) {
+  var s = LESSON_SCORE[lesson.id] || { sum: 0, n: 0 };
+  var score = s.n ? Math.round(s.sum * 100 / s.n) : 100;
+  var already = !!doneLessonIds()[lesson.id];
+  var credit = already ? Promise.resolve(null) : completeCourseLesson(lesson, score);
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><a class="btn ghost" style="min-height:38px;padding:6px 12px" href="#/levels">‹ المستويات</a>' +
+    '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
+    '<div class="card" style="text-align:center"><h2 style="margin:0">خلصت الدرس</h2>' +
+    '<p class="muted" style="margin:6px 0 0">' + esc(lesson.title_ar) + '</p>' +
+    '<p class="tiny" style="margin:6px 0 0">' + (s.n ? 'نتيجة التمارين: ' + score + '%' : 'الدرس اتقرا') + '</p>' +
+    '<div data-gain class="tiny" style="margin-top:10px"></div>' +
+    '<button class="btn teal" data-next style="margin-top:12px">الدرس اللي بعده</button>' +
+    '<button class="btn ghost" data-back style="margin-top:8px">رجوع للمستويات</button></div></div>';
+  q('[data-back]', root).onclick = function () { go('/levels'); };
+  q('[data-next]', root).onclick = function () {
+    var d = COURSE.data(), next = null;
+    for (var i = 0; i < d.lessons.length; i++) {
+      if (d.lessons[i].id === lesson.id) { next = d.lessons[i + 1] || null; break; }
+    }
+    if (next) go('/course/' + next.id); else go('/levels');
+  };
+  credit.then(function (g) {
+    var box = q('[data-gain]', root);
+    if (!box) return;
+    if (g && g.gain) box.innerHTML = '<span class="ok">+' + g.gain + ' كلمة · نَفَس اليوم ' + (g.streak || 0) + '</span>';
+    else if (g && g.streak != null) box.innerHTML = '<span class="tiny">نَفَس اليوم ' + g.streak + '</span>';
+  });
+}
+
+function completeCourseLesson(lesson, score) {
+  if (!S.user) return Promise.resolve(null);
+  return store.completeLesson(S.user.id, lesson.id, score).then(function (entry) {
+    if (entry) S.completions = [entry].concat(S.completions || []);
+    return GAME.finishSession({ lessonId: lesson.id, correct: 0, total: 0 });
+  }).catch(function () { return null; });
+}
+
+/* ---- الاختبار: بوابة المرحلة وبوابة المستوى ---- */
+var EXAM_RUN = {};
+
+function sectionAsStep(sec) {
+  var skill = sec.skill || 'speaking';
+  var kind = skill === 'speaking' ? 'speak' : (skill === 'listening' ? 'listen' : (skill === 'reading' ? 'read' : 'write'));
+  return {
+    id: sec.id, kind: kind, skill: skill,
+    prompt_ar: sec.prompt_ar || sec.title_ar || '',
+    prompt_en: sec.prompt_en || null,
+    expected_en: sec.expected_en || null,
+    accept: sec.accept || null,
+    min_words: sec.min_words || null,
+    turns: sec.turns || null,
+    text_en: sec.text_en || null,
+    model_en: sec.model_en || null,
+    script: sec.script || null,
+    questions: sec.questions || null,
+    task_type: sec.task_type || null,
+    items: sec.items, points: sec.points, pass_points: sec.pass_points,
+    title_ar: sec.title_ar
+  };
+}
+
+function findExam(examId) {
+  var d = COURSE.data();
+  if (!d) return null;
+  for (var i = 0; i < (d.exams || []).length; i++) if (d.exams[i].id === examId) return d.exams[i];
+  return null;
+}
+
+function awardExamPass(d, exam) {
+  var L = (d && d.level) || {};
+  var reward = levelReward(L);
+  var g = {};
+  try { g = GAME.snapshot() || {}; } catch (e) {}
+  var jobs = [GAME.finishSession({ lessonId: 'exam:' + exam.id, correct: exam.pass_mark || 0, total: exam.items_total || 0 })];
+  if (reward > 0 && g && g.profileId && !DEMO) {
+    jobs.push(store.awardQuiz(g.profileId, 'mada:' + (L.id || exam.level_id), Math.round(reward / 2)));
+  }
+  return Promise.all(jobs).then(function (r) {
+    return { gain: (r[0] && r[0].gain) || 0, streak: (r[0] && r[0].streak) || 0, reward: reward };
+  });
+}
+
+views['/exam'] = function (root) {
+  if (!S.user) return needLogin(root);
+  var parts = hashParts();
+  var examId = parts[1];
+  var idx = (parts[2] != null && parts[2] !== '') ? (parseInt(parts[2], 10) || 0) : null;
+  root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنفتح الاختبار...</p></div></div>';
+  COURSE.load().then(function (d) {
+    var exam = findExam(examId);
+    if (!exam) {
+      root.innerHTML = '<div class="wrap"><div class="card"><h2>الاختبار مش موجود</h2><button class="btn ghost" onclick="location.hash=\'/levels\'">رجوع</button></div></div>';
+      return;
+    }
+    var secs = exam.sections || [];
+    if (idx === null) return examGate(root, d, exam);
+    if (idx >= secs.length) return examResult(root, d, exam);
+    return examSection(root, d, exam, idx);
+  }).catch(function (e) {
+    root.innerHTML = '<div class="wrap"><div class="card"><h2>المحتوى مش جاي</h2><p class="muted">' + esc((e && e.message) || '') + '</p></div></div>';
+  });
+};
+
+function examGate(root, d, exam) {
+  var rec = examRecord(exam.id);
+  var left = retakeTimeLeft(rec, exam.retake_hours);
+  var secs = exam.sections || [];
+  var secHtml = secs.map(function (s) {
+    return '<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--hair)">' +
+      '<span>' + esc(s.title_ar) + '</span>' +
+      '<span class="pill">' + esc(String(s.points)) + ' د · نجاح ' + esc(String(s.pass_points)) + '</span></div>';
+  }).join('');
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><a class="btn ghost" style="min-height:38px;padding:6px 12px" href="#/levels">‹ المستويات</a>' +
+    '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
+    '<div class="card"><h2 style="margin:0 0 6px">' + esc(exam.title_ar) + '</h2>' +
+    '<p class="tiny" style="margin:0 0 8px">' + esc(exam.minutes || 15) + ' دقيقة · ' + esc(String(exam.items_total)) + ' درجة · النجاح ' + esc(String(exam.pass_mark)) + ' (' + esc(String(exam.pass_percent)) + '%)</p>' +
+    '<p class="muted" style="margin:0 0 10px">' + esc(exam.tests_ar || '') + '</p>' +
+    '<p class="tiny" style="margin:0 0 4px">الكلام ' + Math.round((exam.speaking_share || 0) * 100) + '% من الدرجات. كل جزء ليه حد أدنى، عشان القوي في حاجة يعدّي بالتعويض.</p>' +
+    '<div style="margin:10px 0">' + secHtml + '</div>' +
+    '<p class="tiny">إعادة بعد ' + esc(String(exam.retake_hours || 24)) + ' ساعة · من غير حد أقصى للمحاولات</p>' +
+    (left > 0
+      ? '<div class="note" style="margin-top:10px">إعادة بعد ' + hoursLeft(left) + ' ساعة</div>'
+      : '<button class="btn teal" data-go style="margin-top:10px">ابدأ</button>') +
+    '</div></div>';
+  var goBtn = q('[data-go]', root);
+  if (goBtn) goBtn.onclick = function () { EXAM_RUN[exam.id] = { scores: {} }; go('/exam/' + exam.id + '/0'); };
+}
+
+function examSection(root, d, exam, idx) {
+  var secs = exam.sections || [];
+  var sec = secs[idx];
+  if (!EXAM_RUN[exam.id]) EXAM_RUN[exam.id] = { scores: {} };
+  var run = EXAM_RUN[exam.id];
+  var step = sectionAsStep(sec);
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><a class="btn ghost" style="min-height:38px;padding:6px 12px" href="#/levels">‹ خروج</a>' +
+    '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
+    stepsBar(secs.length, idx) +
+    '<p class="tiny" style="margin:0 0 8px">' + esc(exam.title_ar) + ' · جزء ' + (idx + 1) + ' من ' + secs.length + ' · ' + esc(skillLabel(sec.skill)) + '</p>' +
+    '<div class="card"><div class="row between"><h3 style="margin:0 0 8px">' + esc(sec.title_ar) + '</h3>' +
+    '<span class="pill">' + esc(String(sec.points)) + ' د</span></div>' +
+    '<p class="tiny" style="margin:0 0 10px">' + esc(sec.prompt_ar || '') + '</p>' +
+    '<div data-stage></div></div></div>';
+  mountStep(q('[data-stage]', root), step, function (res) {
+    var qy = (res && typeof res.quality === 'number') ? res.quality : 0;
+    run.scores[sec.id] = { earned: Math.round(qy * (sec.points || 0)), points: sec.points || 0, pass_points: sec.pass_points || 0, quality: qy };
+    go('/exam/' + exam.id + '/' + (idx + 1));
+  });
+}
+
+function skillLabel(s) {
+  return ({ speaking: 'كلام', listening: 'سماع', reading: 'قراءة', writing: 'كتابة' })[s] || '';
+}
+
+function examResult(root, d, exam) {
+  var run = EXAM_RUN[exam.id] || { scores: {} };
+  var secs = exam.sections || [];
+  var total = 0, allOk = true, failed = [];
+  var rows = secs.map(function (s) {
+    var r = run.scores[s.id] || { earned: 0, points: s.points, pass_points: s.pass_points };
+    total += r.earned;
+    var ok = r.earned >= (s.pass_points || 0);
+    if (!ok) { allOk = false; failed.push(s); }
+    return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--hair)">' +
+      '<span>' + esc(s.title_ar) + '<span class="tiny"> · ' + esc(skillLabel(s.skill)) + '</span></span>' +
+      '<span class="' + (ok ? 'ok' : 'err') + '">' + esc(String(r.earned)) + '/' + esc(String(s.points)) + '</span></div>';
+  }).join('');
+  var pass = total >= (exam.pass_mark || 0) && allOk;
+  var rec = examRecord(exam.id) || { tries: [] };
+  var nowIso = new Date().toISOString();
+  var tries = (rec.tries || []).concat([{ at: nowIso, total: total }]);
+  var next = {
+    tries: tries,
+    last_at: nowIso,
+    last_total: total,
+    best: Math.max(Number(rec.best || 0), total),
+    sections: run.scores,
+    passed_at: rec.passed_at || (pass ? nowIso : null)
+  };
+  saveExamRecord(exam.id, next);
+  var awardP = pass ? awardExamPass(d, exam) : Promise.resolve(null);
+  var badge = levelBadge(d.level || {});
+  var isLevelExam = !exam.kind || exam.kind === 'level';
+
+  var fixHtml = '', seen = {};
+  if (!pass && failed.length) {
+    failed.forEach(function (s) {
+      (s.source_lessons || []).forEach(function (lid) {
+        if (seen[lid]) return;
+        seen[lid] = 1;
+        var l = COURSE.lesson(lid);
+        if (!l) return;
+        fixHtml += '<button class="option" data-lesson="' + esc(l.id) + '" style="text-align:right">' +
+          '<div class="row between"><span>' + esc(l.title_ar) + '</span><span class="pill">راجعها</span></div>' +
+          '<span class="tiny">' + esc(l.goal_ar || '') + '</span></button>';
+      });
+    });
+  }
+
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><a class="btn ghost" style="min-height:38px;padding:6px 12px" href="#/levels">‹ المستويات</a>' +
+    '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
+    '<div class="card" style="text-align:center"><h2 style="margin:0">' + (pass ? 'عدّيت' : 'لسه محتاج محاولة') + '</h2>' +
+    '<p style="font-size:30px;font-weight:800;margin:6px 0 0">' + total + '/' + (exam.items_total || 0) + '</p>' +
+    '<p class="tiny" style="margin:2px 0 0">النجاح ' + (exam.pass_mark || 0) + ' · وكل جزء لازم يوصل حده الأدنى</p>' +
+    '<div data-award class="tiny" style="margin-top:10px"></div></div>' +
+    '<div class="card"><h3 style="margin:0 0 8px">الأجزاء</h3>' + rows + '</div>' +
+    (pass && isLevelExam
+      ? '<div class="card" style="text-align:center"><p class="tiny" style="margin:0">شارة المستوى</p>' +
+        '<h3 style="margin:4px 0 0">' + esc(badge.display) + '</h3>' +
+        '<p class="tiny" style="margin:4px 0 0">' + esc(badge.meaning || '') + '</p>' +
+        '<div class="done-banner" style="margin-top:10px">اتفتحت · المستوى اللي بعده بقى مفتوح</div></div>'
+      : '') +
+    (fixHtml ? '<div class="card"><h3 style="margin:0 0 8px">اللي محتاج مراجعة</h3>' + fixHtml + '</div>' : '') +
+    '<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap">' +
+    '<button class="btn teal" data-back>رجوع للمستويات</button>' +
+    '<button class="btn ghost" data-retry>جرّب تاني</button></div>' +
+    '<p class="tiny" style="margin:8px 0 0">إعادة بعد ' + esc(String(exam.retake_hours || 24)) + ' ساعة</p></div>' +
+    '</div>';
+
+  q('[data-back]', root).onclick = function () { go('/levels'); };
+  q('[data-retry]', root).onclick = function () { go('/exam/' + exam.id); };
+  Array.prototype.forEach.call(root.querySelectorAll('[data-lesson]'), function (b) {
+    b.onclick = function () { go('/course/' + b.getAttribute('data-lesson')); };
+  });
+  awardP.then(function (a) {
+    var box = q('[data-award]', root);
+    if (!box) return;
+    if (pass && a) {
+      box.innerHTML = '<span class="ok">+' + (a.reward || 0) + ' كلمة مكافأة' + (a.gain ? ' · +' + a.gain + ' من الجلسة' : '') + (a.streak ? ' · نَفَس ' + a.streak : '') + '</span>';
+    } else if (pass) {
+      box.innerHTML = '<span class="ok">الشارة اتفتحت</span>';
+    }
+  });
+}
+
 views['/app'] = function (root) {
   if (!S.user) return needLogin(root);
   var p = S.profile || {};
@@ -2316,7 +3600,8 @@ views['/app'] = function (root) {
     tabs('/app') + demoBanner() +
     '<div class="card hero-card"><div class="row between">' +
     '<div><h2 style="margin:0">أهلاً ' + esc(name) + '</h2>' +
-    '<p class="muted" style="margin:2px 0 0">مستواك ' + esc(level) + ' — ' + esc(levelLabel(level)) + '</p></div>' +
+    '<p class="muted" style="margin:2px 0 0">مستواك ' + esc(level) + ' — ' + esc(levelLabel(level)) +
+    ' · ' + esc(LISAN_W.maqam) + ': ' + esc(GAME.maqam().name) + '</p></div>' +
     '<span class="badge">' + esc(level) + '</span></div></div>' +
     GAME.streakCard() +
     GAME.questsCard() +
@@ -2336,7 +3621,7 @@ views['/app'] = function (root) {
     '<div class="card" style="margin:0"><p class="tiny" style="margin:0">مراجعة مستحقة</p>' +
     '<p style="font-size:24px;font-weight:700;margin:2px 0">' + due + '</p>' +
     '<p class="tiny" style="margin:0">كلمة</p></div>' +
-    '<div class="card" style="margin:0"><p class="tiny" style="margin:0">شارات</p>' +
+    '<div class="card" style="margin:0"><p class="tiny" style="margin:0">أوسمة</p>' +
     '<p style="font-size:24px;font-weight:700;margin:2px 0">' + Object.keys(GAME.badges()).length + '</p>' +
     '<p class="tiny" style="margin:0">من ' + GAME.catalog().length + '</p></div>' +
     '</div>' +
@@ -2411,9 +3696,9 @@ views['/lesson'] = function (root, arg) {
           '<p class="muted">' + score + ' إجابة صح في المراجعة والنطق.</p>' +
           '<div class="row" style="justify-content:center;gap:8px;margin:6px 0 10px;flex-wrap:wrap">' +
           '<span class="coin">' + GAME_COIN + ' +' + (res.gain || 0) + '</span>' +
-          '<span class="pill">السلسلة: ' + res.streak + ' يوم</span></div>' +
-          ((res.badges || []).length ? '<p class="ok" style="margin:0 0 10px">شارة جديدة: ' +
-            esc(res.badges.map(function (b) { return b.title_ar; }).join(' · ')) + '</p>' : '') +
+          '<span class="pill">نَفَس: ' + res.streak + '</span></div>' +
+          ((res.badges || []).length ? '<p class="ok" style="margin:0 0 10px">وِسام جديد: ' +
+            esc(res.badges.map(function (b) { return WASM_NAMES[b.badge_id] || b.title_ar; }).join(' · ')) + '</p>' : '') +
           '<button class="btn teal" id="b-back">رجوع للرئيسية</button></div></div>';
         var bb = $('#b-back');
         if (bb) bb.onclick = function () { go('/app'); };
@@ -2772,7 +4057,7 @@ views['/progress'] = function (root) {
     '<span class="badge">' + S.completions.length + ' درس</span></div></div>' +
 
     '<div class="grid2">' +
-    '<div class="card" style="margin:0"><p class="tiny" style="margin:0">السلسلة</p>' +
+    '<div class="card" style="margin:0"><p class="tiny" style="margin:0">نَفَس</p>' +
     '<p style="font-size:24px;font-weight:700;margin:2px 0">' + GAME.streak() + '</p>' +
     '<p class="tiny" style="margin:0">يوم</p></div>' +
     '<div class="card" style="margin:0"><p class="tiny" style="margin:0">كلمات بتتراجع</p>' +
