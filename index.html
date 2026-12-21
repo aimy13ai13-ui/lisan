@@ -3686,6 +3686,24 @@ function askChildAge(root) {
     });
   };
 }
+/* اختيار المستوى: كل مستويات المسار ظاهرة، وآخرها C2 مش مخفي */
+function levelPickerCard(who, activeId) {
+  var list = trackLevels(who);
+  if (!list.length) return '';
+  var rows = list.map(function (x) {
+    var on = x.id === activeId;
+    return '<button class="option" data-setlvl="' + esc(x.id) + '" style="text-align:right;margin:0 0 6px' + (on ? ';outline:2px solid var(--brand)' : '') + '">' +
+      '<div class="row between"><span>' + esc(x.cefr) + ' · ' + esc(x.title || x.title_en || '') + '</span>' +
+      (on ? '<span class="pill" style="background:var(--brand-soft);color:var(--brand);border-color:var(--brand)">' + t('current', 'شغال') + '</span>' : '<span class="tiny">›</span>') +
+      '</div><span class="tiny">' + esc(x.id) + '</span></button>';
+  }).join('');
+  return '<div class="card"><div class="row between"><h3 style="margin:0">' + t('Choose your level', 'اختار مستواك') + '</h3>' +
+    '<span class="pill">' + list.length + '</span></div>' +
+    '<p class="tiny" style="margin:6px 0 8px">' + t('Every level in your track. Picking one changes the active profile level.', 'كل مستويات مسارك. الاختيار بيغيّر مستوى البروفايل النشط.') + '</p>' +
+    '<details' + (list.length > 12 ? '' : ' open') + '><summary style="cursor:pointer;font-weight:700">' + t('Show all levels', 'اعرض المستويات كلها') + '</summary>' +
+    '<div style="margin-top:8px;max-height:420px;overflow:auto">' + rows + '</div></details></div>';
+}
+
 views['/levels'] = function (root) {
   if (!S.user) return needLogin(root);
   /* البروفايل الشغال: S.learner هو صف learner_profiles (فيه is_child وbirth_year) */
@@ -3783,6 +3801,7 @@ views['/levels'] = function (root) {
       (L.can_do_ar ? '<p class="tiny" style="margin:10px 0 0">' + esc(L.can_do_ar) + '</p>' : '') +
       '</div>' +
       levelShelfCard(d) +
+      levelPickerCard(who, wantId) +
       stagesHtml +
       '<div class="card"><div class="row between"><h3 style="margin:0">' + esc((lvlExam && lvlExam.title_ar) || 'اختبار المستوى') + '</h3>' +
       '<span class="pill">' + (lvlExam ? esc(String(lvlExam.pass_mark)) + '/' + esc(String(lvlExam.items_total)) : '') + '</span></div>' +
@@ -3794,6 +3813,16 @@ views['/levels'] = function (root) {
       '<p class="tiny" style="margin:6px 0 0">' + (lvlPassed ? 'النجاح في اختبار المستوى فتح الباب للمستوى اللي بعده. المحتوى بينزل من فريق المنهج.' : 'بيفتح لما تعدّي اختبار المستوى ده، بعد ما تعدّي المراحل التلاتة.') + '</p></div>' +
       '</div>';
 
+    Array.prototype.forEach.call(root.querySelectorAll('[data-setlvl]'), function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-setlvl');
+        S.profile = Object.assign({}, S.profile || {}, { level: id });
+        if (S.learner) S.learner = Object.assign({}, S.learner, { level: id });
+        try { if (S.user) store.saveProfile(S.user.id, { level: id }).catch(function () {}); } catch (e) {}
+        COURSE.reset();
+        go('/levels');
+      };
+    });
     Array.prototype.forEach.call(root.querySelectorAll('[data-lesson]'), function (b) {
       if (b.disabled) return;
       b.onclick = function () { go('/course/' + b.getAttribute('data-lesson')); };
@@ -4987,6 +5016,24 @@ function bubble(role, text) {
    الترحيب بيتحفظ كرسالة، فمابيتكررش بعد كده. */
 var LISAN_WELCOME = "I'm Lisan. This is where we talk. Say anything, in English or Arabic, and I'll take it from there.";
 
+/* كود CEFR من مستوى المسار: c2-3 → C2، b1-1 → B1، ولو القيمة أصلًا كود بنرجّعه زي ما هو */
+function cefrOf(levelId) {
+  var m = String(levelId || '').match(/^([abc])(\d)/i);
+  if (m) return (m[1] + m[2]).toUpperCase();
+  var v = String(levelId || '').toUpperCase();
+  return /^[ABC][12]$/.test(v) ? v : 'A1';
+}
+
+/* كل مستويات المسار الشغال، بعنوانها، للاختيار من شاشة المستويات */
+function trackLevels(who) {
+  var order = (who && who.is_child) ? COURSE.levelMap.order_child : COURSE.levelMap.order_adult;
+  return order.map(function (id) {
+    var d = (window.COURSE_SEEDS || {})[id];
+    var L = (d && d.level) || {};
+    return { id: id, cefr: cefrOf(id), title: L.title_ar || '', title_en: L.title_en || '' };
+  });
+}
+
 /* سياق المستوى للشات: عنوان المستوى، المراحل، كلمات دروسه، وسطر حوار.
    ده اللي بيخلي المحادثة تتكلم بمفردات المستوى ومواقفه مش شات عام. */
 function levelChatContext(level) {
@@ -5023,12 +5070,21 @@ function levelChatContext(level) {
 
 function chatScreen(root, cfg) {
   if (!S.user) return needLogin(root);
-  var level = (S.profile && S.profile.level) || 'A1';
+  var level = cefrOf((S.profile && S.profile.level) || 'A1');
   var lesson = nextLesson(level, S.completions.map(function (c) { return c.lessonId; }));
   var topic = cfg.useTopic ? lesson.title : '';
   /* كل مستوى ليه محادثته: تاريخ لوحده، ومفتاحه فيه المستوى */
-  var LCTX = levelChatContext(level);
-  var chatKind = cfg.kind + ':' + (LCTX.key || level);
+  var LCTX = { key: String((S.profile && S.profile.level) || level), title: '', ctx: '' };
+  var chatKind = cfg.kind + ':' + LCTX.key;
+  /* سياق المستوى بيتحمّل مع أول استخدام: الشات بيفتح من غير ما يستنى الـseed */
+  function ensureLevelCtx() {
+    return COURSE.load(String((S.profile && S.profile.level) || level)).then(function () {
+      LCTX = levelChatContext(level);
+      var hdr = $('#chat-lvl');
+      if (hdr && LCTX.title) hdr.textContent = LCTX.title;
+      return LCTX.ctx;
+    }).catch(function () { return ''; });
+  }
 
   root.innerHTML = '<div class="wrap">' +
     '<div class="appbar"><span class="brand">' + esc(cfg.title) + '</span>' +
@@ -5089,7 +5145,7 @@ function chatScreen(root, cfg) {
     store.addMessage(S.user.id, chatKind, { role: 'user', content: text }).catch(function () {});
     store.getMessages(S.user.id, chatKind).then(function (list) {
       var history = list.slice(-10).map(function (m) { return { role: m.role, content: m.content }; });
-      return askAI(cfg.mode, level, topic, history, LCTX.ctx);
+      return ensureLevelCtx().then(function (ctx) { return askAI(cfg.mode, level, topic, history, ctx); });
     }).then(function (reply) {
       var th = $('#thinking');
       if (th) th.remove();
