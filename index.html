@@ -6169,6 +6169,135 @@ views['/kidvideo'] = function (root, arg) {
   });
 };
 
+var FREE_SOURCES = {
+  voa1: [
+    { t: "Lesson 1: Welcome!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-one/3111026.html" },
+    { t: "Lesson 2: Hello, I'm Anna!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-2-hello/3113733.html" },
+    { t: "Lesson 3: I'm Here!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-3-i-am-here/3126527.html" },
+    { t: "Lesson 4: What Is It?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-4/3168920.html" },
+    { t: "Lesson 5: Where Are You?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-5-where-are-you/3168971.html" },
+    { t: "Lesson 6: Where Is the Gym?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-6-where-is-the-gym/3225958.html" },
+    { t: "Lesson 7: What Are You Doing?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-7-what-are-you-doing/3240468.html" },
+    { t: "Lesson 8: Are You Busy?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-8-are-you-busy/3253185.html" },
+    { t: "Lesson 9: Is It Cold?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-9-is-it-cold/3261789.html" },
+    { t: "Lesson 10: Come Over to My Place", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-10/3285228.html" },
+    { t: "Lesson 11: This Is My Neighborhood", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-11-this-is-my-neighborhood/3293986.html" },
+    { t: "Lesson 12: Meet My Family", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-12-meet-my-family/3301733.html" },
+    { t: "Lesson 13: Happy Birthday, William Shakespeare!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-13-happy-birthday-william-shakespeare/3312239.html" },
+    { t: "Lesson 14: How About This?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-14-how-about-this/3323771.html" },
+    { t: "Lesson 15: I Love People Watching!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-15-i-love-people-watching/3343720.html" },
+    { t: "Lesson 16: Where Are You From?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-16-where-are-you-from/3355849.html" },
+    { t: "Lesson 17: Are You Free on Friday?", h: "https://learningenglish.voanews.com/a/are-you-free-on-friday-lets-learn-english/3355785.html" },
+    { t: "Lesson 18: She Always Does That", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-18-she-always-does-that/3357748.html" },
+    { t: "Lesson 19: When Do I Start?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-19-when-do-you-start/3357760.html" },
+    { t: "Lesson 20: What Can You Do?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-20-what-can-you-do/3384429.html" },
+    { t: "Lesson 21: Can You Come to the Party?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-21-can-you-come-to-the-party/3406732.html" },
+    { t: "Lesson 22: Next Summer…", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-22/3397314.html" },
+    { t: "Lesson 23: What Do You Want?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-23-what-do-you-want/3413753.html" },
+    { t: "Lesson 24: Yesterday Was Amazing!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-24-yesterday-was-amazing/3439164.html" },
+    { t: "Lesson 25: Watch Out!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-25-watch-out/3431138.html" },
+    { t: "Lesson 26: This Game Is Fun!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-26-this-game-is-fun/3457248.html" },
+    { t: "Lesson 27: I Can't Come In", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-27-i-cant-come-in/3457316.html" },
+    { t: "Lesson 28", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-28-i-passed-it/3487865.html" },
+    { t: "Lesson 29: A Long Time Ago…", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-29-a-long-time-ago/3509519.html" },
+    { t: "Lesson 30: Rolling on the River", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-30-rolling-river/3522798.html" },
+    { t: "Lesson 31: Take Me Out to the Ball Game!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-31-take-me-out-to-the-ball-game/3535235.html" },
+    { t: "Lesson 32: Welcome to the Treehouse!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-32-welcome-treehouse/3547306.html" },
+    { t: "Lesson 33", h: "https://learningenglish.voanews.com/a/lesson-33-learning-americas-sport/3555047.html" },
+    { t: "Lesson 33: What Will I Do?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-34-what-will-i-do/3566043.html" },
+    { t: "Lesson 35: Let's Make Dinner!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-35-lets-make-dinner/3571922.html" },
+    { t: "Lesson 36: I Can Fix This!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-36-i-can-fix-this/3568962.html" },
+    { t: "Lesson 37: Let's Agree to Disagree!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-37-lets-agree-to-disagree/3574029.html" },
+    { t: "Lesson 38: She's My Best Friend!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-38-shes-my-best-friend/3591967.html" },
+    { t: "Lesson 39: It’s Unbelievable!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-39-its-unbelieveable/3598920.html" },
+    { t: "Lesson 40", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-40-the-woods-are-alive/3630341.html" },
+    { t: "Lesson 41: Teamwork Works Best With a Team", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-41-teamwork/3635015.html" },
+    { t: "Lesson 42: I Was Minding My Own Business", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-42-i-was-minding-my-own-business/3647264.html" },
+    { t: "Lesson 43: Time for Plan B", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-43-time-for-plan-b/3666458.html" },
+    { t: "Lesson 44: Making Healthy Choices", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-44-making-healthy-choices/3688552.html" },
+    { t: "Lesson 45: This Land is Your Land", h: "https://learningenglish.voanews.com/a/lesson-45-this-land-is-your-land/3710209.html" },
+    { t: "Lesson 46: May I Borrow That?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-46-may-i-borrow-that/3723588.html" },
+    { t: "Lesson 47: How Can I Help?", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-47-how-can-i-help/3737352.html" },
+    { t: "Lesson 48", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-48-have-you-ever/3753664.html" },
+    { t: "Lesson 49: Operation Spy!", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-49-operation-spy/3763537.html" },
+    { t: "Lesson 50: Back to School", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-50-back-to-school/3771173.html" },
+    { t: "Lesson 51 Thumbnail", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-51-a-good-habit/3773577.html" },
+    { t: "Lesson 52 Preview", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-52-taking-chances/3805454.html" },
+  ],
+  voa2: [
+    { t: "Lesson 1", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson1/3960391.html" },
+    { t: "Lesson 2: The Interview", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-2/3960471.html" },
+    { t: "Lesson 3", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-3/4027340.html" },
+    { t: "Lesson 4: Run Away With the Circus!", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-4-run-away-with-the-circus/4034187.html" },
+    { t: "Lesson 5: Greatest Vacation of All Time", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-5-greatest-vacation/4035571.html" },
+    { t: "Lesson 6: Will It Float?", h: "https://learningenglish.voanews.com/a/lesson-6-will-it-float/4064553.html" },
+    { t: "Lesson 7: Tip Your Tour Guide", h: "https://learningenglish.voanews.com/a/lesson-7-tip-your-tour-guide/4064769.html" },
+    { t: "Lesson 8: The Best Barbecue", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-8-best-barbecue/4073994.html" },
+    { t: "Lesson 9: Pets Are Family, Too!", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-9-pets-are-family-too/4074883.html" },
+    { t: "Lesson 10: Visit to Peru", h: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-10-visit-to-peru/4079037.html" },
+    { t: "Lesson 11: The Big Snow", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-11-the-big-snow/4102755.html" },
+    { t: "Lesson 12: Run! Bees!", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-12-run-bees/4139015.html" },
+    { t: "Lesson 13: Save the Bees!", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-13-save-the-bees/4145716.html" },
+    { t: "Lesson 14: Made for Each Other", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-14-made-for-each-other/4159000.html" },
+    { t: "Lesson 15: Before and After", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-15-before-after/4159057.html" },
+    { t: "Lesson 16: Find Your Joy!", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-16/4198066.html" },
+    { t: "Lesson 17: Flour Baby, Part 1", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-17/4220576.html" },
+    { t: "Lesson 18: Flour Baby, Part 2", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-18/4231290.html" },
+    { t: "Lesson 19: Movie Night", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-19/4242927.html" },
+    { t: "Lesson 20: The Test Drive", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-20/4254704.html" },
+    { t: "Lesson 21: Trash to Treasure, Part 1", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-21/4273059.html" },
+    { t: "Lesson 22: Trash to Treasure, Part 2", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-22/4283017.html" },
+    { t: "Lesson 23: Rock Star", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-23/4287922.html" },
+    { t: "Lesson 24: I Feel Super!", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-24/4307612.html" },
+    { t: "Lesson 25: Only Human", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-25/4322773.html" },
+    { t: "Lesson 26: Look-alikes", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-26/4350607.html" },
+    { t: "Lesson 27: Fish out of Water", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-27/4374632.html" },
+    { t: "Lesson 28: For the Birds", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-28/4396849.html" },
+    { t: "Lesson 29: Where There's Smoke...", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-29/4423736.html" },
+    { t: "Lesson 30: Dream a Little Dream", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-30/4465315.html" },
+  ],
+  bc: [
+    { lvl: 'A1', h: "https://learnenglish.britishcouncil.org/english-levels/understand-your-english-level/a1-elementary", ids: ["a0", "a1"] },
+    { lvl: 'A2', h: "https://learnenglish.britishcouncil.org/english-levels/understand-your-english-level/a2-pre-intermediate", ids: ["a2"] },
+    { lvl: 'B1', h: "https://learnenglish.britishcouncil.org/english-levels/understand-your-english-level/b1-intermediate", ids: ["b1"] },
+    { lvl: 'B2', h: "https://learnenglish.britishcouncil.org/english-levels/understand-your-english-level/b2-upper-intermediate", ids: ["b2"] },
+    { lvl: 'C1', h: "https://learnenglish.britishcouncil.org/english-levels/understand-your-english-level/c1-advanced", ids: ["c1", "c2"] },
+  ],
+  teded: 'https://ed.ted.com/lessons'
+};
+
+/* مصادر مجانية: لينكات برّه التطبيق. مش بنستضيف محتوى حد ولا بنعمله embed،
+   وكل لينك بيفتح صفحته الأصلية في تاب جديد. */
+function freeSourcesHtml() {
+  var mine = '';
+  try { mine = String((S.profile && S.profile.level) || (S.learner && S.learner.level) || '').toLowerCase(); } catch (e) {}
+  function bcRow(b) {
+    var on = b.ids.some(function (x) { return mine.indexOf(x) === 0; });
+    return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--hair)">' +
+      '<a href="' + b.h + '" target="_blank" rel="noopener noreferrer" style="font-weight:700">British Council · ' + b.lvl + '</a>' +
+      (on ? '<span class="pill" style="background:var(--brand-soft);color:var(--brand);border-color:var(--brand)">' + t('your level', 'مستواك') + '</span>' : '<span class="tiny">›</span>') +
+      '</div>';
+  }
+  function voaBlock(title, list, note) {
+    if (!list.length) return '';
+    return '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">' + title +
+      ' <span class="tiny">· ' + list.length + ' ' + t('lessons', 'درس') + '</span></summary>' +
+      (note ? '<p class="tiny" style="margin:6px 0 0">' + note + '</p>' : '') +
+      '<ul style="margin:8px 0 0;padding-inline-start:18px;max-height:280px;overflow:auto">' +
+      list.map(function (it) {
+        return '<li style="margin:4px 0"><a href="' + it.h + '" target="_blank" rel="noopener noreferrer">' + esc(it.t) + '</a></li>';
+      }).join('') + '</ul></details>';
+  }
+  return '<div class="card" id="free-sources">' +
+    '<h3 style="margin:0 0 6px">' + t('Free sources', 'مصادر مجانية') + '</h3>' +
+    '<p class="tiny" style="margin:0 0 4px">' + t('These open outside the app, on the owner\'s own site. We do not host or copy their content.', 'اللينكات دي بتفتح برّه التطبيق على موقع صاحبها. إحنا مش بنستضيف محتواهم ولا بننسخه.') + '</p>' +
+    '<div style="margin-top:8px"><b>British Council</b>' + FREE_SOURCES.bc.map(bcRow).join('') + '</div>' +
+    voaBlock('VOA · Let\'s Learn English 1 (A1)', FREE_SOURCES.voa1, '') +
+    voaBlock('VOA · Let\'s Learn English 2 (A2–B1)', FREE_SOURCES.voa2, t('30 of 52 links on the series page; the rest are on later pages.', '٣٠ لينك من ٥٢ على صفحة السلسلة، والباقي في صفحات بعدها.')) +
+    '<div class="row between" style="padding:10px 0 0"><a href="' + FREE_SOURCES.teded + '" target="_blank" rel="noopener noreferrer" style="font-weight:700">TED-Ed (B1+)</a><span class="tiny">›</span></div>' +
+    '</div>';
+}
+
 views['/videos'] = function (root) {
   if (!S.user) return needLogin(root);
 
@@ -6207,6 +6336,7 @@ views['/videos'] = function (root) {
     '<div class="appbar"><span class="brand">فيديوهات</span>' + userPill() + '</div>' +
     tabs('/videos') +
     kidTop +
+    freeSourcesHtml() +
     '<div class="card"><p class="muted" style="margin:0">كل فيديو درس، وبعده اختبار قصير على اللي سمعته. ' +
     'دروس A1–B2 من VOA Learning English (ملك عام)، ودروس C1 من BBC Learning English بتضمين يوتيوب الرسمي. ' +
     'المصدر والرخصة وطريقة العرض مكتوبين تحت كل فيديو.</p></div>' +
