@@ -14,7 +14,7 @@ try {
   try { _introDone = localStorage.getItem('lisan.intro.done') === '1'; } catch (e2) {}
   var _splashDone = false;
   try { _splashDone = sessionStorage.getItem('lisan.splash.done') === '1'; } catch (e3) {}
-  if (!_introDone && !_splashDone && !/^\/(lesson|exam|rescue)/.test(_h)) {
+  if (!_splashDone && !/^\/(lesson|exam|rescue)/.test(_h)) {
     document.documentElement.classList.add('cold-boot');
   }
 } catch (e) {}
@@ -5358,10 +5358,10 @@ var SPLASH_RED = '#cf3f3c';
 function runSplash() {
   try {
     document.documentElement.classList.remove('cold-boot');
-    if (localStorage.getItem('lisan.intro.done') === '1') {
-      try { sessionStorage.setItem('lisan.splash.done', '1'); } catch (e) {}
-      return;
-    }
+    /* الافتتاحية بتتشغّل في كل فتحة جديدة، مش أول مرة بس.
+       مرة واحدة في الجلسة الواحدة عشان إعادة التحميل بتاعة تحديث الـSW
+       متشغّلهاش تاني في نفس الفتحة. */
+    if (sessionStorage.getItem('lisan.splash.done') === '1') return;
   } catch (e) {}
   var h = (location.hash || '').replace(/^#/, '');
   if (/^\/(lesson|exam|rescue)/.test(h)) return;   /* مش بنقطع حد في نص الدرس */
