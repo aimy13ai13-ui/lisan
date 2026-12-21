@@ -5318,7 +5318,9 @@ views['/settings'] = function (root) {
         activeId = id;
         for (var i = 0; i < list.length; i++) if (list[i].id === id) S.learner = list[i];
         if (S.learner && S.learner.level) S.profile = Object.assign({}, S.profile || {}, { level: S.learner.level, display_name: S.learner.display_name });
-        views['/settings'](root);
+        /* التبديل لازم يعيد تحميل بيانات البروفايل، مش يغير الاسم بس */
+        S.progress = {}; S.completions = [];
+        loadUserData().then(function () { views['/settings'](root); }).catch(function () { views['/settings'](root); });
       };
     });
     Array.prototype.forEach.call(host.querySelectorAll('[data-del]'), function (b) {
@@ -6159,11 +6161,15 @@ function route() {
 
 function loadUserData() {
   if (!S.user) return Promise.resolve();
-  return Promise.all([
-    store.getProfile(S.user.id),
-    store.getProgressMap(S.user.id),
-    store.getCompletions(S.user.id)
-  ]).then(function (r) {
+  /* البروفايل الشغال لازم يتحدد الأول، عشان كل قراءة بعد كده تبقى على البروفايل مش على الحساب */
+  return store.ensureLearner(S.user).then(function (lp) {
+    if (lp) S.learner = lp;
+    return Promise.all([
+      store.getProfile(S.user.id),
+      store.getProgressMap(S.user.id),
+      store.getCompletions(S.user.id)
+    ]);
+  }).then(function (r) {
     if (r[0]) S.profile = r[0];
     S.progress = r[1] || {};
     S.completions = r[2] || [];
