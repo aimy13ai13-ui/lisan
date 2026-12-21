@@ -423,6 +423,15 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 <body>
 <div id="app"></div>
 <div id="toast"></div>
+<script>
+/* إعدادات المشروع: من غير السطرين دول التطبيق بيشتغل في وضع التجربة
+   (بيانات على الجهاز بس، ومفيش شات ولا حساب حقيقي). */
+window.CONFIG = {
+  SUPABASE_URL: 'https://muuvevlezkeyvddihula.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_8WMTdp5HBnbrwrFIIa9Ueg_otSqB46M',
+  GROQ_FUNCTION: 'groq-chat'
+};
+</script>
 <!-- ============ كود قاعدة البيانات (للنسخ من تبويب الإعدادات) ============ -->
 <script>
 (function () {
@@ -431,10 +440,11 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 /* ============================================================
    1) الإعداد
    ============================================================ */
-var SUPABASE_URL = String((typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_URL) || '').trim().replace(/\/+$/, '');
-var SUPABASE_ANON_KEY = String((typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_ANON_KEY) || '').trim();
-var FN_NAME = String((typeof CONFIG !== 'undefined' && CONFIG.GROQ_FUNCTION) || 'groq-chat').trim() || 'groq-chat';
+var SUPABASE_URL = String((window.CONFIG && window.CONFIG.SUPABASE_URL) || '').trim().replace(/\/+$/, '');
+var SUPABASE_ANON_KEY = String((window.CONFIG && window.CONFIG.SUPABASE_ANON_KEY) || '').trim();
+var FN_NAME = String((window.CONFIG && window.CONFIG.GROQ_FUNCTION) || 'groq-chat').trim() || 'groq-chat';
 var DEMO = !SUPABASE_URL || !SUPABASE_ANON_KEY;
+try { window.__demo = DEMO; window.__cfg = { u: SUPABASE_URL, k: SUPABASE_ANON_KEY.length }; } catch (e) {}
 
 /* ============================================================
    2) المحتوى (30 درس + اختبار المستوى + اللغات)
