@@ -985,7 +985,7 @@ var store = {
   },
   gameMyBadges: function (pid) {
     return loadSupabase().then(function (c) {
-      return c.from('profile_badges').select('badge_id,earned_at').eq('profile_id', pid);
+      return c.from('profile_badges').select('badge_id,awarded_at').eq('profile_id', pid);
     }).then(function (r) { return r.error ? [] : (r.data || []); });
   },
   gameQuests: function (pid, payloads) {
@@ -1270,7 +1270,7 @@ var GAME = (function () {
       G.titleId = st.title_id || null;
       G.catalog = cat;
       G.badges = {};
-      mine.forEach(function (b) { G.badges[b.badge_id] = b.earned_at; });
+      mine.forEach(function (b) { G.badges[b.badge_id] = b.awarded_at; });
       G.quests = quests.map(function (q) {
         return { template_id: q.template_id, target: q.target, progress: q.progress || 0,
           completed_at: q.completed_at, payload: q.payload || {} };
@@ -1291,7 +1291,7 @@ var GAME = (function () {
         var st = r[0] || {};
         G.coins = st.coins || 0; G.streak = st.streak_days || 0; G.longest = st.longest_streak || 0; G.titleId = st.title_id || null;
         G.badges = {};
-        (r[1] || []).forEach(function (b) { G.badges[b.badge_id] = b.earned_at; });
+        (r[1] || []).forEach(function (b) { G.badges[b.badge_id] = b.awarded_at; });
         G.quests = (r[2] || []).map(function (q) {
           return { template_id: q.template_id, target: q.target, progress: q.progress || 0, completed_at: q.completed_at, payload: q.payload || {} };
         });
@@ -2880,6 +2880,7 @@ views['/tools'] = function (root) {
     b.onclick = function () {
       if (window.LISAN_THEME) window.LISAN_THEME.set(b.getAttribute('data-t'));
       paintThemeSeg();
+  paintThemeSeg();
   (function loadConsents() {
     var box = $('#consent-box');
     if (!box) return;
@@ -2917,7 +2918,6 @@ views['/tools'] = function (root) {
   })();
     };
   });
-  paintThemeSeg();
 
   if ($('#c-url')) $('#c-url').onclick = function () { copyText(pageUrl()); };
   $('#c-sql').onclick = function () { copyText(sql); };
