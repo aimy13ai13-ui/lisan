@@ -1148,7 +1148,7 @@ var store = {
   ensureLearner: function (user) {
     if (DEMO) return Promise.resolve({ id: user.id });
     return loadSupabase().then(function (c) {
-      return c.from('learner_profiles').select('id,display_name,level,is_child').eq('account_id', user.id)
+      return c.from('learner_profiles').select('id,display_name,level,is_child,birth_year').eq('account_id', user.id)
         .order('created_at', { ascending: true });
     }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
@@ -3471,10 +3471,12 @@ function askChildAge(root) {
 }
 views['/levels'] = function (root) {
   if (!S.user) return needLogin(root);
+  /* البروفايل الشغال: S.learner هو صف learner_profiles (فيه is_child وbirth_year) */
+  var who = (S.learner && S.learner.id) ? S.learner : (S.profile || {});
   /* الطفل من غير سن محفوظ: نسأله مرة وبنوجّهه على شريطه */
-  if (S.profile && S.profile.is_child && !profileAge(S.profile)) return askChildAge(root);
+  if (who.is_child && !profileAge(who)) return askChildAge(root);
   root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنحمّل المستوى...</p></div></div>';
-  var wantId = levelIdForProfile(S.profile);
+  var wantId = levelIdForProfile(who);
   COURSE.load(wantId).then(function (d) {
     var L = d.level || {};
     var pr = COURSE.progress();
