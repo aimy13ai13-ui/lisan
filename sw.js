@@ -2,11 +2,15 @@
    وبيعدّي أي طلب برّه الموقع (Supabase وGroq والخطوط) زي ما هو.
    الصفحة والأيقونات والمانيفست بيتجابوا من الشبكة الأول،
    عشان أي تحديث في التطبيق أو الأيقونة يوصل من غير ما الكاش يعلّق عليه. */
-const CACHE = 'lisan-v6';
+const CACHE = 'lisan-v7';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {}))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -44,8 +48,10 @@ self.addEventListener('fetch', (e) => {
   const isAsset = /\.(png|svg|webmanifest|js)$/i.test(url.pathname);
 
   if (req.mode === 'navigate' || isAsset) {
+    /* cache:'reload' مهم: من غيره fetch بياخد الصفحة من كاش المتصفح (GitHub Pages
+       بيحط max-age=600) فالتطبيق المتسطّب بيفضل يفتح على نسخة قديمة عشر دقايق. */
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'reload' })
         .then((r) => {
           const copy = r.clone();
           caches.open(CACHE).then((c) => c.put(req, copy));
