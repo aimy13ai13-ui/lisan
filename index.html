@@ -4,6 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#f3f2fb" />
+<style id="cold-boot-css">html.cold-boot{background:#07090b}html.cold-boot body{background:#07090b!important}</style>
+<script>try{if(sessionStorage.getItem('lisan.splash.done')!=='1'){var _h=location.hash.replace(/^#/,'');if(!/^\/(lesson|exam|rescue)/.test(_h))document.documentElement.classList.add('cold-boot');}}catch(e){}</script>
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="apple-touch-icon" href="./icon-192.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -59,9 +61,9 @@
 <script>
   const CONFIG = {
     // (1) رابط مشروعك في Supabase — شكله: https://abcdefgh.supabase.co
-    SUPABASE_URL: "https://muuvevlezkeyvddihula.supabase.co",
+    SUPABASE_URL: "",
     // (2) الـ anon key (أو publishable key) — من Settings → API Keys
-    SUPABASE_ANON_KEY: "sb_publishable_8WMTdp5HBnbrwrFIIa9Ueg_otSqB46M",
+    SUPABASE_ANON_KEY: "",
     // (3) اسم الدالة اللي هتعملها في Supabase — سيبها زي ما هي
     GROQ_FUNCTION: "groq-chat"
   };
@@ -82,7 +84,7 @@
   --ink:#1b1830; --ink2:#565170; --ink3:#6f6a8c;
   --hair:#e9e7f5; --hair2:#dedbf0;
   --brand:#4f46e5; --brand2:#7c3aed; --on-brand:#ffffff;
-  --cta:#c8f56a; --on-cta:#1d2c0d;
+  --cta:#c8f56a; --cta-shade:#a3d33f; --on-cta:#1d2c0d;
   --brand-soft:#eeefff;
   --ok:#0f7a55; --ok-soft:#e9f8f1;
   --warn:#8a5a12; --warn-soft:#fdf4e3;
@@ -102,7 +104,7 @@
   --ink:#e9eff2; --ink2:#a9b6bc; --ink3:#8b9aa1;
   --hair:#242c30; --hair2:#2f3a3f;
   --brand:#5eead4; --brand2:#2dd4bf; --on-brand:#06110f;
-  --cta:#5eead4; --on-cta:#06110f;
+  --cta:#5eead4; --cta-shade:#2bb9a4; --on-cta:#06110f;
   --brand-soft:rgba(94,234,212,.12);
   --ok:#5eead4; --ok-soft:rgba(94,234,212,.12);
   --warn:#f2c48a; --warn-soft:rgba(242,196,138,.10);
@@ -343,9 +345,11 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 /* ============================================================
    لسان بيتكلم: الشخصية + الحركة الخفيفة
    ============================================================ */
-.tongue{display:block;width:96px;height:85px;overflow:visible}
-.tongue .t-body{transform-origin:50% 38%;animation:tongue-bob 3.4s ease-in-out infinite}
-.tongue .t-eyes{transform-origin:50% 44%;animation:tongue-blink 4.8s ease-in-out infinite}
+.tongue{display:block;width:96px;height:96px;overflow:visible;color:var(--ink)}
+.tongue--xl{width:240px;height:240px}
+.tongue--full{width:min(84vw,64vh);height:auto}
+.tongue .t-body{transform-origin:48% 35%;animation:tongue-bob 3.4s ease-in-out infinite}
+.tongue .t-eyes{transform-origin:59.5% 60%;animation:tongue-blink 4.8s ease-in-out infinite}
 .tongue .t-pupil{animation:tongue-look 6.2s ease-in-out infinite}
 .tongue.talking .t-body{animation:tongue-talk .46s ease-in-out infinite}
 .tongue.talking .t-eyes{animation:none}
@@ -366,7 +370,20 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
   .tongue .t-body,.tongue .t-eyes,.tongue .t-pupil,.tongue.talking .t-body{animation:none!important}
   .tip-layer,.tip-card{transition:none!important}
 }
-.hero-tongue .tongue{width:52px;height:46px}
+.hero-tongue .tongue{width:52px;height:52px}
+/* ============================================================
+   الافتتاحية: اللسان بيلحس الشاشة ويسيب وراه أحمر، لحد ما الشاشة
+   كلها تبقى حمرا، وبعدين يتسحب ويصغّر ويدخل مكانه جوّه «لسان».
+   ============================================================ */
+#splash{position:fixed;inset:0;z-index:200;background:#07090b;overflow:hidden;opacity:1;transition:opacity .24s ease}
+#splash.gone{opacity:0;pointer-events:none}
+#splash .s-flood{position:absolute;inset:-2px;background:#c1352f;transform-origin:left center;transform:scaleX(0);will-change:transform,clip-path}
+#splash .s-tongue{position:absolute;left:50%;top:50%;width:150vw;height:150vw;margin-left:-75vw;margin-top:-75vw;
+  transform-origin:50% 50%;will-change:transform}
+#splash .s-tongue svg{width:100%;height:100%;display:block;transform:translateX(-10.5%);filter:drop-shadow(0 10px 34px rgba(0,0,0,.55))}
+#splash .s-tongue path{fill:#d8423b}
+#splash .s-mark{position:absolute;left:50%;top:50%;width:min(62vw,260px);transform:translate(-50%,-50%);opacity:0;color:#f4f6f8}
+#splash .s-mark svg{width:100%;height:auto;display:block}
 </style>
 </head>
 <body>
@@ -1255,6 +1272,8 @@ function needsInstall() {
 }
 
 /* beforeinstallprompt: بنمسك الحدث بدري، قبل أي رسم، ونستخدمه في زرار حقيقي. */
+document.addEventListener('DOMContentLoaded', function () { try { runSplash(); } catch (e) {} });
+
 window.addEventListener('beforeinstallprompt', function (e) {
   try { e.preventDefault(); } catch (_e) {}
   INSTALL_PROMPT = e;
@@ -4647,17 +4666,21 @@ function pushCard() {
 /* ============================================================
    24) لسان نفسه: شخصية اللسان اللي بتشرح، وتحفظ إنها شرحت.
    ============================================================ */
-var TONGUE_SVG = '<svg class="tongue" viewBox="0 0 72 64" role="img" aria-hidden="true">' +
-  '<g class="t-body">' +
-  '<path d="M6 17c0-6.6 13.4-11 30-11s30 4.4 30 11v10.5C66 41 52.6 52.4 36 57.5 19.4 52.4 6 41 6 27.5V17z" fill="var(--brand)"/>' +
-  '<path d="M36 21.5v17" stroke="rgba(0,0,0,.15)" stroke-width="2.4" stroke-linecap="round"/>' +
-  '</g>' +
+/* اللسان: نفس مسار الأيقونة بالحرف — الفم واللسان زي ما هما في lisan-notif-new-a6741e96.svg،
+   مفيش أي إعادة رسم. الزيادة الوحيدة: عينين. */
+var ICON_MOUTH_D = 'M12.33,7.97 11.82,8.52 11.09,9.11 8.35,10.96 7.53,11.58 -1.24,13.43 -20.84,17.89 -28.91,19.68 -37.00,21.37 -44.21,22.76 -50.98,23.94 -57.77,24.98 -64.11,25.82 -70.46,26.52 -76.82,27.07 -82.72,27.44 -89.09,27.68 -95.00,27.75 -100.91,27.68 -107.28,27.44 -113.18,27.07 -119.54,26.52 -125.89,25.82 -132.23,24.98 -139.02,23.94 -145.79,22.76 -153.00,21.37 -161.09,19.68 -169.16,17.89 -188.76,13.43 -197.53,11.58 -198.35,10.96 -201.09,9.11 -201.82,8.52 -202.33,7.97 -201.17,4.18 -200.73,4.46 -200.37,4.84 -200.13,5.30 -200.01,5.81 -200.03,6.33 -200.18,6.83 -200.46,7.27 -200.84,7.63 -201.30,7.87 -201.81,7.99 11.81,7.99 11.30,7.87 10.84,7.63 10.46,7.27 10.18,6.83 10.03,6.33 10.01,5.81 10.13,5.30 10.37,4.84 10.73,4.46 11.17,4.18 -201.67,4.03 -201.02,3.67 -200.14,3.35 -199.11,3.06 -195.77,2.24 -187.60,3.96 -164.85,9.13 -154.67,11.33 -148.92,12.49 -143.63,13.49 -138.35,14.42 -133.52,15.19 -127.81,16.00 -122.55,16.65 -116.86,17.24 -111.61,17.66 -106.36,17.97 -101.12,18.17 -95.87,18.25 -90.63,18.21 -86.26,18.09 -81.45,17.86 -76.64,17.53 -71.83,17.11 -67.01,16.60 -62.19,16.00 -57.36,15.32 -52.09,14.49 -43.28,12.92 -33.57,10.96 -24.26,8.93 -2.85,4.06 5.77,2.24 9.11,3.06 10.14,3.35 11.02,3.67 11.67,4.03Z';
+var ICON_MOUTH_TR = 'translate(90.7156,27.8284) scale(0.428585)';
+var ICON_TONGUE_D = 'M 43.554,34.600 L 43.341,34.600 L 43.110,34.600 L 42.872,34.600 L 42.628,34.600 L 42.382,34.600 L 42.133,34.600 L 41.883,34.600 L 41.632,34.600 L 41.382,34.600 L 41.132,34.652 L 40.884,35.125 L 40.639,35.605 L 40.396,36.093 L 40.156,36.589 L 39.921,37.093 L 39.690,37.605 L 39.465,38.127 L 39.245,38.657 L 39.032,39.197 L 38.826,39.747 L 38.629,40.306 L 38.440,40.875 L 38.260,41.455 L 38.090,42.044 L 37.932,42.643 L 37.785,43.252 L 37.650,43.871 L 37.529,44.500 L 37.421,45.138 L 37.328,45.785 L 37.250,46.440 L 37.187,47.104 L 37.141,47.775 L 37.112,48.453 L 37.100,49.138 L 37.105,49.828 L 37.128,50.523 L 37.170,51.222 L 37.229,51.925 L 37.307,52.630 L 37.403,53.338 L 37.518,54.047 L 37.650,54.756 L 37.801,55.465 L 37.969,56.174 L 38.155,56.882 L 38.357,57.588 L 38.577,58.292 L 38.812,58.993 L 39.064,59.691 L 39.331,60.386 L 39.614,61.077 L 39.911,61.765 L 40.222,62.449 L 40.548,63.129 L 40.887,63.805 L 41.238,64.477 L 41.603,65.144 L 41.980,65.808 L 42.369,66.467 L 42.770,67.122 L 43.182,67.773 L 43.605,68.421 L 44.039,69.064 L 44.483,69.704 L 44.938,70.340 L 45.402,70.972 L 45.876,71.601 L 46.360,72.227 L 46.852,72.849 L 47.354,73.469 L 47.864,74.086 L 48.383,74.699 L 48.911,75.310 L 49.446,75.919 L 49.989,76.525 L 50.540,77.129 L 51.099,77.730 L 51.665,78.329 L 52.238,78.926 L 52.818,79.522 L 53.405,80.115 L 53.998,80.706 L 54.598,81.296 L 55.204,81.884 L 55.816,82.471 L 56.434,83.056 L 57.058,83.640 L 57.650,84.198 L 58.793,84.888 L 59.986,85.486 L 61.223,85.988 L 62.495,86.392 L 63.795,86.695 L 65.115,86.895 L 66.446,86.991 L 67.781,86.982 L 69.111,86.868 L 70.428,86.651 L 71.724,86.331 L 72.991,85.910 L 74.220,85.390 L 75.406,84.777 L 76.539,84.071 L 77.614,83.280 L 78.623,82.406 L 79.560,81.456 L 80.420,80.435 L 81.198,79.350 L 81.888,78.207 L 82.486,77.014 L 82.988,75.777 L 83.392,74.505 L 83.695,73.205 L 83.895,71.885 L 83.991,70.554 L 83.982,69.219 L 83.868,67.889 L 83.651,66.572 L 83.331,65.276 L 82.910,64.009 L 82.390,62.780 L 81.777,61.594 L 81.071,60.461 L 80.280,59.386 L 79.406,58.377 L 78.456,57.440 L 77.435,56.580 L 76.350,55.802 L 75.680,55.529 L 75.056,55.281 L 74.441,55.035 L 73.836,54.790 L 73.241,54.546 L 72.656,54.305 L 72.081,54.065 L 71.517,53.827 L 70.963,53.590 L 70.420,53.356 L 69.888,53.124 L 69.367,52.894 L 68.857,52.666 L 68.358,52.441 L 67.871,52.218 L 67.395,51.997 L 66.931,51.780 L 66.479,51.565 L 66.039,51.353 L 65.610,51.144 L 65.194,50.938 L 64.789,50.736 L 64.397,50.537 L 64.016,50.341 L 63.647,50.150 L 63.290,49.962 L 62.945,49.777 L 62.611,49.597 L 62.289,49.421 L 61.978,49.249 L 61.678,49.080 L 61.389,48.917 L 61.110,48.757 L 60.842,48.601 L 60.584,48.450 L 60.335,48.302 L 60.096,48.158 L 59.866,48.019 L 59.644,47.882 L 59.431,47.749 L 59.225,47.619 L 59.026,47.491 L 58.835,47.365 L 58.649,47.241 L 58.470,47.119 L 58.297,46.997 L 58.128,46.875 L 57.965,46.752 L 57.806,46.628 L 57.652,46.502 L 57.502,46.373 L 57.357,46.241 L 57.215,46.105 L 57.077,45.963 L 56.944,45.816 L 56.815,45.663 L 56.690,45.503 L 56.570,45.335 L 56.454,45.159 L 56.344,44.974 L 56.239,44.781 L 56.140,44.578 L 56.046,44.366 L 55.959,44.143 L 55.879,43.911 L 55.806,43.669 L 55.740,43.417 L 55.681,43.154 L 55.631,42.882 L 55.588,42.600 L 55.554,42.309 L 55.528,42.008 L 55.511,41.698 L 55.502,41.379 L 55.502,41.052 L 55.511,40.716 L 55.528,40.372 L 55.555,40.021 L 55.590,39.662 L 55.634,39.297 L 55.686,38.924 L 55.748,38.545 L 55.818,38.160 L 55.897,37.769 L 55.984,37.373 L 56.081,36.971 L 56.188,36.564 L 56.307,36.151 L 56.446,35.730 Z';
+var TONGUE_SVG = '<svg class="tongue" viewBox="0 0 100 100" role="img" aria-hidden="true">' +
+  '<path class="t-mouth" d="' + ICON_MOUTH_D + '" fill="currentColor" transform="' + ICON_MOUTH_TR + '"/>' +
+  '<g class="t-body"><path class="t-shape" d="' + ICON_TONGUE_D + '" fill="var(--cta)"/></g>' +
   '<g class="t-eyes">' +
-  '<circle cx="27" cy="26" r="6.2" fill="#fff"/><circle cx="45" cy="26" r="6.2" fill="#fff"/>' +
-  '<circle class="t-pupil" cx="27" cy="27.2" r="2.9" fill="#111c24"/><circle class="t-pupil" cx="45" cy="27.2" r="2.9" fill="#111c24"/>' +
+  '<circle cx="52" cy="60" r="4.5" fill="#fff"/><circle cx="67" cy="60" r="4.5" fill="#fff"/>' +
+  '<circle class="t-pupil" cx="52" cy="60.9" r="2.2" fill="var(--on-cta)"/><circle class="t-pupil" cx="67" cy="60.9" r="2.2" fill="var(--on-cta)"/>' +
   '</g>' +
-  '<path d="M31 39.5c2.8 2.4 6.2 2.4 9 0" stroke="rgba(17,28,36,.45)" stroke-width="2.3" fill="none" stroke-linecap="round"/>' +
   '</svg>';
+/* للافتتاحية: اللسان لوحده، من غير خط الفم */
+var TONGUE_ONLY_SVG = '<svg class="tongue-only" viewBox="0 0 100 100" aria-hidden="true"><path d="' + ICON_TONGUE_D + '" fill="var(--cta)"/></svg>';
 
 var INTRO_LINES = [
   'أنا لسان. مش هعلّمك إنجليزي بالكلام الكتير — هعلّمك بالكلام اللي انت بتقوله.',
@@ -4728,11 +4751,182 @@ function showIntro() {
   paint();
   requestAnimationFrame(function () { el.classList.add('on'); });
 }
+
+/* نصائح الشاشات: اللسان بيظهر أول مرة بس في كل شاشة، بيقول سطر واحد، وبعدين يمشي. */
+var SCREEN_TIPS = {
+  '/app': 'دي صفحتك. النَفَس فوق، ودرس النهارده تحت — ابدأ من هنا كل يوم.',
+  '/levels': 'المستويات. كل مستوى تلات مراحل، وبعد كل مرحلة اختبار صغير.',
+  '/course': 'ده الكورس: دروس ورا بعض، وكل درس تسع خطوات صغيرة.',
+  '/chat': 'هنا اتكلم معايا. بالإنجليزي أو بالعربي، زي ما تحب.',
+  '/conversation': 'هنا بنتكلم إنجليزي، وأنا بصحّح غلطة واحدة في كل رد.',
+  '/read': 'نص صغير كل يوم، وبعدين قول فهمت إيه بكلامك.',
+  '/videos': 'فيديوهات قصيرة، وبعد كل واحد سؤالين.',
+  '/progress': 'هنا شايف نفسك: النَفَس، الكلمات، وصناديق المراجعة.',
+  '/settings': 'من هنا تغيّر اللغة، وتشغّل التنبيهات.'
+};
+var TIP_TIMER = null;
+
+function showScreenTip(key) {
+  var line = SCREEN_TIPS[key];
+  if (!line) return;
+  if (document.getElementById('tip-layer')) return;
+  var el = tipOverlay();
+  el.querySelector('#tip-line').textContent = line;
+  el.querySelector('#tip-dots').innerHTML = '';
+  el.querySelector('#tip-next').textContent = 'تمام';
+  el.querySelector('#tip-skip').style.display = 'none';
+  function done() {
+    if (TIP_TIMER) { clearTimeout(TIP_TIMER); TIP_TIMER = null; }
+    markTip('screen' + key);
+    closeTipLayer();
+  }
+  el.querySelector('#tip-next').onclick = done;
+  el.querySelector('.tip-card').onclick = function (e) { if (!e.target.closest('button')) done(); };
+  var t = el.querySelector('.tongue');
+  if (t) { t.classList.add('talking'); setTimeout(function () { t.classList.remove('talking'); }, 1200); }
+  requestAnimationFrame(function () { el.classList.add('on'); });
+  TIP_TIMER = setTimeout(done, 7000);
+}
+
+function maybeScreenTip(key) {
+  if (!S.user) return;
+  if (key === '/lesson' || key === '/exam' || key === '/rescue') return;   /* مش بنقطع حد وهو بيجاوب */
+  if (!SCREEN_TIPS[key]) return;
+  if (tipsSeen().intro === undefined) return;   /* المقدمة الأول */
+  if (tipsSeen()['screen' + key]) return;
+  setTimeout(function () { if (!document.getElementById('tip-layer')) showScreenTip(key); }, 500);
+}
+
+
+/* صوت اللحسة: مش بيشتغل لوحده — بيتولد أول ما إيده تلمس الشاشة،
+   ولو الافتتاحية لسه ظاهرة بس. */
+function lickSound() {
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!window.__lisanAC) window.__lisanAC = new AC();
+    var ac = window.__lisanAC;
+    if (ac.state === 'suspended') ac.resume();
+    var t = ac.currentTime, dur = 0.26, sr = ac.sampleRate;
+    var buf = ac.createBuffer(1, Math.ceil(sr * dur), sr);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) { d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.4); }
+    var src = ac.createBufferSource(); src.buffer = buf;
+    var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
+    bp.frequency.setValueAtTime(1500, t); bp.frequency.exponentialRampToValueAtTime(300, t + dur);
+    var g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.20, t + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp); bp.connect(g); g.connect(ac.destination);
+    src.start(t); src.stop(t + dur);
+  } catch (e) {}
+}
+
+/* الافتتاحية: لحسة واحدة متصلة — الشاشة بتحمرّ ورا اللسان،
+   وبعدين اللسان بيتسحب ويصغّر ويدخل مكانه في اللوجو. */
+var SPLASH_RED = '#cf3f3c';
+function runSplash() {
+  try {
+    if (sessionStorage.getItem('lisan.splash.done') === '1') return;
+    sessionStorage.setItem('lisan.splash.done', '1');
+  } catch (e) {}
+  var h = (location.hash || '').replace(/^#/, '');
+  if (/^\/(lesson|exam|rescue)/.test(h)) return;   /* مش بنقطع حد في نص الدرس */
+  var reduce = false;
+  try { reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+  var el = document.createElement('div');
+  el.id = 'splash';
+  el.innerHTML = '<div class="s-flood"></div>' +
+    '<div class="s-tongue">' + TONGUE_ONLY_SVG + '</div>' +
+    '<div class="s-mark">' + BRAND_SVG + '</div>';
+  document.body.appendChild(el);
+  document.documentElement.classList.remove('cold-boot');
+
+  /* أول لمسة في التطبيق: بنفتح الصوت ونشغّل اللحسة لو الافتتاحية لسه ظاهرة */
+  function firstTouch() {
+    document.removeEventListener('pointerdown', firstTouch, true);
+    document.removeEventListener('touchstart', firstTouch, true);
+    document.removeEventListener('keydown', firstTouch, true);
+    if (document.getElementById('splash')) lickSound();
+  }
+  document.addEventListener('pointerdown', firstTouch, true);
+  document.addEventListener('touchstart', firstTouch, true);
+  document.addEventListener('keydown', firstTouch, true);
+
+  var flood = el.querySelector('.s-flood');
+  var tongue = el.querySelector('.s-tongue');
+  var mark = el.querySelector('.s-mark');
+  var done = function () {
+    el.classList.add('gone');
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 280);
+  };
+
+  if (reduce) {
+    flood.style.display = 'none'; tongue.style.display = 'none';
+    mark.style.transition = 'opacity .16s ease'; mark.style.opacity = '1';
+    setTimeout(done, 620);
+    return;
+  }
+
+  var vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  var S = vw * 1.5;
+  /* مكان لسان اللوجو جوه العلامة: محسوب من مسارات العلامة نفسها */
+  var Wm = Math.min(vw * 0.62, 260), Hm = Wm * (174.83 / 220.66);
+  var mLeft = (vw - Wm) / 2, mTop = (vh - Hm) / 2;
+  var fx0 = 0.4080, fx1 = 0.5834, fy0 = 0.6662, fy1 = 0.9829;
+  var tw = (fx1 - fx0) * Wm, th = (fy1 - fy0) * Hm;
+  var mx = mLeft + ((fx0 + fx1) / 2) * Wm, my = mTop + ((fy0 + fy1) / 2) * Hm;
+  /* صندوق اللسان جوه مربع الأيقونة: 0.469 عرض، 0.524 طول، مركزه (0.6055، 0.608) */
+  var kx = tw / (0.469 * S), ky = th / (0.524 * S);
+  var tx = mx - vw / 2 - 0.1055 * S * kx, ty = my - vh / 2 - 0.108 * S * ky;
+  var T = function (dx, dy, r, sx, sy) {
+    return 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) rotate(' + r + 'deg) scale(' + sx + ',' + sy + ')';
+  };
+  var lickEnd = T(0.30 * S, 0.04 * S, 9, 1.02, 0.94);
+
+  var T1 = 880, T2 = 470;
+  if (tongue.animate) {
+    tongue.style.transform = T(-0.78 * S, 0.05 * S, -14, 1.10, 0.86);
+    tongue.animate([
+      { transform: T(-0.78 * S, 0.05 * S, -14, 1.10, 0.86), offset: 0 },
+      { transform: T(-0.30 * S, 0.00 * S, -6, 1.03, 0.97), offset: 0.38 },
+      { transform: T(0.22 * S, 0.02 * S, 6, 0.96, 1.05), offset: 0.74 },
+      { transform: lickEnd, offset: 1 }
+    ], { duration: T1, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'forwards' });
+    tongue.animate([
+      { transform: lickEnd, offset: 0 },
+      { transform: T(tx, ty, 0, kx.toFixed(4), ky.toFixed(4)), offset: 1 }
+    ], { duration: T2, delay: T1, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+    flood.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+      { duration: T1 - 40, delay: 40, easing: 'cubic-bezier(.35,0,.55,1)', fill: 'forwards' });
+    flood.animate([
+      { clipPath: 'circle(160vmax at ' + mx.toFixed(1) + 'px ' + my.toFixed(1) + 'px)' },
+      { clipPath: 'circle(0px at ' + mx.toFixed(1) + 'px ' + my.toFixed(1) + 'px)' }
+    ], { duration: 300, delay: T1 + 20, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
+    var tpath = tongue.querySelector('path');
+    if (tpath && tpath.animate) tpath.animate([{ fill: '#d8423b' }, { fill: '#f4f6f8' }],
+      { duration: 220, delay: T1 + T2 - 200, fill: 'forwards' });
+    tongue.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, delay: T1 + T2 - 30, fill: 'forwards' });
+    mark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: T1 + T2 - 60, fill: 'forwards' });
+  } else {
+    flood.style.display = 'none'; tongue.style.display = 'none'; mark.style.opacity = '1';
+  }
+  setTimeout(done, T1 + T2 + 320);
+}
+
 function maybeIntro() {
   if (!S.user) return;
   if (tipsSeen().intro) return;
   if (document.getElementById('tip-layer')) return;
-  setTimeout(showIntro, 350);
+  /* لو الافتتاحية شغالة، نستنى لحد ما تقفل — مش بنحط المقدمة تحتها */
+  function go() { if (document.getElementById('tip-layer')) return; showIntro(); }
+  function when() {
+    if (document.getElementById('splash')) { setTimeout(when, 120); return; }
+    setTimeout(go, 300);
+  }
+  when();
 }
 
 views['/settings'] = function (root) {
@@ -5360,12 +5554,42 @@ var I18N_EN = {"تسجيل الدخول":"Sign in","الإيميل":"Email","ا�
 
 /* الترجمة الإنجليزية للواجهة: بنبدّل نص العُقد اللي بنعرفها بالظبط،
    وبنحافظ على المسافات اللي حواليه. العربي بيفضل زي ما هو. */
+/* فحص بنك الأسئلة: أي سؤال معناه لازم اختياراته عربية، وأي سؤال فجوة/قواعد اختياراته إنجليزية */
+function qAudit() {
+  var AR = /[\u0600-\u06FF]/;
+  var out = { items: 0, meaning: 0, meaningWithNoArabicOptions: [], englishOptionsNotGapFill: [] };
+  (PLACEMENT_TIERS || []).forEach(function (T) {
+    (T.items || []).forEach(function (it, k) {
+      out.items++;
+      var q = String(it.q || '');
+      var isMeaning = /معناها|معنى|يعني|mean/i.test(q);
+      var ar = (it.options || []).filter(function (o) { return AR.test(o); }).length;
+      var tag = T.level + '#' + k;
+      if (isMeaning) {
+        out.meaning++;
+        if (ar === 0) out.meaningWithNoArabicOptions.push(tag);
+      } else if (ar === 0 && !/_{2,}/.test(String(it.text || ''))) {
+        /* سؤال كلمة إنجليزية عريانة (مش جملة فيها فراغ) واختياراته إنجليزية = سؤال بايظ */
+        out.englishOptionsNotGapFill.push(tag);
+      }
+    });
+  });
+  return out;
+}
+if (typeof window !== 'undefined') window.__qaudit = qAudit;
+
 function translateDom(root) {
   if (UI_LANG !== 'en' || !root) return;
   try {
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
     var node, list = [];
-    while ((node = walker.nextNode())) list.push(node);
+    /* النص اللي هو محتوى (اختيارات السؤال، الكلمة الإنجليزية، النص المقروء) مبيتترجمش أبدًا:
+       لو اتترجم، سؤال "الكلمة دي معناها إيه؟" بيبقى كلمة إنجليزية بأربع اختيارات إنجليزية. */
+    while ((node = walker.nextNode())) {
+      var pe = node.parentElement;
+      if (pe && pe.closest && pe.closest('[data-notrans],.option,.en,.qtext,.passage')) continue;
+      list.push(node);
+    }
     for (var i = 0; i < list.length; i++) {
       var raw = list[i].nodeValue;
       if (!raw) continue;
@@ -5491,6 +5715,7 @@ function route() {
   translateDom(root);
   watchDom();
   try { maybeIntro(); } catch (e) {}
+  try { maybeScreenTip(key); } catch (e) {}
   window.scrollTo(0, 0);
 }
 
