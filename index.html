@@ -230,6 +230,37 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 .steps i{flex:1;height:5px;border-radius:999px;background:var(--hair);}
 .steps i.on{background:var(--brand);}
 .done{color:var(--brand);font-weight:700;}
+/* ===== اللعب: السلسلة والعملات والمهام ===== */
+.streak-card{padding:16px 18px;}
+.streak-n{font-size:34px;font-weight:800;margin:0;line-height:1.15;letter-spacing:-1px;}
+.flame{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;
+  background:var(--cta);color:var(--on-cta);flex:none;}
+[data-theme="dark"] .flame{background:var(--brand-soft);color:var(--brand);border:1px solid var(--hair2);}
+.coin{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;
+  background:var(--warn-soft);color:var(--warn);font-weight:700;font-size:14px;border:1px solid var(--hair);}
+.week{display:flex;gap:6px;margin:14px 0 10px;}
+.week i{flex:1;height:32px;border-radius:10px;display:grid;place-items:center;font-style:normal;
+  font-size:12px;font-weight:700;background:var(--page2);color:var(--ink3);border:1px solid var(--hair);}
+.week i.on{background:var(--brand);color:var(--on-brand);border-color:transparent;}
+[data-theme="dark"] .week i.on{background:var(--brand-soft);color:var(--brand);border-color:var(--brand);}
+.week i.today{outline:2px solid var(--brand2);outline-offset:2px;}
+.quest{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--hair);}
+.quest:first-child{border-top:0;}
+.q-ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;
+  background:var(--page2);border:1px solid var(--hair);color:var(--ink3);font-size:15px;}
+.quest.qd .q-ic{background:var(--ok-soft);border-color:transparent;color:var(--ok);}
+.q-body{flex:1;min-width:0;}
+.q-t{margin:0;font-size:15px;font-weight:700;}
+.quest .progress{margin-top:8px;}
+.rew{flex:none;font-size:13px;font-weight:700;color:var(--warn);}
+.quest.qd .rew{color:var(--ok);}
+.done-banner{background:var(--ok-soft);color:var(--ok);border-radius:var(--r-sm);
+  padding:10px 12px;font-weight:700;font-size:14px;text-align:center;}
+.badge-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.badge-cell{border:1px solid var(--hair);border-radius:var(--r-sm);padding:10px 12px;background:var(--page2);}
+.badge-cell b{display:block;font-size:14px;}
+.badge-cell.on{border-color:var(--brand);background:var(--brand-soft);}
+.badge-cell.on b{color:var(--brand);}
 </style>
 </head>
 <body>
@@ -991,7 +1022,428 @@ function askAI(mode, level, topic, messages) {
    7) الحالة والهيكل
    ============================================================ */
 var S = { user: null, profile: null, progress: {}, completions: [] };
+/* ============================================================
+   6ب) اللعب: السلسلة، العملات، الشارات، مهام النهارده
+   الشكل هنا مرآة لشكل قاعدة البيانات اللي اتحدد:
+   learner_state (coins, streak_current, streak_longest, last_active_day, xp, title_id)
+   coin_ledger (reason, ref) · profile_badges (badge_id) · daily_quests (day, slot)
+   التنفيذ الحالي محلي على الجهاز لكل متعلم، ومفيش أي كتابة في Supabase من هنا.
+   ============================================================ */
+var GAME_KEY_PREFIX = 'lisan.game.v1.';
+var GAME_COIN_SESSION = 10;   /* عملات اليوم، مرة واحدة */
+var GAME_COIN_BADGE = 20;
+var GAME_BADGES = [
+  { id: 'streak_3', days: 3, name: 'شرارة', title: 'ثابت' },
+  { id: 'streak_7', days: 7, name: 'أسبوع كامل', title: 'مواظب' },
+  { id: 'streak_14', days: 14, name: 'نص شهر', title: 'مداوم' },
+  { id: 'streak_30', days: 30, name: 'شهر كامل', title: 'لسان بيتكلم' },
+  { id: 'streak_60', days: 60, name: 'شهرين ورا بعض', title: 'ما بيسيبش' },
+  { id: 'streak_100', days: 100, name: 'مية يوم', title: 'صاحب اللسان' },
+  { id: 'streak_365', days: 365, name: 'سنة كاملة', title: 'اللسان الطليق' }
+];
+var GAME_TEMPLATES = {
+  review_due: { reward: 10, title: 'راجع الكلمات المستحقة' },
+  speak: { reward: 10, title: 'قول ٣ جمل بصوت عالي' },
+  new_words: { reward: 10, title: 'اتعلم كلمات جديدة من درس النهارده' }
+};
+/* ح ن ت ر خ ج س — الأحد لحد السبت */
+var GAME_WD = ['ح', 'ن', 'ت', 'ر', 'خ', 'ج', 'س'];
+var GAME_FLAME = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3.6 3.2 5.2 6 5.2 8.6A5.2 5.2 0 0 1 12 17a5.2 5.2 0 0 1-5.2-5.4C6.8 9.8 8.6 7 12 3z"/><path d="M12 17v4"/></svg>';
+var GAME_COIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8.5v7M9.6 10.4h4.8M9.6 13.6h4.8"/></svg>';
+
+var GAME = (function () {
+  var G = null;
+
+  function learnerId() {
+    if (S.profile) {
+      var lid = S.profile.learner_id || S.profile.learnerId || (S.profile.learner && S.profile.learner.id);
+      if (lid) return String(lid);
+    }
+    return S.user && S.user.id ? String(S.user.id) : 'anon';
+  }
+  function key() { return GAME_KEY_PREFIX + learnerId(); }
+  function blank() {
+    return {
+      v: 1, learner_id: learnerId(), coins: 0, xp: 0,
+      streak_current: 0, streak_longest: 0, last_active_day: null, title_id: null,
+      ledger: {}, badges: {}, quests: {}, quiz: {}, days: {}
+    };
+  }
+  function load() {
+    var g = readLS(key(), null);
+    if (!g || typeof g !== 'object' || g.v !== 1) g = blank();
+    g.learner_id = learnerId();
+    ['ledger', 'badges', 'quests', 'quiz', 'days'].forEach(function (f) { g[f] = g[f] || {}; });
+    g.coins = Number(g.coins) || 0; g.xp = Number(g.xp) || 0;
+    g.streak_current = Number(g.streak_current) || 0; g.streak_longest = Number(g.streak_longest) || 0;
+    return g;
+  }
+  function save() { try { writeLS(key(), G); } catch (e) {} return G; }
+  function data() { if (!G) { G = load(); if (reconcile()) save(); } return G; }
+  function reset() { G = blank(); save(); return G; }
+
+  function dayKey(d) {
+    d = d || new Date();
+    var m = d.getMonth() + 1, x = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (x < 10 ? '0' + x : x);
+  }
+  function back(n) { var d = new Date(); d.setDate(d.getDate() - n); return dayKey(d); }
+  function drec(k) {
+    var g = data();
+    return g.days[k] || (g.days[k] = { lessons: 0, correct: 0, answers: 0, spoke: 0 });
+  }
+  /* العملات بتتصرف من مكان واحد، وممنوع تدفع نفس الحاجة مرتين:
+     نفس قاعدة (profile_id, reason, ref) الفريدة. */
+  function pay(reason, ref, delta) {
+    var g = data(), k = reason + ':' + ref;
+    if (Object.prototype.hasOwnProperty.call(g.ledger, k)) return 0;
+    g.ledger[k] = delta;
+    g.coins += delta;
+    return delta;
+  }
+  /* أي درس أو فيديو خلص قبل كده (من Supabase) بيحسب يوم فيه شغل،
+     عشان السلسلة تفضل صح لو الجهاز اتغيّر. */
+  function reconcile() {
+    var touched = false;
+    (S.completions || []).forEach(function (c) {
+      if (!c || !c.at) return;
+      var k = dayKey(new Date(c.at));
+      if (!G.days[k]) { G.days[k] = { lessons: 0, correct: 0, answers: 0, spoke: 0 }; touched = true; }
+      if (!G.days[k].lessons) { G.days[k].lessons = 1; touched = true; }
+    });
+    if (touched) syncStreak();
+    return touched;
+  }
+  function trim() {
+    var keep = {}, i, k;
+    for (i = 0; i < 75; i++) { k = back(i); if (G.days[k]) keep[k] = G.days[k]; }
+    G.days = keep;
+    ['quests', 'quiz'].forEach(function (f) {
+      var keys = Object.keys(G[f]).sort().slice(-8), o = {};
+      keys.forEach(function (kk) { o[kk] = G[f][kk]; });
+      G[f] = o;
+    });
+    var lk = Object.keys(G.ledger).slice(-400), lo = {};
+    lk.forEach(function (kk) { lo[kk] = G.ledger[kk]; });
+    G.ledger = lo;
+  }
+  /* السلسلة بتتحسب على أيام القاهرة، من الأيام اللي فيها شغل فعلي. */
+  function countStreak() {
+    var g = data(), start = -1;
+    if (g.days[back(0)] && g.days[back(0)].lessons) start = 0;
+    else if (g.days[back(1)] && g.days[back(1)].lessons) start = 1;
+    if (start < 0) return 0;
+    var n = 0;
+    for (var i = start; i < 500; i++) {
+      var d = g.days[back(i)];
+      if (d && d.lessons) n++; else break;
+    }
+    return n;
+  }
+  function syncStreak() {
+    var g = data(), n = countStreak();
+    g.streak_current = n;
+    if (n > g.streak_longest) g.streak_longest = n;
+    return n;
+  }
+  function checkBadges() {
+    var g = data(), n = g.streak_current, fresh = [];
+    GAME_BADGES.forEach(function (b) {
+      if (n >= b.days && !g.badges[b.id]) {
+        g.badges[b.id] = dayKey();
+        g.title_id = b.id;
+        pay('badge', b.id, GAME_COIN_BADGE);
+        fresh.push(b);
+      }
+    });
+    return fresh;
+  }
+  function title() {
+    var g = data(), t = 'مبتدئ';
+    GAME_BADGES.forEach(function (b) { if (g.badges[b.id]) t = b.title; });
+    return t;
+  }
+  function nextBadge() {
+    var g = data();
+    for (var i = 0; i < GAME_BADGES.length; i++) {
+      if (!g.badges[GAME_BADGES[i].id]) {
+        return { badge: GAME_BADGES[i], left: Math.max(0, GAME_BADGES[i].days - g.streak_current) };
+      }
+    }
+    return null;
+  }
+  function todayLesson() {
+    var level = (S.profile && S.profile.level) || 'A1';
+    var done = (S.completions || []).map(function (c) { return c.lessonId; });
+    return nextLesson(level, done);
+  }
+  function todayQuiz() { return data().quiz[dayKey()] || null; }
+
+  /* --- المهام: ٣ خانات، من محتوى التطبيق نفسه --- */
+  function dueItems(limit) {
+    var out = [];
+    ALL_VOCAB.forEach(function (v) {
+      if (out.length < limit && isDue(S.progress[v.itemId])) out.push(v.itemId);
+    });
+    return out;
+  }
+  function buildQuests(qz) {
+    var lesson = todayLesson();
+    var missed = (qz && qz.missed) || [];
+    var reviewItems = missed.slice(0, 6);
+    dueItems(6).forEach(function (id) { if (reviewItems.length < 6 && reviewItems.indexOf(id) < 0) reviewItems.push(id); });
+    var newItems = lessonVocab(lesson).slice(0, 4).map(function (v) { return v.itemId; });
+    return [
+      { slot: 1, template_id: 'review_due', target: Math.max(2, reviewItems.length), progress: 0,
+        done_at: null, items: reviewItems, sub: missed.length ? 'منها الكلمات اللي غلطت فيها في الكويز' : '' },
+      { slot: 2, template_id: 'speak', target: 3, progress: 0, done_at: null, items: [], sub: 'من خطوة النطق في الدرس' },
+      { slot: 3, template_id: 'new_words', target: Math.max(2, newItems.length), progress: 0, done_at: null,
+        items: newItems, sub: lesson ? lesson.title : '' }
+    ];
+  }
+  function todayQuests() {
+    var g = data(), k = dayKey();
+    if (!g.quests[k]) { g.quests[k] = buildQuests(g.quiz[k]); save(); }
+    return g.quests[k];
+  }
+  function advance(slot, delta, itemId) {
+    var g = data(), qs = todayQuests(), hit = [];
+    qs.forEach(function (q) {
+      if (q.done_at || q.slot !== slot) return;
+      if (itemId && q.items && q.items.length && q.items.indexOf(itemId) < 0) return;
+      q.progress = Math.min(q.target, (q.progress || 0) + (delta || 1));
+      if (q.progress >= q.target) {
+        q.done_at = new Date().toISOString();
+        pay('quest', dayKey() + '#' + q.slot, (GAME_TEMPLATES[q.template_id] || {}).reward || 10);
+        hit.push(q);
+      }
+    });
+    save();
+    return hit;
+  }
+  function advanceByItem(itemId) {
+    var hit = advance(1, 1, itemId);
+    var h3 = advance(3, 1, itemId);
+    return hit.concat(h3);
+  }
+
+  function seedOf(s) {
+    var h = 2166136261; s = String(s);
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rnd(seed) {
+    var s = (seed >>> 0) || 7;
+    return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  }
+  /* كويز اليوم ثابت طول اليوم: نفس الأسئلة لو رجع له تاني. */
+  function buildQuiz() {
+    var lesson = todayLesson();
+    var pool = [], seen = {};
+    function push(v) { if (v && v.itemId && !seen[v.itemId]) { seen[v.itemId] = 1; pool.push(v); } }
+    dueItems(50).forEach(function (id) { if (VOCAB_INDEX[id]) push(VOCAB_INDEX[id]); });
+    lessonVocab(lesson).forEach(push);
+    ALL_VOCAB.forEach(push);
+    var r = rnd(seedOf(dayKey() + ':' + learnerId()));
+    var pick = [];
+    while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+    return pick.map(function (it) {
+      var opts = [it.ar].concat(distractorsFor(it, 3));
+      for (var i = opts.length - 1; i > 0; i--) {
+        var j = Math.floor(r() * (i + 1)), t = opts[i]; opts[i] = opts[j]; opts[j] = t;
+      }
+      return { itemId: it.itemId, en: it.en, ar: it.ar, options: opts };
+    });
+  }
+  function submitQuiz(answers) {
+    var g = data(), qs = buildQuiz(), correct = 0, missed = [];
+    qs.forEach(function (q, i) { if (answers[i] === q.ar) correct++; else missed.push(q.itemId); });
+    g.quiz[dayKey()] = { done: true, correct: correct, total: qs.length, missed: missed, at: new Date().toISOString() };
+    var coins = 0;
+    for (var i = 0; i < correct; i++) coins += pay('quiz', dayKey() + '#q' + i, 2);
+    g.xp += correct * 2;
+    /* الكلمات اللي غلطت فيها بتدخل مهمة المراجعة بتاعة النهارده */
+    var qs2 = todayQuests();
+    qs2.forEach(function (q) {
+      if (q.template_id !== 'review_due') return;
+      missed.forEach(function (id) { if (q.items.indexOf(id) < 0) q.items.push(id); });
+      if (missed.length) q.target = Math.max(q.target, Math.min(6, q.items.length));
+    });
+    trim(); save();
+    return { correct: correct, total: qs.length, missed: missed, coins: coins, quests: qs2 };
+  }
+
+  /* نهاية جلسة: السلسلة + عملات اليوم (مرة واحدة) + الشارات */
+  function finishSession(opts) {
+    opts = opts || {};
+    var g = data(), day = dayKey(), d = drec(day);
+    d.lessons = (d.lessons || 0) + 1;
+    g.last_active_day = day;
+    g.xp += opts.video ? 6 : 10;
+    var gain = pay('session', day, GAME_COIN_SESSION);
+    syncStreak();
+    var fresh = checkBadges();
+    trim(); save();
+    return { gain: gain, coins: g.coins, streak: g.streak_current, questsDone: [], badges: fresh, title: title() };
+  }
+  function onAnswer(itemId, correct) {
+    var d = drec(dayKey());
+    d.answers = (d.answers || 0) + 1;
+    var hit = [];
+    if (correct) { d.correct = (d.correct || 0) + 1; hit = advanceByItem(itemId); }
+    trim(); save();
+    return hit;
+  }
+  function onSpeak() { var d = drec(dayKey()); d.spoke = (d.spoke || 0) + 1; var hit = advance(2, 1, null); save(); return hit; }
+
+  function weekDots() {
+    var g = data(), out = '';
+    for (var i = 0; i <= 6; i++) {
+      var k = back(i), d = g.days[k];
+      var wd = new Date(); wd.setDate(wd.getDate() - i);
+      out += '<i class="' + (d && d.lessons ? 'on' : '') + (i === 0 ? ' today' : '') + '">' + GAME_WD[wd.getDay()] + '</i>';
+    }
+    return out;
+  }
+  function streakCard() {
+    var g = data(), n = g.streak_current, nb = nextBadge();
+    return '<div class="card streak-card">' +
+      '<div class="row between">' +
+      '<div class="row" style="gap:12px">' +
+      '<span class="flame" aria-hidden="true">' + GAME_FLAME + '</span>' +
+      '<div><p class="streak-n">' + n + '</p>' +
+      '<p class="tiny" style="margin:0">' + (n === 1 ? 'يوم ورا يوم' : 'أيام ورا بعض') + '</p></div>' +
+      '</div>' +
+      '<span class="coin">' + GAME_COIN + ' ' + g.coins + '</span>' +
+      '</div>' +
+      '<div class="week">' + weekDots() + '</div>' +
+      '<div class="row between" style="gap:8px;align-items:flex-start">' +
+      '<span class="pill">لقبك: ' + esc(title()) + '</span>' +
+      (nb
+        ? '<span class="tiny" style="text-align:left;max-width:62%">فاضل ' + nb.left + ' ' + (nb.left === 1 ? 'يوم' : 'أيام') +
+          ' على شارة «' + esc(nb.badge.name) + '»</span>'
+        : '<span class="tiny" style="text-align:left">خدت كل الشارات</span>') +
+      '</div></div>';
+  }
+  function questRow(q) {
+    var t = GAME_TEMPLATES[q.template_id] || {};
+    var pct = Math.round(((q.progress || 0) / q.target) * 100);
+    return '<div class="quest ' + (q.done_at ? 'qd' : '') + '">' +
+      '<span class="q-ic" aria-hidden="true">' + (q.done_at ? '✓' : (['١', '٢', '٣'][q.slot - 1] || q.slot)) + '</span>' +
+      '<div class="q-body"><p class="q-t">' + esc(t.title || q.template_id) + '</p>' +
+      (q.sub ? '<p class="tiny" style="margin:2px 0 0">' + esc(q.sub) + '</p>' : '') +
+      '<div class="progress"><span style="width:' + pct + '%"></span></div>' +
+      '<p class="tiny" style="margin:4px 0 0">' + (q.progress || 0) + ' من ' + q.target + '</p></div>' +
+      '<span class="rew">+' + (t.reward || 10) + '</span></div>';
+  }
+  function questsCard() {
+    var qs = todayQuests(), qz = todayQuiz();
+    var done = qs.filter(function (q) { return q.done_at; }).length;
+    var all = done === qs.length;
+    return '<div class="card"><div class="row between"><h3 style="margin:0">مهام النهارده</h3>' +
+      '<span class="pill">' + done + ' من ' + qs.length + '</span></div>' +
+      (all ? '<div class="done-banner" style="margin-top:10px">خلصت مهام النهارده — السلسلة محفوظة ✓</div>' : '') +
+      '<div style="margin-top:8px">' + qs.map(questRow).join('') + '</div>' +
+      (qz
+        ? '<p class="tiny" style="margin:10px 0 0">كويز النهارده: ' + qz.correct + ' من ' + qz.total + ' ✓</p>'
+        : '<p class="tiny" style="margin:10px 0 8px">كويز النهارده بيضيف الكلمات اللي بتغلط فيها على مهمة المراجعة.</p>' +
+          '<button class="btn ghost" id="b-quiz">كويز النهارده — ٣ أسئلة</button>') +
+      '</div>';
+  }
+  function badgesCard() {
+    var g = data();
+    return '<div class="card"><div class="row between"><h3 style="margin:0">الشارات والألقاب</h3>' +
+      '<span class="pill">' + esc(title()) + '</span></div>' +
+      '<p class="tiny" style="margin:4px 0 10px">أطول سلسلة: ' + g.streak_longest + ' يوم · ' +
+      g.coins + ' عملة · ' + g.xp + ' نقطة خبرة</p>' +
+      '<div class="badge-grid">' + GAME_BADGES.map(function (b) {
+        var on = !!g.badges[b.id];
+        return '<div class="badge-cell ' + (on ? 'on' : '') + '"><b>' + esc(b.name) + '</b>' +
+          '<span class="tiny">' + (on ? 'اتفتحت' : b.days + ' يوم') + '</span></div>';
+      }).join('') + '</div></div>';
+  }
+
+  return {
+    init: function () { data(); return G; },
+    reset: reset,
+    learnerId: learnerId,
+    key: key,
+    streak: function () { return data().streak_current; },
+    longest: function () { return data().streak_longest; },
+    coins: function () { return data().coins; },
+    xp: function () { return data().xp; },
+    title: title,
+    badges: function () { return data().badges; },
+    todayQuiz: todayQuiz,
+    todayQuests: todayQuests,
+    buildQuiz: buildQuiz,
+    submitQuiz: submitQuiz,
+    finishSession: finishSession,
+    onAnswer: onAnswer,
+    onSpeak: onSpeak,
+    streakCard: streakCard,
+    questsCard: questsCard,
+    questRow: questRow,
+    badgesCard: badgesCard,
+    snapshot: function () { return data(); }
+  };
+})();
+window.LISAN_GAME = GAME;
+
 var views = {};
+views['/quiz'] = function (root) {
+  if (!S.user) return needLogin(root);
+  GAME.init();
+  var qs = GAME.buildQuiz();
+  var answers = [], i = 0;
+  if (!qs.length) {
+    root.innerHTML = '<div class="wrap"><div class="card">مفيش كلمات كفاية لكويز النهارده.</div></div>';
+    return;
+  }
+  function render() {
+    if (i >= qs.length) return done();
+    var q = qs[i];
+    root.innerHTML = '<div class="wrap">' + appbar('كويز النهارده', '/app') +
+      '<div class="steps">' + qs.map(function (_, k) { return '<i class="' + (k <= i ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+      '<p class="tiny" style="margin:0 0 10px">سؤال ' + (i + 1) + ' من ' + qs.length + '</p>' +
+      '<div class="card"><p class="tiny" style="margin:0 0 6px">الكلمة دي معناها إيه؟</p>' +
+      '<p class="en big">' + esc(q.en) + '</p>' +
+      '<button class="btn ghost small" id="b-hear" style="margin-bottom:14px">اسمعها</button>' +
+      q.options.map(function (o) {
+        return '<button class="option" data-ar="' + esc(o) + '">' + esc(o) + '</button>';
+      }).join('') +
+      '</div></div>';
+    $('#b-hear').onclick = function () { speak(q.en); };
+    $$('.option', root).forEach(function (btn) {
+      btn.onclick = function () {
+        var pick = btn.getAttribute('data-ar');
+        answers[i] = pick;
+        $$('.option', root).forEach(function (b) {
+          b.disabled = true;
+          if (b.getAttribute('data-ar') === q.ar) b.classList.add('correct');
+        });
+        if (pick !== q.ar) btn.classList.add('wrong');
+        i++;
+        setTimeout(render, 620);
+      };
+    });
+  }
+  function done() {
+    var res = GAME.submitQuiz(answers);
+    root.innerHTML = '<div class="wrap"><div class="card">' +
+      '<div style="text-align:center">' +
+      '<h2 style="margin-bottom:4px">' + res.correct + ' من ' + res.total + '</h2>' +
+      '<p class="muted">' + (res.correct === res.total ? 'كويز كامل من غير غلطة.' : 'تمام. الكلمات اللي غلطت فيها دخلت مهمة المراجعة.') + '</p>' +
+      (res.coins ? '<span class="coin">' + GAME_COIN + ' +' + res.coins + '</span>' : '') +
+      '</div>' +
+      '<div style="margin-top:12px">' + res.quests.map(GAME.questRow).join('') + '</div>' +
+      '<button class="btn teal" id="b-go" style="margin-top:12px">يلا على المهام</button>' +
+      '</div></div>';
+    $('#b-go').onclick = function () { go('/app'); };
+  }
+  render();
+};
+
 
 function demoBanner() {
   if (!DEMO) return '';
@@ -1413,7 +1865,8 @@ views['/app'] = function (root) {
   var doneIds = S.completions.map(function (c) { return c.lessonId; });
   var lesson = nextLesson(level, doneIds);
   var due = ALL_VOCAB.filter(function (v) { return isDue(S.progress[v.itemId]); }).length;
-  var streak = streakDays(S.completions);
+  GAME.init();
+  var streak = GAME.streak();
   var name = (S.user.name || p.display_name || '').trim() || 'صاحبي';
 
   root.innerHTML = '<div class="wrap">' +
@@ -1423,6 +1876,8 @@ views['/app'] = function (root) {
     '<div><h2 style="margin:0">أهلاً ' + esc(name) + '</h2>' +
     '<p class="muted" style="margin:2px 0 0">مستواك ' + esc(level) + ' — ' + esc(levelLabel(level)) + '</p></div>' +
     '<span class="badge">' + esc(level) + '</span></div></div>' +
+    GAME.streakCard() +
+    GAME.questsCard() +
 
     '<div class="card">' +
     '<p class="tiny" style="margin:0">درس النهارده</p>' +
@@ -1436,12 +1891,12 @@ views['/app'] = function (root) {
     '</div>' +
 
     '<div class="grid2">' +
-    '<div class="card" style="margin:0"><p class="tiny" style="margin:0">السلسلة</p>' +
-    '<p style="font-size:24px;font-weight:700;margin:2px 0">' + streak + '</p>' +
-    '<p class="tiny" style="margin:0">يوم ورا يوم</p></div>' +
     '<div class="card" style="margin:0"><p class="tiny" style="margin:0">مراجعة مستحقة</p>' +
     '<p style="font-size:24px;font-weight:700;margin:2px 0">' + due + '</p>' +
     '<p class="tiny" style="margin:0">كلمة</p></div>' +
+    '<div class="card" style="margin:0"><p class="tiny" style="margin:0">شارات</p>' +
+    '<p style="font-size:24px;font-weight:700;margin:2px 0">' + Object.keys(GAME.badges()).length + '</p>' +
+    '<p class="tiny" style="margin:0">من ' + GAME_BADGES.length + '</p></div>' +
     '</div>' +
 
     '<div class="card"><div class="row between">' +
@@ -1460,6 +1915,7 @@ views['/app'] = function (root) {
     '</div>';
 
   $('#b-lesson').onclick = function () { go('/lesson/' + lesson.id); };
+  if ($('#b-quiz')) $('#b-quiz').onclick = function () { go('/quiz'); };
   $('#b-videos').onclick = function () { go('/videos'); };
   $('#b-out').onclick = function () {
     store.signOut().then(function () { S.user = null; S.profile = null; S.progress = {}; S.completions = []; go('/'); });
@@ -1501,10 +1957,18 @@ views['/lesson'] = function (root, arg) {
     store.completeLesson(S.user.id, lesson.id, score).then(function (entry) {
       S.completions = [entry].concat(S.completions.filter(function (c) { return c.lessonId !== lesson.id; }));
     }).catch(function () {}).then(function () {
+      var res = GAME.finishSession({});
       root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center">' +
         '<h2>خلصت الدرس</h2>' +
         '<p class="muted">' + esc(lesson.title) + '</p>' +
         '<p class="muted">' + score + ' إجابة صح في المراجعة والنطق.</p>' +
+        '<div class="row" style="justify-content:center;gap:8px;margin:6px 0 10px;flex-wrap:wrap">' +
+        '<span class="coin">' + GAME_COIN + ' +' + res.gain + '</span>' +
+        '<span class="pill">السلسلة: ' + res.streak + ' يوم</span></div>' +
+        (res.questsDone.length ? '<p class="ok" style="margin:0 0 6px">خلصت مهمة: ' +
+          esc(res.questsDone.map(function (q) { return q.title; }).join(' · ')) + '</p>' : '') +
+        (res.badges.length ? '<p class="ok" style="margin:0 0 10px">شارة جديدة: ' +
+          esc(res.badges.map(function (b) { return b.name; }).join(' · ')) + '</p>' : '') +
         '<button class="btn teal" id="b-back">رجوع للرئيسية</button></div></div>';
       $('#b-back').onclick = function () { go('/app'); };
     });
@@ -1538,6 +2002,8 @@ views['/lesson'] = function (root, arg) {
         });
         if (!right) btn.classList.add('wrong');
         if (right) score++;
+        var hitQ = GAME.onAnswer(item.itemId, right);
+        if (hitQ && hitQ.length) toast('خلصت مهمة: ' + (GAME_TEMPLATES[hitQ[0].template_id] || {}).title + ' ✓');
         store.recordAnswer(S.user.id, item.itemId, right, S.progress[item.itemId]).then(function (entry) {
           S.progress[item.itemId] = entry;
         }).catch(function () {});
@@ -1598,7 +2064,7 @@ views['/lesson'] = function (root, arg) {
         if (!said) { $('#fb').textContent = 'اكتب أو قول حاجة الأول.'; return; }
         var ratio = wordsMatch(said, it.en);
         var fb = $('#fb');
-        if (ratio >= 0.8) { fb.textContent = 'ممتاز، قريبة جدًا من الصح.'; score++; }
+        if (ratio >= 0.8) { fb.textContent = 'ممتاز، قريبة جدًا من الصح.'; score++; GAME.onSpeak(); }
         else if (ratio >= 0.5) { fb.textContent = 'قريبة. جرّب تاني مع الهدف: ' + it.en; }
         else { fb.textContent = 'مختلفة شوية. الهدف: ' + it.en; }
         si++;
@@ -1828,6 +2294,7 @@ views['/read'] = function (root) {
    ============================================================ */
 views['/progress'] = function (root) {
   if (!S.user) return needLogin(root);
+  GAME.init();
   var p = S.profile || {};
   var level = p.level || 'A1';
   var done = {};
@@ -1853,7 +2320,7 @@ views['/progress'] = function (root) {
 
     '<div class="grid2">' +
     '<div class="card" style="margin:0"><p class="tiny" style="margin:0">السلسلة</p>' +
-    '<p style="font-size:24px;font-weight:700;margin:2px 0">' + streakDays(S.completions) + '</p>' +
+    '<p style="font-size:24px;font-weight:700;margin:2px 0">' + GAME.streak() + '</p>' +
     '<p class="tiny" style="margin:0">يوم</p></div>' +
     '<div class="card" style="margin:0"><p class="tiny" style="margin:0">كلمات بتتراجع</p>' +
     '<p style="font-size:24px;font-weight:700;margin:2px 0">' + Object.keys(S.progress).length + '</p>' +
@@ -1868,6 +2335,7 @@ views['/progress'] = function (root) {
     }).join('') +
     '</div>' +
 
+    GAME.badgesCard() +
     '<div class="card"><h3>الدروس</h3><ul class="list">' + list + '</ul></div>' +
     '</div>';
 };
@@ -2042,6 +2510,7 @@ views['/video'] = function (root, arg) {
 
     store.completeLesson(S.user.id, v.id, score).then(function (entry) {
       S.completions = [entry].concat(S.completions.filter(function (c) { return c.lessonId !== v.id; }));
+      GAME.finishSession({ video: true });
     }).catch(function () {});
 
     $('#q-result').innerHTML = '<div class="card" style="margin:12px 0 0;background:var(--teal-soft)">' +
