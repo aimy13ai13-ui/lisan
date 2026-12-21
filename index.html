@@ -81,6 +81,47 @@
    أي شكل جديد بعدين يتضاف كـ [data-theme="..."] بنفس المتغيرات،
    ومش محتاج لمس أي حاجة تانية في الملف.
    ============================================================ */
+/* ===== ثيمات الأطفال: أزرق بيبي للولاد، وردي للبنات =====
+   كل ثيم بيعلن توكناته بنفسه (خلفية/كارت/حبر) عشان ما يورّثش توكنات الغامق. */
+html[data-kid="boy"]{
+  color-scheme:light;
+  --bg:#e9f5fd; --page:#ffffff; --page2:#f2f9fe; --field:#ffffff;
+  --card:#ffffff; --on-card:#12283a; --on-card-2:#4a6579;
+  --ink:#12283a; --ink2:#4a6579; --ink3:#5d788c;
+  --hair:#d7ebf8; --hair2:#c6e2f3;
+  --brand:#2f7fc4; --brand2:#37b3c6; --on-brand:#ffffff;
+  --cta:#b9ecd8; --cta-shade:#8ed7bd; --on-cta:#0d2a24;
+  --brand-soft:#e4f2fd;
+  --bubble:#ffffff; --bubble-me:#2f7fc4; --bubble-me-ink:#ffffff; --bubble-me-dim:rgba(255,255,255,.85);
+  --grad:linear-gradient(135deg,#2f7fc4 0%,#37b3c6 100%);
+  --shadow:0 3px 14px -6px rgba(24,70,110,.18);
+  --shadow-card:0 1px 2px rgba(24,70,110,.05),0 8px 20px -16px rgba(24,70,110,.45);
+}
+html[data-kid="girl"]{
+  color-scheme:light;
+  --bg:#fdeef5; --page:#ffffff; --page2:#fef5f9; --field:#ffffff;
+  --card:#ffffff; --on-card:#3a1224; --on-card-2:#7c4f63;
+  --ink:#3a1224; --ink2:#7c4f63; --ink3:#8d6274;
+  --hair:#f8dbe8; --hair2:#f2cadd;
+  --brand:#cf4a85; --brand2:#ea7ba5; --on-brand:#ffffff;
+  --cta:#ffd7e6; --cta-shade:#f7b9d1; --on-cta:#4a1230;
+  --brand-soft:#ffedf5;
+  --bubble:#ffffff; --bubble-me:#cf4a85; --bubble-me-ink:#ffffff; --bubble-me-dim:rgba(255,255,255,.85);
+  --grad:linear-gradient(135deg,#cf4a85 0%,#ea7ba5 100%);
+  --shadow:0 3px 14px -6px rgba(120,30,70,.18);
+  --shadow-card:0 1px 2px rgba(120,30,70,.05),0 8px 20px -16px rgba(120,30,70,.45);
+}
+/* زخرفة خفيفة تحت الهيدر: سحاب وعجلة وعربية للولاد، قلوب وورد وفراشات وتاج للبنات */
+html[data-kid] body::before{
+  content:"";position:fixed;left:0;right:0;top:0;height:150px;pointer-events:none;z-index:0;
+  background-repeat:repeat-x;background-position:top center;background-size:320px 150px;opacity:.85;
+}
+html[data-kid="boy"] body::before{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='150' viewBox='0 0 320 150'><g fill='%23bfe3f8'><ellipse cx='46' cy='38' rx='30' ry='17'/><ellipse cx='72' cy='32' rx='22' ry='14'/><ellipse cx='250' cy='28' rx='26' ry='15'/><ellipse cx='272' cy='34' rx='18' ry='12'/></g><g fill='none' stroke='%2387c9ea' stroke-width='4'><circle cx='120' cy='46' r='14'/><circle cx='156' cy='46' r='14'/></g><rect x='112' y='24' width='52' height='16' rx='7' fill='%235aa9d8'/><rect x='212' y='40' width='58' height='20' rx='9' fill='%2395d3ee'/><g fill='none' stroke='%2387c9ea' stroke-width='4'><circle cx='226' cy='62' r='9'/><circle cx='256' cy='62' r='9'/></g></svg>");
+}
+html[data-kid="girl"] body::before{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='150' viewBox='0 0 320 150'><g fill='%23f7c3d8'><path d='M40 30c0-8 6-12 12-8 6-4 12 0 12 8 0 9-12 17-12 17S40 39 40 30z'/><path d='M232 22c0-7 5-10 10-7 5-3 10 0 10 7 0 8-10 15-10 15s-10-7-10-15z'/></g><g fill='%23f2a7c6'><circle cx='110' cy='34' r='7'/><circle cx='124' cy='30' r='7'/><circle cx='117' cy='44' r='7'/><circle cx='103' cy='40' r='7'/><circle cx='117' cy='37' r='5' fill='%23ffe08a'/></g><g fill='%23e78bb4'><path d='M180 46c-10-10-20-2-14 6 4 6 14 12 14 12s10-6 14-12c6-8-4-16-14-6z' opacity='.85'/></g><g fill='%23f6c46b'><path d='M270 44l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z'/></g></svg>");
+}
 :root{
   color-scheme:light;
   --font:"Cairo","Noto Sans Arabic","Segoe UI",Tahoma,-apple-system,system-ui,sans-serif;
@@ -446,12 +487,19 @@ window.SEED_READY = new Promise(function (resolve) {
   var done = false;
   function finish(ok) { if (done) return; done = true; resolve(ok); }
   function go() {
-    var sc = document.createElement('script');
-    sc.src = 'course-seed.js';
-    sc.async = true;
-    sc.onload = function () { finish(true); };
-    sc.onerror = function () { finish(false); };
-    (document.head || document.documentElement).appendChild(sc);
+    /* الاسم فيه هاش المحتوى: كل نسخة جديدة ليها اسم جديد، فالSW بيكاشها للأبد
+       من غير ما تحتاج تفريغ كاش، ولو النسخة الجديدة مش موجودة بنرجع للي قبلها. */
+    var names = ['course-seed.5a711c38.js', 'course-seed.js'];
+    function tryNext() {
+      if (!names.length) { finish(false); return; }
+      var sc = document.createElement('script');
+      sc.src = names.shift();
+      sc.async = true;
+      sc.onload = function () { finish(true); };
+      sc.onerror = tryNext;
+      (document.head || document.documentElement).appendChild(sc);
+    }
+    tryNext();
   }
   function after() { setTimeout(go, 0); }
   if (document.readyState === 'complete') after();
@@ -691,6 +739,29 @@ var LEVEL_LABEL = { A0: 'صفر', A1: 'مبتدئ', A2: 'أساسي', B1: 'مت�
 var LEVEL_LABEL_EN = { A0: 'Starter', A1: 'Beginner', A2: 'Elementary', B1: 'Intermediate', B2: 'Upper intermediate', C1: 'Advanced', C2: 'Mastery' };
 /* كود المستوى اللي بيتعرض في سطر المعلومات: A0 للكبار، وk1-3 للأطفال
    (الطفل عنده band اسمه «لعب» مش كود، فبنعرض الـid بدل الاسم) */
+/* ثيم الطفل: بيتحفظ لكل بروفايل لوحده، والطفل بيغيّره بنفسه */
+function activeKid() {
+  var p = (S.learner && S.learner.id) ? S.learner : (S.profile || {});
+  return p && p.is_child ? p : null;
+}
+function kidThemeKey(pid) { return 'lisan.kidtheme.' + (pid || 'anon'); }
+function kidThemeNow() {
+  var p = activeKid();
+  return p ? (readLS(kidThemeKey(p.id), '') || '') : '';
+}
+function applyKidTheme() {
+  var v = kidThemeNow();
+  try {
+    if (v === 'boy' || v === 'girl') document.documentElement.setAttribute('data-kid', v);
+    else document.documentElement.removeAttribute('data-kid');
+  } catch (e) {}
+}
+function setKidTheme(v) {
+  var p = activeKid();
+  if (!p) return;
+  writeLS(kidThemeKey(p.id), v === 'boy' || v === 'girl' ? v : '');
+  applyKidTheme();
+}
 function levelCode(L) {
   if (!L) return '';
   if (L.track === 'child' || /^k\d/.test(String(L.id || ''))) return String(L.id || '').toUpperCase();
@@ -5304,6 +5375,19 @@ views['/settings'] = function (root) {
     '<button class="btn ghost" id="pc-open" style="margin-top:10px">' + t('Add a child profile', 'ضيف حساب طفل') + '</button>' +
     '</div>' +
 
+    /* شكل التطبيق للطفل */
+    (function () {
+      var kid = activeKid();
+      if (!kid) return '';
+      var cur = kidThemeNow();
+      return '<div class="card" id="kidtheme-card"><h3 style="margin:0 0 4px">' + t('App colours', 'شكل التطبيق') + '</h3>' +
+        '<p class="tiny" style="margin:0 0 10px">' + t('Pick the colour you like. You can change it any time.', 'اختار اللون اللي يعجبك. تقدر تغيّره وقت ما تحب.') + '</p>' +
+        '<div class="row" style="gap:10px">' +
+        '<button class="btn ' + (cur === 'boy' ? 'teal' : 'ghost') + '" data-kidtheme="boy" style="flex:1;background:' + (cur === 'boy' ? '#2f7fc4' : '') + '">' + t('Blue', 'أزرق') + '</button>' +
+        '<button class="btn ' + (cur === 'girl' ? 'teal' : 'ghost') + '" data-kidtheme="girl" style="flex:1;background:' + (cur === 'girl' ? '#cf4a85' : '') + '">' + t('Pink', 'وردي') + '</button>' +
+        '</div></div>';
+    })() +
+
     /* ٠) دعوة حد */
     '<div class="card" id="invite-card"><h3 style="margin:0 0 4px">' + t('Invite someone', 'ادعو حد') + '</h3>' +
     '<p class="tiny" style="margin:0 0 10px">' + t('Registration is closed. An invite email lets one person set a password and get in.', 'التسجيل مقفول. الدعوة بتوصل على الإيميل، وصاحبها يحط باسوورد ويدخل.') + '</p>' +
@@ -5469,6 +5553,12 @@ views['/settings'] = function (root) {
         : t('Could not turn reminders on right now.', 'مش قادرين نشغل التذكير دلوقتي.');
     });
   };
+  $$('[data-kidtheme]', root).forEach(function (b) {
+    b.onclick = function () {
+      setKidTheme(b.getAttribute('data-kidtheme'));
+      views['/settings'](root);
+    };
+  });
   var bInv = $('#b-invite'), invEmail = $('#inv-email'), invMsg = $('#inv-msg');
   if (bInv) bInv.onclick = function () {
     var email = (invEmail && invEmail.value || '').trim().toLowerCase();
@@ -6256,6 +6346,7 @@ function watchDom() {
 function unwatchDom() { if (_i18nObs) { try { _i18nObs.disconnect(); } catch (e) {} _i18nObs = null; } }
 
 function route() {
+  try { applyKidTheme(); } catch (e) {}
   var hash = location.hash.replace(/^#/, '') || '/';
   var parts = hash.split('/').filter(Boolean);
   var key = parts.length ? '/' + parts[0] : '/';
