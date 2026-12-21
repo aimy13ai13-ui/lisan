@@ -4,6 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#f3f2fb" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="لسان" />
+<meta name="mobile-web-app-capable" content="yes" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -271,6 +276,17 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 .terms-body h4{font-size:15px;margin:14px 0 6px;}
 .btn.danger{background:var(--red-soft);color:var(--red);border-color:var(--red);}
 .danger-box{border:1px solid var(--red);background:var(--red-soft);border-radius:var(--r-sm);padding:12px 14px;}
+.install-hero{text-align:center;padding:8px 0 4px;}
+.install-hero img{width:96px;height:96px;border-radius:22px;box-shadow:var(--shadow);}
+.install-hero h1{font-size:26px;margin:14px 0 6px;}
+.steps-list{list-style:none;padding:0;margin:0 0 14px;}
+.steps-list li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--hair);}
+.steps-list li:first-child{border-top:0;}
+.steps-list .n{width:28px;height:28px;border-radius:999px;background:var(--brand);color:var(--on-brand);
+  display:grid;place-items:center;font-size:14px;font-weight:700;flex:none;}
+.steps-list .t{font-size:15px;line-height:1.7;}
+.share-ic{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
+  border:1px solid var(--hair2);border-radius:6px;vertical-align:-4px;margin:0 2px;}
 </style>
 </head>
 <body>
@@ -1022,6 +1038,102 @@ function askAI(mode, level, topic, messages) {
    ============================================================ */
 var S = { user: null, profile: null, progress: {}, completions: [] };
 var views = {};
+
+/* ============================================================
+   9أ) التثبيت: التطبيق بيتثبت على التليفون قبل الاستخدام
+   ============================================================ */
+var INSTALL_KEY = 'lisan.installed';
+var INSTALL_PROMPT = null;
+function isStandalone() {
+  try {
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+    if (window.matchMedia && window.matchMedia('(display-mode: fullscreen)').matches) return true;
+  } catch (e) {}
+  return !!(navigator.standalone === true);
+}
+function isIOS() {
+  var ua = navigator.userAgent || '';
+  if (/iPad|iPhone|iPod/.test(ua)) return true;
+  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+}
+function installConfirmed() { try { return localStorage.getItem(INSTALL_KEY) === '1'; } catch (e) { return false; } }
+function needsInstall() {
+  if (DEMO) return false;
+  if (isStandalone()) return false;
+  if (installConfirmed()) return false;
+  return true;
+}
+function postLoginRoute() {
+  return store.getConsents().then(function (cons) {
+    var ok = cons && cons.terms && cons.terms.decision === 'granted';
+    if (!ok) { go('/consent'); return; }
+    return store.needsPasswordChange().then(function (need) {
+      go(need ? '/set-password' : (S.profile && S.profile.level ? '/app' : '/placement'));
+    });
+  });
+}
+
+views['/install'] = function (root) {
+  var ios = isIOS();
+  var canPrompt = !!INSTALL_PROMPT;
+  var steps = ios
+    ? '<ul class="steps-list">' +
+      '<li><span class="n">١</span><span class="t">افتح التطبيق في سفاري، واضغط زر المشاركة ' +
+      '<span class="share-ic">↑</span> تحت.</span></li>' +
+      '<li><span class="n">٢</span><span class="t">اختار «إضافة إلى الشاشة الرئيسية».</span></li>' +
+      '<li><span class="n">٣</span><span class="t">اضغط «إضافة»، وبعدها افتح لسان من الشاشة الرئيسية.</span></li>' +
+      '</ul>' +
+      '<button class="btn teal" id="i-done">ثبتّ خلاص</button>' +
+      '<p class="tiny" style="margin:10px 0 0">لو لسه، كمّل الخطوات الأول وبعدين اضغط الزرار.</p>'
+    : '<p class="muted" style="margin:0 0 12px">التطبيق بيشتغل أحسن وهو مثبّت: بياخد مكانه على الشاشة، وبيفتح على طول من غير شريط المتصفح.</p>' +
+      '<button class="btn teal" id="i-install"' + (canPrompt ? '' : ' disabled') + '>ثبّت التطبيق</button>' +
+      '<p class="tiny" style="margin:10px 0 0">' + (canPrompt
+        ? 'لو الزر مش شغال، افتح قائمة المتصفح (⋮) واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'
+        : 'لو الزر مش شغال، افتح قائمة المتصفح (⋮) واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، وبعدها ارجع هنا.') + '</p>';
+
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="install-hero">' +
+    '<img src="./icon-192.png" alt="" />' +
+    '<h1>ثبّت لسان على تليفونك</h1>' +
+    '<p class="muted">خطوة واحدة قبل ما تبدأ.</p>' +
+    '</div>' +
+    '<div class="card">' + steps + '</div>' +
+    '<p class="tiny" style="text-align:center">بعد التثبيت، التطبيق بيفتح لوحده من الشاشة الرئيسية.</p>' +
+    '</div>';
+
+  if ($('#i-install')) {
+    $('#i-install').onclick = function () {
+      if (!INSTALL_PROMPT) { toast('افتح قائمة المتصفح واختار «تثبيت التطبيق».'); return; }
+      INSTALL_PROMPT.prompt();
+      INSTALL_PROMPT.userChoice.then(function () { INSTALL_PROMPT = null; });
+    };
+  }
+  if ($('#i-done')) {
+    $('#i-done').onclick = function () {
+      try { localStorage.setItem(INSTALL_KEY, '1'); } catch (e) {}
+      if (!S.user) { go('/login'); return; }
+      postLoginRoute();
+    };
+  }
+};
+
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  INSTALL_PROMPT = e;
+  var b = document.getElementById('i-install');
+  if (b) { b.disabled = false; }
+});
+window.addEventListener('appinstalled', function () {
+  try { localStorage.setItem(INSTALL_KEY, '1'); } catch (e) {}
+  INSTALL_PROMPT = null;
+  if (location.hash === '#/install') { if (S.user) postLoginRoute(); else go('/login'); }
+});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+
 
 views['/delete-account'] = function (root) {
   if (!S.user) return needLogin(root);
@@ -1906,13 +2018,7 @@ views['/login'] = function (root) {
       S.user = res.user;
       return loadUserData();
     }).then(function () {
-      return store.getConsents();
-    }).then(function (cons) {
-      var ok = cons && cons.terms && cons.terms.decision === 'granted';
-      if (!ok) { go('/consent'); return; }
-      return store.needsPasswordChange().then(function (need) {
-        go(need ? '/set-password' : (S.profile && S.profile.level ? '/app' : '/placement'));
-      });
+      return postLoginRoute();
     }).catch(function (e) {
       err.textContent = arError(e.message);
       btn.disabled = false;
@@ -2997,6 +3103,9 @@ function route() {
   var parts = hash.split('/').filter(Boolean);
   var key = parts.length ? '/' + parts[0] : '/';
   var arg = parts.length > 1 ? parts[1] : '';
+  if (S.user && needsInstall() && key !== '/install') {
+    if (location.hash !== '#/install') { location.hash = '#/install'; return; }
+  }
   var fn = views[key] || views['/'];
   var root = $('#app');
   try {
