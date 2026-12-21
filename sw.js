@@ -2,7 +2,7 @@
    وبيعدّي أي طلب برّه الموقع (Supabase وGroq والخطوط) زي ما هو.
    الصفحة والأيقونات والمانيفست بيتجابوا من الشبكة الأول،
    عشان أي تحديث في التطبيق أو الأيقونة يوصل من غير ما الكاش يعلّق عليه. */
-const CACHE = 'lisan-v5';
+const CACHE = 'lisan-v6';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -27,6 +27,19 @@ self.addEventListener('fetch', (e) => {
      ولو الـSW رد عليه بملف كامل التشغيل بيقف في النص. بنسيبها للشبكة. */
   const isMedia = /\.(mp4|webm|m4v|mov|mp3|ogg|wav|m4a)$/i.test(url.pathname);
   if (isMedia || req.headers.get('range')) return;
+
+  /* ملف الـseed اسمه فيه هاش المحتوى: cache-first، أول مرة بينزل وبعدها من الكاش
+     فورًا، ولما المحتوى يتغير الاسم بيتغير فمفيش نسخة قديمة عالقة. */
+  const isSeed = /course-seed\.[a-f0-9]{6,}\.js$/i.test(url.pathname);
+  if (isSeed) {
+    e.respondWith(
+      caches.match(req).then((hit) => hit || fetch(req).then((r) => {
+        if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+        return r;
+      }))
+    );
+    return;
+  }
 
   const isAsset = /\.(png|svg|webmanifest|js)$/i.test(url.pathname);
 
