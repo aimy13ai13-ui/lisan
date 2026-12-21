@@ -382,6 +382,7 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
   transform-origin:50% 50%;will-change:transform}
 #splash .s-tongue svg{width:100%;height:100%;display:block;transform:translateX(-10.5%);filter:drop-shadow(0 10px 34px rgba(0,0,0,.55))}
 #splash .s-tongue path{fill:#d8423b}
+#splash .s-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#07090b;display:block}
 #splash .s-mark{position:absolute;left:50%;top:50%;width:min(62vw,260px);transform:translate(-50%,-50%);opacity:0;color:#f4f6f8}
 #splash .s-mark svg{width:100%;height:auto;display:block}
 </style>
@@ -4914,50 +4915,92 @@ function runSplash() {
     return;
   }
 
-  var vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
-  var S = vw * 1.5;
-  /* مكان لسان اللوجو جوه العلامة: محسوب من مسارات العلامة نفسها */
-  var Wm = Math.min(vw * 0.62, 260), Hm = Wm * (174.83 / 220.66);
-  var mLeft = (vw - Wm) / 2, mTop = (vh - Hm) / 2;
-  var fx0 = 0.4080, fx1 = 0.5834, fy0 = 0.6662, fy1 = 0.9829;
-  var tw = (fx1 - fx0) * Wm, th = (fy1 - fy0) * Hm;
-  var mx = mLeft + ((fx0 + fx1) / 2) * Wm, my = mTop + ((fy0 + fy1) / 2) * Hm;
-  /* صندوق اللسان جوه مربع الأيقونة: 0.469 عرض، 0.524 طول، مركزه (0.6055، 0.608) */
-  var kx = tw / (0.469 * S), ky = th / (0.524 * S);
-  var tx = mx - vw / 2 - 0.1055 * S * kx, ty = my - vh / 2 - 0.108 * S * ky;
-  var T = function (dx, dy, r, sx, sy) {
-    return 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) rotate(' + r + 'deg) scale(' + sx + ',' + sy + ')';
-  };
-  var lickEnd = T(0.30 * S, 0.04 * S, 9, 1.02, 0.94);
 
-  var T1 = 880, T2 = 470;
-  if (tongue.animate) {
-    tongue.style.transform = T(-0.78 * S, 0.05 * S, -14, 1.10, 0.86);
-    tongue.animate([
-      { transform: T(-0.78 * S, 0.05 * S, -14, 1.10, 0.86), offset: 0 },
-      { transform: T(-0.30 * S, 0.00 * S, -6, 1.03, 0.97), offset: 0.38 },
-      { transform: T(0.22 * S, 0.02 * S, 6, 0.96, 1.05), offset: 0.74 },
-      { transform: lickEnd, offset: 1 }
-    ], { duration: T1, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'forwards' });
-    tongue.animate([
-      { transform: lickEnd, offset: 0 },
-      { transform: T(tx, ty, 0, kx.toFixed(4), ky.toFixed(4)), offset: 1 }
-    ], { duration: T2, delay: T1, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
-    flood.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
-      { duration: T1 - 40, delay: 40, easing: 'cubic-bezier(.35,0,.55,1)', fill: 'forwards' });
-    flood.animate([
-      { clipPath: 'circle(160vmax at ' + mx.toFixed(1) + 'px ' + my.toFixed(1) + 'px)' },
-      { clipPath: 'circle(0px at ' + mx.toFixed(1) + 'px ' + my.toFixed(1) + 'px)' }
-    ], { duration: 300, delay: T1 + 20, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
-    var tpath = tongue.querySelector('path');
-    if (tpath && tpath.animate) tpath.animate([{ fill: '#d8423b' }, { fill: '#f4f6f8' }],
-      { duration: 220, delay: T1 + T2 - 200, fill: 'forwards' });
-    tongue.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, delay: T1 + T2 - 30, fill: 'forwards' });
-    mark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: T1 + T2 - 60, fill: 'forwards' });
-  } else {
-    flood.style.display = 'none'; tongue.style.display = 'none'; mark.style.opacity = '1';
+  /* الافتتاحية بالفيديو: لو cold-open.mp4 موجود بنشغّله بدل اللسان المرسوم.
+     لو الملف مش موجود، أو المتصفح رفض التشغيل، أو مجاش منه فريم في ١٤٠٠ مللي،
+     بنرجع للسان المرسوم فورًا — التطبيق مبيستناش فيديو مش موجود. */
+  var vid = document.createElement('video');
+  vid.className = 's-video';
+  vid.muted = true;
+  vid.defaultMuted = true;
+  vid.setAttribute('muted', '');
+  vid.setAttribute('playsinline', '');
+  vid.setAttribute('webkit-playsinline', '');
+  vid.setAttribute('preload', 'auto');
+  vid.src = 'cold-open.mp4';
+  el.insertBefore(vid, el.firstChild);
+  var vidStarted = false;
+  var vidWatchdog = setTimeout(function () {
+    if (vidStarted) return;
+    try { vid.pause(); } catch (e) {}
+    if (vid.parentNode) vid.parentNode.removeChild(vid);
+    runCssLick();
+  }, 1400);
+  vid.addEventListener('playing', function () {
+    vidStarted = true;
+    clearTimeout(vidWatchdog);
+    flood.style.display = 'none'; tongue.style.display = 'none'; mark.style.display = 'none';
+    /* سقف ثانيتين من أول فريم: بنقطع في الآخر حتى لو الكليب أطول */
+    setTimeout(done, 2000);
+  });
+  vid.addEventListener('ended', done);
+  vid.addEventListener('error', function () {
+    if (vidStarted) return;
+    clearTimeout(vidWatchdog);
+    if (vid.parentNode) vid.parentNode.removeChild(vid);
+    runCssLick();
+  });
+  try {
+    var pr = vid.play();
+    if (pr && pr.catch) pr.catch(function () {});
+  } catch (e) {}
+
+  function runCssLick() {
+    var vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    var S = vw * 1.5;
+    /* مكان لسان اللوجو جوه العلامة: محسوب من مسارات العلامة نفسها */
+    var Wm = Math.min(vw * 0.62, 260), Hm = Wm * (174.83 / 220.66);
+    var mLeft = (vw - Wm) / 2, mTop = (vh - Hm) / 2;
+    var fx0 = 0.4080, fx1 = 0.5834, fy0 = 0.6662, fy1 = 0.9829;
+    var tw = (fx1 - fx0) * Wm, th = (fy1 - fy0) * Hm;
+    var mx = mLeft + ((fx0 + fx1) / 2) * Wm, my = mTop + ((fy0 + fy1) / 2) * Hm;
+    /* صندوق اللسان جوه مربع الأيقونة: 0.469 عرض، 0.524 طول، مركزه (0.6055، 0.608) */
+    var kx = tw / (0.469 * S), ky = th / (0.524 * S);
+    var tx = mx - vw / 2 - 0.1055 * S * kx, ty = my - vh / 2 - 0.108 * S * ky;
+    var T = function (dx, dy, r, sx, sy) {
+      return 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) rotate(' + r + 'deg) scale(' + sx + ',' + sy + ')';
+    };
+    var lickEnd = T(0.30 * S, 0.04 * S, 9, 1.02, 0.94);
+
+    var T1 = 880, T2 = 470;
+    if (tongue.animate) {
+      tongue.style.transform = T(-0.78 * S, 0.05 * S, -14, 1.10, 0.86);
+      tongue.animate([
+        { transform: T(-0.78 * S, 0.05 * S, -14, 1.10, 0.86), offset: 0 },
+        { transform: T(-0.30 * S, 0.00 * S, -6, 1.03, 0.97), offset: 0.38 },
+        { transform: T(0.22 * S, 0.02 * S, 6, 0.96, 1.05), offset: 0.74 },
+        { transform: lickEnd, offset: 1 }
+      ], { duration: T1, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'forwards' });
+      tongue.animate([
+        { transform: lickEnd, offset: 0 },
+        { transform: T(tx, ty, 0, kx.toFixed(4), ky.toFixed(4)), offset: 1 }
+      ], { duration: T2, delay: T1, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
+      flood.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+        { duration: T1 - 40, delay: 40, easing: 'cubic-bezier(.35,0,.55,1)', fill: 'forwards' });
+      flood.animate([
+        { clipPath: 'circle(160vmax at ' + mx.toFixed(1) + 'px ' + my.toFixed(1) + 'px)' },
+        { clipPath: 'circle(0px at ' + mx.toFixed(1) + 'px ' + my.toFixed(1) + 'px)' }
+      ], { duration: 300, delay: T1 + 20, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'forwards' });
+      var tpath = tongue.querySelector('path');
+      if (tpath && tpath.animate) tpath.animate([{ fill: '#d8423b' }, { fill: '#f4f6f8' }],
+        { duration: 220, delay: T1 + T2 - 200, fill: 'forwards' });
+      tongue.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 170, delay: T1 + T2 - 30, fill: 'forwards' });
+      mark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: T1 + T2 - 60, fill: 'forwards' });
+    } else {
+      flood.style.display = 'none'; tongue.style.display = 'none'; mark.style.opacity = '1';
+    }
+    setTimeout(done, T1 + T2 + 320);
   }
-  setTimeout(done, T1 + T2 + 320);
 }
 
 function maybeIntro() {
