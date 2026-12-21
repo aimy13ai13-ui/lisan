@@ -3441,6 +3441,11 @@ var COURSE = (function () {
       C.data = cached.data; C.ready = true; return Promise.resolve(C.data);
     }
     var seed = fromSeed(id);
+    /* المحتوى المحلي (الـseed) هو نفس محتوى الداتابيز، ومحمّل جوه التطبيق.
+       بنستخدمه فورًا بدل ما نستنى طلب شبكة تاني — ده اللي كان بيخلي فتح المستوى
+       يقف على «بنحمّل المستوى...» على نت الموبايل، واللي كان بيخلي الدوسة تبان
+       كأنها ماحصلتش. */
+    if (seed) { C.data = seed; C.ready = true; return Promise.resolve(seed); }
     if (DEMO || !SUPABASE_URL) {
       C.data = seed; C.ready = !!seed;
       return seed ? Promise.resolve(seed) : Promise.reject(new Error('مفيش محتوى محمّل'));
