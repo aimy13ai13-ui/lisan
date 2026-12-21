@@ -4,8 +4,22 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#f3f2fb" />
-<style id="cold-boot-css">html.cold-boot{background:#07090b}html.cold-boot body{background:#07090b!important}html.cold-boot #app{visibility:hidden}</style>
-<script>try{if(sessionStorage.getItem('lisan.splash.done')!=='1'){var _h=location.hash.replace(/^#/,'');if(!/^\/(lesson|exam|rescue)/.test(_h))document.documentElement.classList.add('cold-boot');}}catch(e){}</script>
+<style id="cold-boot-css">html.cold-boot{background:#07090b}html.cold-boot body{background:#07090b!important}</style>
+<script>
+/* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
+   بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
+try {
+  var _h = location.hash.replace(/^#/, '');
+  var _introDone = false;
+  try { _introDone = localStorage.getItem('lisan.intro.done') === '1'; } catch (e2) {}
+  var _splashDone = false;
+  try { _splashDone = sessionStorage.getItem('lisan.splash.done') === '1'; } catch (e3) {}
+  if (!_introDone && !_splashDone && !/^\/(lesson|exam|rescue)/.test(_h)) {
+    document.documentElement.classList.add('cold-boot');
+  }
+} catch (e) {}
+setTimeout(function () { try { document.documentElement.classList.remove('cold-boot'); } catch (e) {} }, 1500);
+</script>
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="apple-touch-icon" href="./icon-192.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -498,9 +512,9 @@ window.KIDS_READY = new Promise(function (resolve) {
     sc.onerror = function () { finish(false); };
     (document.head || document.documentElement).appendChild(sc);
   }
-  function after() { setTimeout(go, 0); }
-  if (document.readyState === 'complete') after();
-  else window.addEventListener('load', after, { once: true });
+  function after() { setTimeout(go, 30); }
+  if (document.readyState !== 'loading') after();
+  else document.addEventListener('DOMContentLoaded', after, { once: true });
 });
 window.SEED_READY = new Promise(function (resolve) {
   var done = false;
@@ -5324,7 +5338,11 @@ function lickSound() {
 var SPLASH_RED = '#cf3f3c';
 function runSplash() {
   try {
-    if (localStorage.getItem('lisan.intro.done') === '1') return;
+    document.documentElement.classList.remove('cold-boot');
+    if (localStorage.getItem('lisan.intro.done') === '1') {
+      try { sessionStorage.setItem('lisan.splash.done', '1'); } catch (e) {}
+      return;
+    }
   } catch (e) {}
   var h = (location.hash || '').replace(/^#/, '');
   if (/^\/(lesson|exam|rescue)/.test(h)) return;   /* مش بنقطع حد في نص الدرس */
@@ -5349,12 +5367,13 @@ function runSplash() {
 
   var done = function () {
     try { localStorage.setItem('lisan.intro.done', '1'); } catch (e) {}
+    try { sessionStorage.setItem('lisan.splash.done', '1'); } catch (e) {}
     el.classList.add('gone');
     document.documentElement.classList.remove('cold-boot');
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 280);
   };
-  /* لو حصل أي عطل في الافتتاحية، التطبيق ميفضلش مخفي */
-  setTimeout(function () { document.documentElement.classList.remove('cold-boot'); }, 4500);
+  /* لو حصل أي عطل في الافتتاحية، التطبيق ميفضلش مستخبي */
+  setTimeout(function () { document.documentElement.classList.remove('cold-boot'); }, 900);
 
   if (reduce) {
     setTimeout(done, 620);
@@ -5386,12 +5405,12 @@ function runSplash() {
     try { vid.pause(); } catch (e) {}
     if (vid.parentNode) vid.parentNode.removeChild(vid);
     done();
-  }, 1400);
+  }, 800);
   vid.addEventListener('playing', function () {
     vidStarted = true; vidAt = Date.now();
     clearTimeout(vidWatchdog);
     /* الكليب المعتمد ٦.٨ ثانية؛ بنقفل على نهايته، وسقف أمان لو النهاية ماجتش */
-    setTimeout(done, 8000);
+    setTimeout(done, 5000);
   });
   vid.addEventListener('ended', done);
   /* ضغطة في أي حتة تخطّي الافتتاحية */
