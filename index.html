@@ -1586,7 +1586,7 @@ function demoReply(mode) {
   return "That's a good start! Tell me more about your day. What did you do this morning?";
 }
 
-function askAI(mode, level, topic, messages) {
+function askAI(mode, level, topic, messages, ctx) {
   if (DEMO) return Promise.resolve(demoReply(mode));
   return loadSupabase().then(function (c) {
     return c.auth.getSession();
@@ -1601,7 +1601,7 @@ function askAI(mode, level, topic, messages) {
           Authorization: 'Bearer ' + token,
           apikey: SUPABASE_ANON_KEY
         },
-        body: JSON.stringify({ mode: mode, level: level, topic: topic || '', messages: messages })
+        body: JSON.stringify({ mode: mode, level: level, topic: topic || '', messages: messages, context: ctx || '' })
       }).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (data) {
           if (!r.ok) {
@@ -4987,14 +4987,52 @@ function bubble(role, text) {
    الترحيب بيتحفظ كرسالة، فمابيتكررش بعد كده. */
 var LISAN_WELCOME = "I'm Lisan. This is where we talk. Say anything, in English or Arabic, and I'll take it from there.";
 
+/* سياق المستوى للشات: عنوان المستوى، المراحل، كلمات دروسه، وسطر حوار.
+   ده اللي بيخلي المحادثة تتكلم بمفردات المستوى ومواقفه مش شات عام. */
+function levelChatContext(level) {
+  try {
+    var d = COURSE.data();
+    if (!d) return { key: level, title: '', ctx: '' };
+    var L = d.level || {};
+    var words = [], seen = {};
+    (d.lessons || []).forEach(function (l) {
+      (l.steps || []).forEach(function (st) {
+        (st.items || []).forEach(function (it) {
+          var en = String((it && it.en) || '').trim();
+          if (!en || seen[en.toLowerCase()]) return;
+          seen[en.toLowerCase()] = 1;
+          if (words.length < 28) words.push(en + ' = ' + String(it.ar || ''));
+        });
+      });
+    });
+    var stages = (d.stages || []).map(function (s) { return s.title || ''; }).filter(Boolean).slice(0, 4);
+    var convo = '';
+    var c0 = (d.conversations || [])[0];
+    if (c0 && Array.isArray(c0.lines) && c0.lines.length) {
+      convo = c0.lines.slice(0, 4).map(function (x) { return String(x.en || x.text || '') + ' / ' + String(x.ar || ''); }).join(' | ');
+    }
+    var parts = [];
+    parts.push('LEVEL: ' + (L.id || level) + ' — ' + (L.title_en || '') + ' / ' + (L.title_ar || '') + (L.cefr ? ' (' + L.cefr + ')' : ''));
+    if (L.can_do_ar) parts.push('CAN DO: ' + L.can_do_ar);
+    if (stages.length) parts.push('STAGES: ' + stages.join(' · '));
+    if (words.length) parts.push('LEVEL VOCABULARY (use these, do not go far beyond): ' + words.join('; '));
+    if (convo) parts.push('A DIALOGUE FROM THIS LEVEL: ' + convo);
+    return { key: String(L.id || level), title: (L.title_ar || '') + (L.title_en ? ' · ' + L.title_en : ''), ctx: parts.join('\n') };
+  } catch (e) { return { key: level, title: '', ctx: '' }; }
+}
+
 function chatScreen(root, cfg) {
   if (!S.user) return needLogin(root);
   var level = (S.profile && S.profile.level) || 'A1';
   var lesson = nextLesson(level, S.completions.map(function (c) { return c.lessonId; }));
   var topic = cfg.useTopic ? lesson.title : '';
+  /* كل مستوى ليه محادثته: تاريخ لوحده، ومفتاحه فيه المستوى */
+  var LCTX = levelChatContext(level);
+  var chatKind = cfg.kind + ':' + (LCTX.key || level);
 
   root.innerHTML = '<div class="wrap">' +
     '<div class="appbar"><span class="brand">' + esc(cfg.title) + '</span>' +
+    '<span class="tiny" id="chat-lvl" style="margin-inline-start:8px">' + esc(LCTX.title || level) + '</span>' +
     '<span class="chat-face" id="chat-face" aria-hidden="true">' + TONGUE_SVG + '</span>' +
     userPill() + '</div>' +
     tabs(cfg.tab) +
@@ -5029,7 +5067,7 @@ function chatScreen(root, cfg) {
     return b;
   }
 
-  store.getMessages(S.user.id, cfg.kind).then(function (list) {
+  store.getMessages(S.user.id, chatKind).then(function (list) {
     if (!list.length) {
       add('assistant', LISAN_WELCOME);
       store.addMessage(S.user.id, cfg.kind, { role: 'assistant', content: LISAN_WELCOME }).catch(function () {});
@@ -5048,15 +5086,15 @@ function chatScreen(root, cfg) {
     box.insertAdjacentHTML('beforeend', '<div class="bubble a" id="thinking">...</div>');
     window.scrollTo(0, document.body.scrollHeight);
 
-    store.addMessage(S.user.id, cfg.kind, { role: 'user', content: text }).catch(function () {});
-    store.getMessages(S.user.id, cfg.kind).then(function (list) {
+    store.addMessage(S.user.id, chatKind, { role: 'user', content: text }).catch(function () {});
+    store.getMessages(S.user.id, chatKind).then(function (list) {
       var history = list.slice(-10).map(function (m) { return { role: m.role, content: m.content }; });
-      return askAI(cfg.mode, level, topic, history);
+      return askAI(cfg.mode, level, topic, history, LCTX.ctx);
     }).then(function (reply) {
       var th = $('#thinking');
       if (th) th.remove();
       add('assistant', reply);
-      store.addMessage(S.user.id, cfg.kind, { role: 'assistant', content: reply }).catch(function () {});
+      store.addMessage(S.user.id, chatKind, { role: 'assistant', content: reply }).catch(function () {});
       if (cfg.speakReplies && speakOn()) SPEAK.say(reply);
     }).catch(function (e) {
       var th = $('#thinking');
