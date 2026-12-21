@@ -4,7 +4,20 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#f3f2fb" />
-<style id="cold-boot-css">html.cold-boot{background:#07090b}html.cold-boot body{background:#07090b!important}</style>
+<style id="cold-boot-css">html.cold-boot{background:#07090b}html.cold-boot body{background:#07090b!important}
+/* كليبات الأطفال: تايلز الكلمات + الصورة الكبيرة */
+.kw-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.kw-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px 8px;border:1px solid var(--hair);border-radius:16px;background:var(--card,#fff);font:inherit;color:inherit;cursor:pointer}
+.kw-tile img{width:86px;height:86px;object-fit:contain;display:block}
+.kw-tile .kw-en{font-weight:800;font-size:15px}
+.kw-tile .kw-ar{font-size:13px;opacity:.72}
+.kw-tile.on{outline:3px solid var(--brand);outline-offset:1px}
+#kv-now{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:4px;background:rgba(8,10,12,.62);color:#fff}
+#kv-now.on{display:flex}
+#kv-now img{width:58%;max-width:220px;border-radius:18px;background:#fff;display:block}
+#kv-now b{font-size:26px;line-height:1.1}
+#kv-now span{font-size:18px;opacity:.85}
+</style>
 <script>
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -5992,20 +6005,24 @@ function videosForLevel(level) {
    مفيش تشغيل تلقائي: الطفل بيدوس على الكارت.
    ============================================================ */
 var KID_VIDEOS = [
-  { id: 'colors', title_en: 'Colors', title_ar: 'الألوان', dur: 19,
-    words: [['Red', 'أحمر'], ['Blue', 'أزرق'], ['Green', 'أخضر'], ['Yellow', 'أصفر']] },
-  { id: 'animals', title_en: 'Animals', title_ar: 'الحيوانات', dur: 19,
-    words: [['Cat', 'قطة'], ['Dog', 'كلب'], ['Duck', 'بطة'], ['Fish', 'سمكة']] },
-  { id: 'numbers', title_en: 'Numbers', title_ar: 'الأرقام', dur: 24,
-    words: [['One', 'واحد'], ['Two', 'اتنين'], ['Three', 'تلاتة'], ['Four', 'أربعة'], ['Five', 'خمسة']] },
-  { id: 'shapes', title_en: 'Shapes', title_ar: 'الأشكال', dur: 19,
-    words: [['Circle', 'دايرة'], ['Square', 'مربع'], ['Triangle', 'مثلث'], ['Star', 'نجمة']] },
-  { id: 'food', title_en: 'Food', title_ar: 'الأكل', dur: 19,
-    words: [['Apple', 'تفاحة'], ['Banana', 'موزة'], ['Milk', 'لبن'], ['Bread', 'عيش']] },
-  { id: 'weather', title_en: 'Weather', title_ar: 'الجو', dur: 19,
-    words: [['Sun', 'شمس'], ['Cloud', 'سحابة'], ['Rain', 'مطر'], ['Moon', 'قمر']] },
-  { id: 'vehicles', title_en: 'Vehicles', title_ar: 'المواصلات', dur: 19,
-    words: [['Car', 'عربية'], ['Bus', 'أتوبيس'], ['Plane', 'طيارة'], ['Boat', 'مركب']] }
+  { id: "colors", title_en: "Colors", title_ar: "الألوان", dur: 19,
+    words: [{ en: "Red", ar: "أحمر", start: 2.2, end: 5.8, thumb: 'colors-0.png' }, { en: "Blue", ar: "أزرق", start: 5.8, end: 9.4, thumb: 'colors-1.png' }, { en: "Green", ar: "أخضر", start: 9.4, end: 13.0, thumb: 'colors-2.png' }, { en: "Yellow", ar: "أصفر", start: 13.0, end: 16.6, thumb: 'colors-3.png' }] },
+  { id: "animals", title_en: "Animals", title_ar: "الحيوانات", dur: 19,
+    words: [{ en: "Cat", ar: "قطة", start: 2.2, end: 5.8, thumb: 'animals-0.png' }, { en: "Dog", ar: "كلب", start: 5.8, end: 9.4, thumb: 'animals-1.png' }, { en: "Duck", ar: "بطة", start: 9.4, end: 13.0, thumb: 'animals-2.png' }, { en: "Fish", ar: "سمكة", start: 13.0, end: 16.6, thumb: 'animals-3.png' }] },
+  { id: "numbers", title_en: "Numbers", title_ar: "الأرقام", dur: 23,
+    words: [{ en: "One", ar: "واحد", start: 2.2, end: 5.8, thumb: 'numbers-0.png' }, { en: "Two", ar: "اتنين", start: 5.8, end: 9.4, thumb: 'numbers-1.png' }, { en: "Three", ar: "تلاتة", start: 9.4, end: 13.0, thumb: 'numbers-2.png' }, { en: "Four", ar: "أربعة", start: 13.0, end: 16.6, thumb: 'numbers-3.png' }, { en: "Five", ar: "خمسة", start: 16.6, end: 20.2, thumb: 'numbers-4.png' }] },
+  { id: "shapes", title_en: "Shapes", title_ar: "الأشكال", dur: 19,
+    words: [{ en: "Circle", ar: "دايرة", start: 2.2, end: 5.8, thumb: 'shapes-0.png' }, { en: "Square", ar: "مربع", start: 5.8, end: 9.4, thumb: 'shapes-1.png' }, { en: "Triangle", ar: "مثلث", start: 9.4, end: 13.0, thumb: 'shapes-2.png' }, { en: "Star", ar: "نجمة", start: 13.0, end: 16.6, thumb: 'shapes-3.png' }] },
+  { id: "food", title_en: "Food", title_ar: "الأكل", dur: 19,
+    words: [{ en: "Apple", ar: "تفاحة", start: 2.2, end: 5.8, thumb: 'food-0.png' }, { en: "Banana", ar: "موزة", start: 5.8, end: 9.4, thumb: 'food-1.png' }, { en: "Milk", ar: "لبن", start: 9.4, end: 13.0, thumb: 'food-2.png' }, { en: "Bread", ar: "عيش", start: 13.0, end: 16.6, thumb: 'food-3.png' }] },
+  { id: "weather", title_en: "Weather", title_ar: "الجو", dur: 19,
+    words: [{ en: "Sun", ar: "شمس", start: 2.2, end: 5.8, thumb: 'weather-0.png' }, { en: "Cloud", ar: "سحابة", start: 5.8, end: 9.4, thumb: 'weather-1.png' }, { en: "Rain", ar: "مطر", start: 9.4, end: 13.0, thumb: 'weather-2.png' }, { en: "Moon", ar: "قمر", start: 13.0, end: 16.6, thumb: 'weather-3.png' }] },
+  { id: "vehicles", title_en: "Vehicles", title_ar: "المواصلات", dur: 19,
+    words: [{ en: "Car", ar: "عربية", start: 2.2, end: 5.8, thumb: 'vehicles-0.png' }, { en: "Bus", ar: "أتوبيس", start: 5.8, end: 9.4, thumb: 'vehicles-1.png' }, { en: "Plane", ar: "طيارة", start: 9.4, end: 13.0, thumb: 'vehicles-2.png' }, { en: "Boat", ar: "مركب", start: 13.0, end: 16.6, thumb: 'vehicles-3.png' }] },
+  { id: "farm", title_en: "Farm animals", title_ar: "حيوانات المزرعة", dur: 19,
+    words: [{ en: "Cow", ar: "بقرة", start: 2.2, end: 5.8, thumb: 'farm-0.png' }, { en: "Sheep", ar: "خروف", start: 5.8, end: 9.4, thumb: 'farm-1.png' }, { en: "Hen", ar: "فرخة", start: 9.4, end: 13.0, thumb: 'farm-2.png' }, { en: "Horse", ar: "حصان", start: 13.0, end: 16.6, thumb: 'farm-3.png' }] },
+  { id: "forest", title_en: "Forest animals", title_ar: "حيوانات الغابة", dur: 19,
+    words: [{ en: "Bear", ar: "دب", start: 2.2, end: 5.8, thumb: 'forest-0.png' }, { en: "Fox", ar: "تعلب", start: 5.8, end: 9.4, thumb: 'forest-1.png' }, { en: "Squirrel", ar: "سنجاب", start: 9.4, end: 13.0, thumb: 'forest-2.png' }, { en: "Deer", ar: "غزال", start: 13.0, end: 16.6, thumb: 'forest-3.png' }] },
 ];
 function kidVideoById(id) {
   for (var i = 0; i < KID_VIDEOS.length; i++) if (KID_VIDEOS[i].id === id) return KID_VIDEOS[i];
@@ -6034,63 +6051,104 @@ views['/kidvideo'] = function (root, arg) {
       '<div class="card"><h2>' + t('Clip not found', 'الكليب مش موجود') + '</h2></div></div>';
     return;
   }
+  /* الطفل بيختار الحيوان بنفسه: تايل بصورة، يدوس عليه، الكليب بيروح لنقطة الكلمة
+     وبيشتغل بصوت، والصورة الكبيرة بتظهر مع الاسم. ولو مالمسش حاجة، الكليب بيلف
+     لوحده مكتوم (iOS وأندرويد بيمنعوا التشغيل التلقائي بالصوت). */
+  var tiles = v.words.map(function (w, i) {
+    return '<button class="kw-tile" data-i="' + i + '" aria-label="' + esc(w.en) + '">' +
+      '<img src="' + esc(w.thumb) + '" alt="" loading="lazy" />' +
+      '<span class="kw-en">' + esc(w.en) + '</span>' +
+      '<span class="kw-ar" data-notrans>' + esc(w.ar) + '</span></button>';
+  }).join('');
+
   root.innerHTML = '<div class="wrap">' + appbar(v.title_en + ' · ' + v.title_ar, '/videos') +
-    /* الفيديو بيشتغل من غير صوت ومن غير لمسة: iOS بيمنع التشغيل التلقائي بالصوت،
-       فبنسيبه مكتوم (مسموح) وبنفتح الصوت بأول لمسة على الشاشة. الصور بتتغير
-       حتى لو الطفل لمسش حاجة، والكليب بيلف على نفسه. */
     '<div class="card" style="padding:0;overflow:hidden;position:relative">' +
     '<video id="kv" autoplay muted loop playsinline webkit-playsinline preload="auto" ' +
     'poster="kids-' + v.id + '.jpg?v=2" ' +
     'style="width:100%;display:block;aspect-ratio:1/1;background:#000">' +
     '<source src="kids-' + v.id + '.mp4?v=2" type="video/mp4" /></video>' +
+    '<div id="kv-now"></div>' +
     '<button id="kv-sound" aria-label="' + t('Sound', 'الصوت') + '" ' +
-    'style="position:absolute;inset-inline-end:12px;bottom:12px;z-index:2;border:0;border-radius:999px;' +
-    'padding:9px 14px;font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(0,0,0,.62);' +
-    'backdrop-filter:blur(6px)">🔇 ' + t('Sound off · tap for sound', 'الصوت مقفول · دوس للصوت') + '</button>' +
+    'style="position:absolute;inset-inline-end:12px;bottom:12px;z-index:3;border:0;border-radius:999px;' +
+    'padding:9px 14px;font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(0,0,0,.62)">🔇 ' +
+    t('Sound off · tap for sound', 'الصوت مقفول · دوس للصوت') + '</button>' +
     '</div>' +
-    '<div class="card"><h3 style="margin:0 0 8px">' + t('Words in this clip', 'كلمات الكليب') + '</h3>' +
-    v.words.map(function (w) {
-      return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--hair)">' +
-        '<b>' + esc(w[0]) + '</b><span class="tiny" data-notrans>' + esc(w[1]) + '</span></div>';
-    }).join('') +
-    '<p class="tiny" style="margin:10px 0 0">' + t('Tap the speaker to hear the word again.', 'دوس على السماعة تسمع الكلمة تاني.') + '</p>' +
-    '<div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">' +
-    v.words.map(function (w) { return '<button class="btn ghost" data-say="' + esc(w[0]) + '">🔊 ' + esc(w[0]) + '</button>'; }).join('') +
-    '</div></div>';
-  root.querySelectorAll('[data-say]').forEach(function (b) {
-    b.onclick = function () { try { speak(b.getAttribute('data-say'), 'en'); } catch (e) {} };
-  });
+    '<div class="card"><h3 style="margin:0 0 4px">' + t('Pick an animal', 'اختار حيوان') + '</h3>' +
+    '<p class="tiny" style="margin:0 0 4px">' + t('Tap a picture: the clip jumps to it, says it, and shows it big.', 'دوس على صورة: الكليب بيروح لها، بيقول اسمها، وبيوريها كبيرة.') + '</p>' +
+    '<div class="kw-grid">' + tiles + '</div></div>' +
+    '</div>';
 
   var vd = root.querySelector('#kv');
   var sb = root.querySelector('#kv-sound');
+  var now = root.querySelector('#kv-now');
+  var cur = null, resumeTimer = null;
+
   function kick() { try { var pr = vd.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
-  function soundOn() {
-    try { vd.muted = false; vd.volume = 1; } catch (e) {}
+  function soundLabel(on) {
+    if (sb) sb.textContent = on ? ('🔊 ' + t('Sound on', 'الصوت شغال')) : ('🔇 ' + t('Sound off · tap for sound', 'الصوت مقفول · دوس للصوت'));
+  }
+  function soundOn() { try { vd.muted = false; vd.volume = 1; } catch (e) {} soundLabel(true); kick(); }
+  function soundOff() { try { vd.muted = true; } catch (e) {} soundLabel(false); }
+
+  function playWord(i) {
+    var w = v.words[i];
+    if (!w) return;
+    if (resumeTimer) { clearTimeout(resumeTimer); resumeTimer = null; }
+    cur = w;
+    root.querySelectorAll('.kw-tile').forEach(function (b, j) { b.classList.toggle('on', j === i); });
+    now.innerHTML = '<img src="' + esc(w.thumb) + '" alt="" />' +
+      '<b>' + esc(w.en) + '</b><span data-notrans>' + esc(w.ar) + '</span>';
+    now.classList.add('on');
+    try { vd.muted = false; vd.volume = 1; vd.loop = false; vd.currentTime = w.start; } catch (e) {}
+    soundLabel(true);
     kick();
-    if (sb) { sb.textContent = '🔊 ' + t('Sound on', 'الصوت شغال'); }
+    /* لو المتصفح تجاهل القفزة (لسه بيحمّل، أو اللمس جه بدري)، بنعيدها مرة واحدة */
+    setTimeout(function () {
+      try {
+        if (cur === w && Math.abs(vd.currentTime - w.start) > 1.2) { vd.currentTime = w.start; kick(); }
+      } catch (e) {}
+    }, 280);
   }
-  function soundOff() {
-    try { vd.muted = true; } catch (e) {}
-    if (sb) { sb.textContent = '🔇 ' + t('Sound off · tap for sound', 'الصوت مقفول · دوس للصوت'); }
+  function backToLoop() {
+    now.classList.remove('on');
+    cur = null;
+    try { vd.loop = true; vd.muted = true; vd.currentTime = 0; } catch (e) {}
+    soundLabel(false);
+    kick();
   }
+
   if (vd) {
     kick();
     vd.addEventListener('canplay', kick);
     vd.addEventListener('loadeddata', kick);
-    /* أول لمسة في أي مكان في الشاشة بتفتح الصوت — مش لازم الطفل يدوس على الفيديو */
+    vd.addEventListener('timeupdate', function () {
+      if (!cur) return;
+      if (vd.currentTime >= (cur.end - 0.06)) {
+        try { vd.pause(); } catch (e) {}
+        cur = null;
+        resumeTimer = setTimeout(backToLoop, 900);
+      }
+    });
+    vd.addEventListener('click', function () {
+      if (now.classList.contains('on')) { backToLoop(); return; }
+      if (vd.muted) soundOn(); else soundOff();
+    });
     var firstTouch = function () {
       document.removeEventListener('pointerdown', firstTouch, true);
       document.removeEventListener('touchstart', firstTouch, true);
-      if (vd.muted) soundOn();
+      if (vd.muted && !cur) soundOn();
     };
     document.addEventListener('pointerdown', firstTouch, true);
     document.addEventListener('touchstart', firstTouch, true);
-    vd.addEventListener('click', function () { if (vd.muted) soundOn(); else soundOff(); });
   }
+  if (now) now.onclick = function () { backToLoop(); };
   if (sb) sb.onclick = function (ev) {
     ev.stopPropagation();
     if (vd && vd.muted) soundOn(); else soundOff();
   };
+  root.querySelectorAll('.kw-tile').forEach(function (b) {
+    b.onclick = function () { playWord(parseInt(b.getAttribute('data-i'), 10) || 0); };
+  });
 };
 
 views['/videos'] = function (root) {
