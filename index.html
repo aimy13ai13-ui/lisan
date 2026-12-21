@@ -2881,6 +2881,9 @@ views['/tools'] = function (root) {
       if (window.LISAN_THEME) window.LISAN_THEME.set(b.getAttribute('data-t'));
       paintThemeSeg();
   paintThemeSeg();
+    };
+  });
+
   (function loadConsents() {
     var box = $('#consent-box');
     if (!box) return;
@@ -2916,8 +2919,6 @@ views['/tools'] = function (root) {
     }
     store.getConsents().then(render).catch(function () { box.innerHTML = '<p class="tiny">مش قادر أحمّل الموافقات دلوقتي.</p>'; });
   })();
-    };
-  });
 
   if ($('#c-url')) $('#c-url').onclick = function () { copyText(pageUrl()); };
   $('#c-sql').onclick = function () { copyText(sql); };
