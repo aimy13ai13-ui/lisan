@@ -1,0 +1,1022 @@
+{
+  "_readme": "A0.3 — هيكل فاضي للفريق المنهج يملاه. كل TODO لازم يتشال. الأسماء والـ ids ثابتة زي ما هي عشان اللودر والبناء يشتغلوا من غير تعديل كود.",
+  "level": {
+    "id": "a0-3",
+    "track": "adult",
+    "band": "A0",
+    "ordinal": 3,
+    "title_ar": "TODO: عنوان المستوى (نفس أسلوب a0-1 وa0-2: أسبوع + اللي بيعمله)",
+    "title_en": "TODO: English title",
+    "cefr": "A0 (pre-A1)",
+    "hours": 20,
+    "minutes_per_lesson": 17,
+    "sessions_planned": 47,
+    "replays_per_lesson": 3,
+    "guardian_required": false,
+    "can_do_ar": "TODO: جملة واحدة تقول المتعلم بيعمل إيه بعد المستوى ده",
+    "prereq_level_id": "a0-2",
+    "status": "draft",
+    "badge": {
+      "key": "TODO",
+      "name_ar": "TODO",
+      "display_ar": "TODO",
+      "meaning_ar": "TODO",
+      "award_on": "all_stage_exams_and_level_exam_pass"
+    },
+    "reward_coins": 50,
+    "stages_count": 3
+  },
+  "stages": [
+    {
+      "id": "a0-3-st1",
+      "level_id": "a0-3",
+      "ordinal": 1,
+      "title_ar": "TODO: عنوان المرحلة الأولى",
+      "can_do_ar": "TODO: اللي المتعلم يقدر يعمله بعد المرحلة دي",
+      "lessons": [
+        "a0-3-l01",
+        "a0-3-l02",
+        "a0-3-l03"
+      ]
+    },
+    {
+      "id": "a0-3-st2",
+      "level_id": "a0-3",
+      "ordinal": 2,
+      "title_ar": "TODO: عنوان المرحلة التانية",
+      "can_do_ar": "TODO: اللي المتعلم يقدر يعمله بعد المرحلة دي",
+      "lessons": [
+        "a0-3-l04",
+        "a0-3-l05",
+        "a0-3-l06"
+      ]
+    },
+    {
+      "id": "a0-3-st3",
+      "level_id": "a0-3",
+      "ordinal": 3,
+      "title_ar": "TODO: عنوان المرحلة التالتة",
+      "can_do_ar": "TODO: اللي المتعلم يقدر يعمله بعد المرحلة دي",
+      "lessons": [
+        "a0-3-l07",
+        "a0-3-l08",
+        "a0-3-l09",
+        "a0-3-l10"
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "a0-3-l01",
+      "ordinal": 1,
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st1",
+      "stage": 1,
+      "title_ar": "TODO: عنوان الدرس",
+      "title_en": "TODO: English title",
+      "goal_ar": "TODO: الدرس بيعلم إيه في جملة",
+      "minutes": 17,
+      "guardian_required": false,
+      "steps": [
+        {
+          "kind": "warmup",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "conversation",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "listen",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "teach",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "drill",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "read",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "exit",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        }
+      ]
+    },
+    {
+      "id": "a0-3-l02",
+      "ordinal": 2,
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st1",
+      "stage": 1,
+      "title_ar": "TODO: عنوان الدرس",
+      "title_en": "TODO: English title",
+      "goal_ar": "TODO: الدرس بيعلم إيه في جملة",
+      "minutes": 17,
+      "guardian_required": false,
+      "steps": [
+        {
+          "kind": "warmup",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "conversation",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "listen",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "teach",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "drill",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "read",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "exit",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        }
+      ]
+    },
+    {
+      "id": "a0-3-l03",
+      "ordinal": 3,
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st1",
+      "stage": 1,
+      "title_ar": "TODO: عنوان الدرس",
+      "title_en": "TODO: English title",
+      "goal_ar": "TODO: الدرس بيعلم إيه في جملة",
+      "minutes": 17,
+      "guardian_required": false,
+      "steps": [
+        {
+          "kind": "warmup",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "conversation",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "listen",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "teach",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "drill",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "read",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "exit",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        }
+      ]
+    },
+    {
+      "id": "a0-3-l04",
+      "ordinal": 4,
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st2",
+      "stage": 2,
+      "title_ar": "TODO: عنوان الدرس",
+      "title_en": "TODO: English title",
+      "goal_ar": "TODO: الدرس بيعلم إيه في جملة",
+      "minutes": 17,
+      "guardian_required": false,
+      "steps": [
+        {
+          "kind": "warmup",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "conversation",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "listen",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "teach",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "drill",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "read",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "exit",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        }
+      ]
+    },
+    {
+      "id": "a0-3-l05",
+      "ordinal": 5,
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st2",
+      "stage": 2,
+      "title_ar": "TODO: عنوان الدرس",
+      "title_en": "TODO: English title",
+      "goal_ar": "TODO: الدرس بيعلم إيه في جملة",
+      "minutes": 17,
+      "guardian_required": false,
+      "steps": [
+        {
+          "kind": "warmup",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "conversation",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "listen",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "teach",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "drill",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "read",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "exit",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        }
+      ]
+    },
+    {
+      "id": "a0-3-l06",
+      "ordinal": 6,
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st2",
+      "stage": 2,
+      "title_ar": "TODO: عنوان الدرس",
+      "title_en": "TODO: English title",
+      "goal_ar": "TODO: الدرس بيعلم إيه في جملة",
+      "minutes": 17,
+      "guardian_required": false,
+      "steps": [
+        {
+          "kind": "warmup",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "conversation",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "listen",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "teach",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "drill",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "read",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "exit",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        }
+      ]
+    },
+    {
+      "id": "a0-3-l07",
+      "ordinal": 7,
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st3",
+      "stage": 3,
+      "title_ar": "TODO: عنوان الدرس",
+      "title_en": "TODO: English title",
+      "goal_ar": "TODO: الدرس بيعلم إيه في جملة",
+      "minutes": 17,
+      "guardian_required": false,
+      "steps": [
+        {
+          "kind": "warmup",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "conversation",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "listen",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "teach",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "drill",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "read",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "exit",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        }
+      ]
+    },
+    {
+      "id": "a0-3-l08",
+      "ordinal": 8,
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st3",
+      "stage": 3,
+      "title_ar": "TODO: عنوان الدرس",
+      "title_en": "TODO: English title",
+      "goal_ar": "TODO: الدرس بيعلم إيه في جملة",
+      "minutes": 17,
+      "guardian_required": false,
+      "steps": [
+        {
+          "kind": "warmup",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "conversation",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "listen",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "teach",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "drill",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "read",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "exit",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        }
+      ]
+    },
+    {
+      "id": "a0-3-l09",
+      "ordinal": 9,
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st3",
+      "stage": 3,
+      "title_ar": "TODO: عنوان الدرس",
+      "title_en": "TODO: English title",
+      "goal_ar": "TODO: الدرس بيعلم إيه في جملة",
+      "minutes": 17,
+      "guardian_required": false,
+      "steps": [
+        {
+          "kind": "warmup",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "conversation",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "listen",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "teach",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "drill",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "read",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "exit",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        }
+      ]
+    },
+    {
+      "id": "a0-3-l10",
+      "ordinal": 10,
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st3",
+      "stage": 3,
+      "title_ar": "TODO: عنوان الدرس",
+      "title_en": "TODO: English title",
+      "goal_ar": "TODO: الدرس بيعلم إيه في جملة",
+      "minutes": 17,
+      "guardian_required": false,
+      "steps": [
+        {
+          "kind": "warmup",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "conversation",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "listen",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "teach",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "drill",
+          "minutes": 3,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "speak",
+          "minutes": 2,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "read",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        },
+        {
+          "kind": "exit",
+          "minutes": 1,
+          "prompt_ar": "TODO"
+        }
+      ]
+    }
+  ],
+  "exams": [
+    {
+      "id": "a0-3-st1-exam",
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st1",
+      "scope": "stage",
+      "kind": "stage",
+      "ordinal": 1,
+      "title_ar": "اختبار المرحلة 1",
+      "minutes": 6,
+      "items_total": 6,
+      "pass_mark": 4,
+      "pass_percent": 67,
+      "speaking_points": 4,
+      "speaking_share": 0.67,
+      "retake_hours": 12,
+      "scored_by": "app",
+      "tests_ar": "TODO: بيسأل عن إيه بالظبط"
+    },
+    {
+      "id": "a0-3-st2-exam",
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st2",
+      "scope": "stage",
+      "kind": "stage",
+      "ordinal": 2,
+      "title_ar": "اختبار المرحلة 2",
+      "minutes": 6,
+      "items_total": 6,
+      "pass_mark": 4,
+      "pass_percent": 67,
+      "speaking_points": 4,
+      "speaking_share": 0.67,
+      "retake_hours": 12,
+      "scored_by": "app",
+      "tests_ar": "TODO: بيسأل عن إيه بالظبط"
+    },
+    {
+      "id": "a0-3-st3-exam",
+      "level_id": "a0-3",
+      "stage_id": "a0-3-st3",
+      "scope": "stage",
+      "kind": "stage",
+      "ordinal": 3,
+      "title_ar": "اختبار المرحلة 3",
+      "minutes": 6,
+      "items_total": 6,
+      "pass_mark": 4,
+      "pass_percent": 67,
+      "speaking_points": 4,
+      "speaking_share": 0.67,
+      "retake_hours": 12,
+      "scored_by": "app",
+      "tests_ar": "TODO: بيسأل عن إيه بالظبط"
+    },
+    {
+      "id": "a0-3-exam",
+      "level_id": "a0-3",
+      "ordinal": 4,
+      "kind": "level",
+      "scope": "level",
+      "title_ar": "اختبار المستوى التالت",
+      "minutes": 15,
+      "items_total": 24,
+      "pass_mark": 17,
+      "pass_percent": 71,
+      "speaking_points": 11,
+      "speaking_share": 0.46,
+      "retake_hours": 24,
+      "scored_by": "app",
+      "tests_ar": "TODO: بيسأل عن إيه بالظبط",
+      "calibrated_against": "Cambridge Pre A1 Starters",
+      "requires": "all_stage_exams_pass"
+    }
+  ],
+  "exam_sections": [
+    {
+      "id": "a0-3-st1-exam-s1",
+      "exam_id": "a0-3-st1-exam",
+      "ordinal": 1,
+      "skill": "speaking",
+      "points": 2,
+      "pass_points": 1,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "source_lessons": [
+        "a0-3-l01",
+        "a0-3-l02",
+        "a0-3-l03"
+      ]
+    },
+    {
+      "id": "a0-3-st1-exam-s2",
+      "exam_id": "a0-3-st1-exam",
+      "ordinal": 2,
+      "skill": "speaking",
+      "points": 2,
+      "pass_points": 1,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "source_lessons": [
+        "a0-3-l01",
+        "a0-3-l02",
+        "a0-3-l03"
+      ]
+    },
+    {
+      "id": "a0-3-st1-exam-s3",
+      "exam_id": "a0-3-st1-exam",
+      "ordinal": 3,
+      "skill": "listening",
+      "points": 1,
+      "pass_points": 1,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "source_lessons": [
+        "a0-3-l01",
+        "a0-3-l02",
+        "a0-3-l03"
+      ]
+    },
+    {
+      "id": "a0-3-st1-exam-s4",
+      "exam_id": "a0-3-st1-exam",
+      "ordinal": 4,
+      "skill": "reading",
+      "points": 1,
+      "pass_points": 1,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "source_lessons": [
+        "a0-3-l01",
+        "a0-3-l02",
+        "a0-3-l03"
+      ]
+    },
+    {
+      "id": "a0-3-st2-exam-s1",
+      "exam_id": "a0-3-st2-exam",
+      "ordinal": 1,
+      "skill": "speaking",
+      "points": 2,
+      "pass_points": 1,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "source_lessons": [
+        "a0-3-l04",
+        "a0-3-l05",
+        "a0-3-l06"
+      ]
+    },
+    {
+      "id": "a0-3-st2-exam-s2",
+      "exam_id": "a0-3-st2-exam",
+      "ordinal": 2,
+      "skill": "speaking",
+      "points": 2,
+      "pass_points": 1,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "source_lessons": [
+        "a0-3-l04",
+        "a0-3-l05",
+        "a0-3-l06"
+      ]
+    },
+    {
+      "id": "a0-3-st2-exam-s3",
+      "exam_id": "a0-3-st2-exam",
+      "ordinal": 3,
+      "skill": "listening",
+      "points": 1,
+      "pass_points": 1,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "source_lessons": [
+        "a0-3-l04",
+        "a0-3-l05",
+        "a0-3-l06"
+      ]
+    },
+    {
+      "id": "a0-3-st2-exam-s4",
+      "exam_id": "a0-3-st2-exam",
+      "ordinal": 4,
+      "skill": "reading",
+      "points": 1,
+      "pass_points": 1,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "source_lessons": [
+        "a0-3-l04",
+        "a0-3-l05",
+        "a0-3-l06"
+      ]
+    },
+    {
+      "id": "a0-3-st3-exam-s1",
+      "exam_id": "a0-3-st3-exam",
+      "ordinal": 1,
+      "skill": "speaking",
+      "points": 2,
+      "pass_points": 1,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "source_lessons": [
+        "a0-3-l07",
+        "a0-3-l08",
+        "a0-3-l09",
+        "a0-3-l10"
+      ]
+    },
+    {
+      "id": "a0-3-st3-exam-s2",
+      "exam_id": "a0-3-st3-exam",
+      "ordinal": 2,
+      "skill": "speaking",
+      "points": 2,
+      "pass_points": 1,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "source_lessons": [
+        "a0-3-l07",
+        "a0-3-l08",
+        "a0-3-l09",
+        "a0-3-l10"
+      ]
+    },
+    {
+      "id": "a0-3-st3-exam-s3",
+      "exam_id": "a0-3-st3-exam",
+      "ordinal": 3,
+      "skill": "listening",
+      "points": 1,
+      "pass_points": 1,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "source_lessons": [
+        "a0-3-l07",
+        "a0-3-l08",
+        "a0-3-l09",
+        "a0-3-l10"
+      ]
+    },
+    {
+      "id": "a0-3-st3-exam-s4",
+      "exam_id": "a0-3-st3-exam",
+      "ordinal": 4,
+      "skill": "reading",
+      "points": 1,
+      "pass_points": 1,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "source_lessons": [
+        "a0-3-l07",
+        "a0-3-l08",
+        "a0-3-l09",
+        "a0-3-l10"
+      ]
+    },
+    {
+      "id": "a0-3-exam-s1",
+      "exam_id": "a0-3-exam",
+      "ordinal": 1,
+      "skill": "speaking",
+      "points": 4,
+      "pass_points": 3,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "task_type": "answer"
+    },
+    {
+      "id": "a0-3-exam-s2",
+      "exam_id": "a0-3-exam",
+      "ordinal": 2,
+      "skill": "speaking",
+      "points": 4,
+      "pass_points": 3,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "task_type": "roleplay"
+    },
+    {
+      "id": "a0-3-exam-s3",
+      "exam_id": "a0-3-exam",
+      "ordinal": 3,
+      "skill": "speaking",
+      "points": 3,
+      "pass_points": 2,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "task_type": "describe"
+    },
+    {
+      "id": "a0-3-exam-s4",
+      "exam_id": "a0-3-exam",
+      "ordinal": 4,
+      "skill": "listening",
+      "points": 5,
+      "pass_points": 3,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO"
+    },
+    {
+      "id": "a0-3-exam-s5",
+      "exam_id": "a0-3-exam",
+      "ordinal": 5,
+      "skill": "reading",
+      "points": 4,
+      "pass_points": 3,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO"
+    },
+    {
+      "id": "a0-3-exam-s6",
+      "exam_id": "a0-3-exam",
+      "ordinal": 6,
+      "skill": "writing",
+      "points": 4,
+      "pass_points": 2,
+      "required": true,
+      "title_ar": "TODO",
+      "prompt_ar": "TODO",
+      "min_words": 12,
+      "rubric": {
+        "task": "TODO: عدد الجمل المطلوب",
+        "range": "TODO: التراكيب المطلوبة",
+        "accuracy": "TODO: قائمة الأخطاء المسموحة",
+        "clarity": "TODO"
+      }
+    }
+  ],
+  "glosses": [],
+  "_checks": {
+    "build_refuses_without": [
+      "stage exam for every stage",
+      "level exam",
+      "at least one section per exam, with points > 0",
+      "at least one step per lesson",
+      "at least one lesson per stage"
+    ],
+    "level_exam_points_total": 24,
+    "stage_exam_points_total": 6,
+    "writing_section_needs_rubric": true
+  }
+}
