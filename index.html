@@ -884,6 +884,42 @@ var store = {
     }).catch(function () { return {}; });
   },
 
+  createLogin: function (name, email) {
+    if (DEMO) return Promise.reject(new Error('الإضافة محتاجة حساب حقيقي.'));
+    var token = '';
+    return loadSupabase().then(function (c) { return c.auth.getSession(); }).then(function (res) {
+      token = res && res.data && res.data.session && res.data.session.access_token;
+      if (!token) throw new Error('مش مسجل دخول.');
+      return fetch(SUPABASE_URL + '/functions/v1/owner-create-user', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'apikey': SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ name: name, email: email })
+      });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || j.error) throw new Error(j.error || ('مش قادر أضيف (' + r.status + ')'));
+        return j;
+      });
+    });
+  },
+  clearMustChange: function () {
+    if (DEMO) return Promise.resolve();
+    return loadSupabase().then(function (c) { return c.auth.updateUser({ data: { must_change_password: false } }); })
+      .then(function (res) { return res && res.data ? res.data.user : null; });
+  },
+  needsPasswordChange: function () {
+    if (DEMO) return Promise.resolve(false);
+    return loadSupabase().then(function (c) { return c.auth.getSession(); }).then(function (res) {
+      var u = res && res.data && res.data.session && res.data.session.user;
+      var md = (u && u.user_metadata) || {};
+      return !!md.must_change_password;
+    }).catch(function () { return false; });
+  },
+
   deleteAccount: function () {
     if (DEMO) return Promise.reject(new Error('الحذف محتاج حساب حقيقي على Supabase.'));
     var token = '';
@@ -1025,6 +1061,40 @@ views['/delete-account'] = function (root) {
       $('#d-err').textContent = arError(e.message || String(e));
       btn.disabled = false;
       btn.textContent = 'احذف حسابي نهائي';
+    });
+  };
+};
+
+views['/set-password'] = function (root) {
+  if (!S.user) return needLogin(root);
+  root.innerHTML = '<div class="wrap">' + appbar('باسوردك', '/app') +
+    '<div class="card"><h2 style="margin-bottom:6px">اختار باسورد بتاعك</h2>' +
+    '<p class="muted">الحساب ده اتعمل بباسورد مؤقت. غيّره لباسورد تعرفه انت ومحدش غيرك.</p>' +
+    '<div class="field"><label for="p-pass">الباسورد الجديد</label>' +
+    '<input id="p-pass" type="password" autocomplete="new-password" />' +
+    '<p class="tiny" style="margin:6px 0 0">٨ حروف على الأقل، وفيه حرف كبير وحرف صغير ورقم ورمز زي ! أو @.</p>' +
+    '<div class="pw-meter" id="p-meter" data-lv="0"><i></i><i></i><i></i><i></i><i></i></div>' +
+    '<p class="pw-msg" id="p-msg"></p></div>' +
+    '<div class="field"><label for="p-pass2">الباسورد تاني</label>' +
+    '<input id="p-pass2" type="password" autocomplete="new-password" /></div>' +
+    '<p class="err" id="p-err"></p>' +
+    '<button class="btn teal" id="p-save">احفظ الباسورد</button>' +
+    '</div></div>';
+  initPwField('p-pass', 'p-meter', 'p-msg', 'p-err');
+  $('#p-save').onclick = function () {
+    var a = $('#p-pass').value, b = $('#p-pass2').value, err = $('#p-err');
+    err.textContent = '';
+    var missing = pwMissing(a);
+    if (missing.length) { err.textContent = 'الباسورد ناقص: ' + missing.join('، ') + '.'; return; }
+    if (a !== b) { err.textContent = 'الباسوردين مش زي بعض.'; return; }
+    var btn = $('#p-save');
+    btn.disabled = true; btn.textContent = 'بنحفظ...';
+    store.updatePassword(a).then(function () { return store.clearMustChange(); }).then(function () {
+      toast('اتحفظ. الباسورد ده هو بتاعك من دلوقتي.');
+      go('/app');
+    }).catch(function (e) {
+      err.textContent = arError(e.message || String(e));
+      btn.disabled = false; btn.textContent = 'احفظ الباسورد';
     });
   };
 };
@@ -1484,7 +1554,8 @@ var CONSENT_DOC = { terms: 'terms', privacy: 'privacy', cross_border_transfer: '
 
 views['/consent'] = function (root) {
   var pend = S.pendingSignup;
-  if (!pend) { go('/signup'); return; }
+  var self = !pend && !!S.user;
+  if (!pend && !self) { go('/login'); return; }
   var t = CONSENT_TEXT;
   root.innerHTML = '<div class="wrap">' + appbar('قبل ما نبدأ', '/signup') +
     '<div class="card terms-body"><h2 style="margin-bottom:8px">' + esc(t.title) + '</h2>' +
@@ -1523,8 +1594,27 @@ views['/consent'] = function (root) {
   $('#b-accept').onclick = function () {
     if (!$('#k-req').checked) return;
     var btn = $('#b-accept');
-    btn.disabled = true; btn.textContent = 'بنعمل الحساب...';
     var notif = $('#k-notif').checked, ads = $('#k-ads').checked;
+    if (self) {
+      btn.disabled = true; btn.textContent = 'بنحفظ...';
+      var rows = [
+        { type: 'terms', decision: 'granted' },
+        { type: 'privacy', decision: 'granted' },
+        { type: 'cross_border_transfer', decision: 'granted' },
+        { type: 'notifications', decision: notif ? 'granted' : 'withdrawn' },
+        { type: 'ads', decision: ads ? 'granted' : 'withdrawn' }
+      ];
+      store.addConsents(S.user.id, rows).then(function () {
+        return store.needsPasswordChange();
+      }).then(function (need) {
+        go(need ? '/set-password' : '/app');
+      }).catch(function (e) {
+        $('#c-err').textContent = arError(e.message || String(e));
+        btn.disabled = false; btn.textContent = 'موافق وكمّل';
+      });
+      return;
+    }
+    btn.disabled = true; btn.textContent = 'بنعمل الحساب...';
     store.signUp(pend.name, pend.email, pend.pass).then(function (res) {
       if (res.needsConfirm) {
         root.innerHTML = '<div class="wrap">' + appbar('تأكيد الإيميل', '/login') +
@@ -1728,11 +1818,9 @@ views['/'] = function (root) {
     '<li><span>قراءة ورد وشات حر</span><span class="pill">كل يوم</span></li>' +
     '</ul></div>' +
     '<div class="stack">' +
-    '<button class="btn teal" id="b-signup">ابدأ دلوقتي</button>' +
-    '<button class="btn ghost" id="b-login">عندي حساب</button>' +
+    '<button class="btn teal" id="b-login">ادخل</button>' +
     '</div>' +
     '</div>';
-  $('#b-signup').onclick = function () { go('/signup'); };
   $('#b-login').onclick = function () { go('/login'); };
 };
 
@@ -1740,6 +1828,11 @@ views['/'] = function (root) {
    9) التسجيل
    ============================================================ */
 views['/signup'] = function (root) {
+  /* التسجيل العام مقفول: الحسابات بتتعمل من المالك بس. */
+  go('/login');
+  return;
+};
+views['/signup_old'] = function (root) {
   var langs = (typeof LANGUAGES !== 'undefined' ? LANGUAGES : []).filter(function (l) { return l.active; });
   var langOpts = langs.map(function (l) {
     return '<option value="' + esc(l.code) + '">' + esc(l.nameAr) + '</option>';
@@ -1813,7 +1906,13 @@ views['/login'] = function (root) {
       S.user = res.user;
       return loadUserData();
     }).then(function () {
-      go(S.profile && S.profile.level ? '/app' : '/placement');
+      return store.getConsents();
+    }).then(function (cons) {
+      var ok = cons && cons.terms && cons.terms.decision === 'granted';
+      if (!ok) { go('/consent'); return; }
+      return store.needsPasswordChange().then(function (need) {
+        go(need ? '/set-password' : (S.profile && S.profile.level ? '/app' : '/placement'));
+      });
     }).catch(function (e) {
       err.textContent = arError(e.message);
       btn.disabled = false;
@@ -2727,8 +2826,24 @@ views['/tools'] = function (root) {
     '<p class="err" id="l-err"></p>' +
     '<button class="btn teal small" id="b-add-save" style="width:100%">أضف المتعلم</button>' +
     '</div>' +
-    '<button class="btn ghost" id="b-add-learner" style="margin-top:10px">إضافة حساب</button>' +
+    '<button class="btn ghost" id="b-add-learner" style="margin-top:10px">إضافة متعلم</button>' +
     '</div>' +
+
+    '<div class="card"><h3 style="margin:0 0 4px">إضافة حساب</h3>' +
+    '<p class="muted" style="margin:0 0 10px">بتعمل حساب دخول لواحد تاني: اسم وإيميل، والتطبيق بيطلع باسورد مؤقت بتشوفه مرة واحدة وتبعته له. أول ما يدخل، التطبيق بيخليه يغيّره.</p>' +
+    '<div id="owner-box">' +
+    '<div class="field" style="margin-bottom:8px"><label for="f-oname">الاسم</label>' +
+    '<input id="f-oname" autocomplete="off" placeholder="اسم الشخص" /></div>' +
+    '<div class="field" style="margin-bottom:8px"><label for="f-oemail">الإيميل</label>' +
+    '<input id="f-oemail" type="email" inputmode="email" autocomplete="off" placeholder="person@example.com" /></div>' +
+    '<p class="err" id="o-err"></p>' +
+    '<button class="btn teal" id="b-owner-add">اعمل الحساب</button>' +
+    '<div id="owner-out" style="margin-top:12px"></div>' +
+    '</div></div>' +
+
+    '<div class="card"><h3 style="margin:0 0 4px">الباسورد</h3>' +
+    '<p class="muted" style="margin:0 0 10px">تقدر تغيّر باسوردك في أي وقت.</p>' +
+    '<button class="btn ghost" id="b-change-pw">تغيير الباسورد</button></div>' +
 
     '<div class="card"><h3>حذف الحساب</h3>' +
     '<p class="muted">بيمسح حسابك وكل بياناتك من عندنا، ومفيش رجوع.</p>' +
@@ -2761,6 +2876,28 @@ views['/tools'] = function (root) {
     });
   };
   if ($('#b-del-acc')) $('#b-del-acc').onclick = function () { go('/delete-account'); };
+  if ($('#b-change-pw')) $('#b-change-pw').onclick = function () { go('/set-password'); };
+  if ($('#b-owner-add')) $('#b-owner-add').onclick = function () {
+    var name = $('#f-oname').value.trim(), email = $('#f-oemail').value.trim();
+    var err = $('#o-err'), btn = $('#b-owner-add');
+    err.textContent = '';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.textContent = 'الإيميل شكله مش صح.'; return; }
+    btn.disabled = true; btn.textContent = 'بنعمل الحساب...';
+    store.createLogin(name, email).then(function (res) {
+      $('#owner-out').innerHTML = '<div class="danger-box">' +
+        '<p style="margin:0 0 6px;font-weight:700">الباسورد المؤقت — هيظهر مرة واحدة بس</p>' +
+        '<p class="en" style="margin:0 0 4px;word-break:break-all">' + esc(res.email) + '</p>' +
+        '<p class="en" style="margin:0 0 10px;font-size:18px;font-weight:700;word-break:break-all">' + esc(res.password) + '</p>' +
+        '<p class="tiny" style="margin:0">انسخه وابعته للشخص دلوقتي. مش هيتعرض تاني، ومش محفوظ في أي مكان عندنا.</p></div>' +
+        '<button class="btn ghost small" id="b-copy-pw" style="margin-top:10px">انسخ الباسورد</button>';
+      $('#b-copy-pw').onclick = function () { copyText(res.password); };
+      $('#f-oname').value = ''; $('#f-oemail').value = '';
+    }).catch(function (e) {
+      err.textContent = arError(e.message || String(e));
+    }).then(function () {
+      btn.disabled = false; btn.textContent = 'اعمل الحساب';
+    });
+  };
 
   (function loadConsents() {
     var box = $('#consent-box');
