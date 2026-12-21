@@ -277,214 +277,6 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 <div id="app"></div>
 <div id="toast"></div>
 <!-- ============ كود قاعدة البيانات (للنسخ من تبويب الإعدادات) ============ -->
-<script type="text/plain" id="src-sql">
--- لسان: مخطط قاعدة البيانات
--- الصقه كله في Supabase → SQL Editor → New query → Run
--- كل جدول عليه RLS، يعني كل مستخدم بيشوف بياناته بس.
-
-create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  email text,
-  display_name text,
-  age int,
-  age_band text,
-  goal text,
-  target_lang text default 'en',
-  level text,
-  placement jsonb,
-  created_at timestamptz default now(),
-  updated_at timestamptz default now()
-);
-
-create table if not exists public.progress (
-  user_id uuid not null references auth.users(id) on delete cascade,
-  item_id text not null,
-  box int not null default 0,
-  due_at timestamptz,
-  reps int default 0,
-  updated_at timestamptz default now(),
-  primary key (user_id, item_id)
-);
-
-create table if not exists public.lesson_completions (
-  id bigserial primary key,
-  user_id uuid not null references auth.users(id) on delete cascade,
-  lesson_id text not null,
-  score int,
-  completed_at timestamptz default now()
-);
-
-create table if not exists public.messages (
-  id bigserial primary key,
-  user_id uuid not null references auth.users(id) on delete cascade,
-  kind text not null,
-  role text not null,
-  content text not null,
-  created_at timestamptz default now()
-);
-
-create index if not exists messages_user_kind_idx on public.messages (user_id, kind, created_at);
-create index if not exists completions_user_idx on public.lesson_completions (user_id, completed_at desc);
-create index if not exists progress_due_idx on public.progress (user_id, due_at);
-
-alter table public.profiles enable row level security;
-alter table public.progress enable row level security;
-alter table public.lesson_completions enable row level security;
-alter table public.messages enable row level security;
-
-drop policy if exists profiles_own on public.profiles;
-create policy profiles_own on public.profiles
-  for all using (auth.uid() = id) with check (auth.uid() = id);
-
-drop policy if exists progress_own on public.progress;
-create policy progress_own on public.progress
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
-drop policy if exists completions_own on public.lesson_completions;
-create policy completions_own on public.lesson_completions
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-
-drop policy if exists messages_own on public.messages;
-create policy messages_own on public.messages
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-</script>
-
-<!-- ============ كود دالة Groq (للنسخ من تبويب الإعدادات) ============ -->
-<script type="text/plain" id="src-fn">
-// ============================================================
-//  groq-chat — Supabase Edge Function
-//  الصق الملف ده كله في محرر الدالة في لوحة Supabase، وبعدين Deploy.
-//  لازم يكون فيه Secret اسمه GROQ_API_KEY (Settings → Edge Functions → Secrets).
-//  المفتاح ده بيفضل في السيرفر، عمره ما بيوصل للمتصفح.
-// ============================================================
-
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
-
-const LEVEL_RULES: Record<string, string> = {
-  A0: "The learner knows almost nothing. Use 3 to 5 word sentences and only the 100 most common English words.",
-  A1: "The learner is a beginner. Use short simple sentences, present tense, and very common vocabulary.",
-  A2: "The learner is elementary. Use simple sentences about daily life, past and future with common verbs.",
-  B1: "The learner is intermediate. Use clear standard English, everyday topics, and some linking words.",
-  B2: "The learner is upper intermediate. Speak naturally, with a wider vocabulary and occasional idiom.",
-  C1: "The learner is advanced. Speak naturally and precisely, and challenge them with abstract topics.",
-};
-
-function systemPrompt(mode: string, level: string, topic: string): string {
-  const rule = LEVEL_RULES[level] || LEVEL_RULES.A1;
-  const base = [
-    "You are a patient language tutor inside a learning app. The learner speaks Egyptian Arabic and is learning English.",
-    rule,
-    "Reply in English only, except when the learner asks for a translation or says they do not understand; then give one short Arabic explanation.",
-    "Keep every reply to three sentences at most, and end with exactly one question so the conversation continues.",
-    "Never give a lecture and never list grammar rules.",
-    "Correct at most one mistake per reply, and correct it by repeating the sentence correctly, not by explaining.",
-    "Never invent facts about the learner. Ask, do not assume.",
-  ];
-  if (mode === "friend") {
-    base.push("You are chatting as a friendly companion, not a teacher. Do not correct mistakes at all. React naturally and ask about their day, interests and plans.");
-  }
-  if (mode === "comprehension") {
-    base.push("The learner will tell you in Arabic what they understood from an English sentence. Judge whether the meaning is right. Reply in Arabic in two short lines: first say صح or مش دقيق, then give the correct meaning in Arabic, then one short English sentence using the same idea.");
-  }
-  if (topic) base.push("Today's topic is: " + topic + ". Stay on it unless the learner changes it.");
-  return base.join("\n");
-}
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS, "Content-Type": "application/json" },
-  });
-}
-
-// حد بسيط لكل مستخدم: 60 رسالة في الساعة. مش مثالي (كل نسخة من الدالة ليها الذاكرة بتاعتها)
-// بس بيمنع الاستخدام الغلط الواضح وبيحافظ على الفري تير.
-const hits = new Map<string, number[]>();
-function overLimit(key: string): boolean {
-  const now = Date.now();
-  const list = (hits.get(key) || []).filter((t) => now - t < 3600000);
-  list.push(now);
-  hits.set(key, list);
-  return list.length > 60;
-}
-
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (req.method !== "POST") return json({ error: "POST بس" }, 405);
-
-  const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
-  const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
-  const GROQ_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
-  const MODEL = Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-20b";
-
-  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
-  if (!token) return json({ error: "محتاج تسجل دخول الأول." }, 401);
-
-  // نتأكد إن اللي بيطلب مستخدم مسجل فعلاً، مش أي حد لاقى رابط الدالة
-  const authHeaders: Record<string, string> = { Authorization: "Bearer " + token };
-  if (ANON) authHeaders.apikey = ANON;
-  try {
-    const who = await fetch(SUPABASE_URL + "/auth/v1/user", { headers: authHeaders });
-    if (!who.ok) return json({ error: "الجلسة انتهت. سجل دخول تاني." }, 401);
-  } catch (_e) {
-    return json({ error: "مش قادر أتأكد من الجلسة." }, 401);
-  }
-
-  if (!GROQ_KEY) return json({ error: "مفتاح Groq مش متسجل في الدالة. ضيف GROQ_API_KEY في Secrets." }, 500);
-  if (overLimit(token.slice(-24))) return json({ error: "استخدمت الحد المسموح دلوقتي. جرّب بعد شوية." }, 429);
-
-  let body: any;
-  try {
-    body = await req.json();
-  } catch (_e) {
-    return json({ error: "طلب غير صالح." }, 400);
-  }
-
-  const mode = String(body?.mode || "conversation");
-  const level = String(body?.level || "A1");
-  const topic = String(body?.topic || "");
-  const messages = Array.isArray(body?.messages) ? body.messages.slice(-10) : [];
-  if (!messages.length) return json({ error: "مفيش رسالة." }, 400);
-
-  const payload = {
-    model: MODEL,
-    temperature: mode === "friend" ? 0.8 : 0.6,
-    max_tokens: 220,
-    messages: [
-      { role: "system", content: systemPrompt(mode, level, topic) },
-      ...messages.map((m: any) => ({
-        role: m?.role === "assistant" ? "assistant" : "user",
-        content: String(m?.content ?? "").slice(0, 1200),
-      })),
-    ],
-  };
-
-  try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + GROQ_KEY },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) {
-      const detail = await res.text();
-      const friendly = res.status === 429
-        ? "الحد المجاني لـ Groq خلص دلوقتي. جرّب بعد شوية."
-        : "مش قادر أوصل للموديل دلوقتي.";
-      return json({ error: friendly, detail: detail.slice(0, 300) }, 502);
-    }
-    const data = await res.json();
-    const reply = data?.choices?.[0]?.message?.content?.trim();
-    if (!reply) return json({ error: "الرد رجع فاضي." }, 502);
-    return json({ reply });
-  } catch (_e) {
-    return json({ error: "حصلت مشكلة في الاتصال بـ Groq." }, 502);
-  }
-});
-</script>
 <script>
 (function () {
 'use strict';
@@ -529,16 +321,16 @@ function arError(msg) {
   if (/email not confirmed/i.test(m)) return 'لازم تأكد إيميلك الأول. افتح الإيميل واضغط على اللينك.';
   if (/user already registered|already been registered/i.test(m)) return 'الإيميل ده متسجل قبل كده. جرّب تسجيل الدخول.';
   if (/password.*(weak|character of each)|should contain at least one character/i.test(m)) return 'الباسورد لازم يكون فيه حرف كبير وحرف صغير ورقم ورمز، و٨ حروف على الأقل.';
-  if (/password should be at least|password.*characters/i.test(m)) return 'الباسورد أقصر من الحد الأدنى في إعدادات Supabase.';
+  if (/password should be at least|password.*characters/i.test(m)) return 'الباسورد أقصر من الحد الأدنى. جرّب باسورد أطول.';
   if (/invalid format|unable to validate email/i.test(m)) return 'الإيميل شكله مش صح.';
   if (/rate limit|too many requests|email rate/i.test(m)) return 'بعتنا إيميلات كتير دلوقتي. استنى شوية وجرّب تاني.';
   if (/security purposes|only request this once|once every/i.test(m)) return 'طلبت لينك قبل كده قريب. استنى دقيقة وجرّب تاني.';
   if (/signups not allowed/i.test(m)) return 'التسجيل الجديد مقفول في المشروع ده.';
-  if (/not enabled|unsupported provider|provider is not enabled/i.test(m)) return 'تسجيل جوجل مش مفعّل في مشروع Supabase لسه.';
-  if (/redirect.*not allowed|url not allowed/i.test(m)) return 'اللينك ده مش مسموح في إعدادات Supabase. ضيفه في Redirect URLs.';
+  if (/not enabled|unsupported provider|provider is not enabled/i.test(m)) return 'تسجيل جوجل مش متاح دلوقتي. استخدم الإيميل والباسورد.';
+  if (/redirect.*not allowed|url not allowed/i.test(m)) return 'مش قادر أكمل من اللينك ده. افتح التطبيق من موقعه وجرّب تاني.';
   if (/auth session missing|session.*missing|jwt expired/i.test(m)) return 'الجلسة انتهت. سجّل دخول تاني.';
   if (/failed to fetch|network|load failed/i.test(m)) return 'مشكلة في الاتصال. اتأكد من النت وجرّب تاني.';
-  if (/missing.*apikey|invalid api key|no api key/i.test(m)) return 'إعدادات Supabase مش مظبوطة. راجع الرابط والمفتاح في أول الملف.';
+  if (/missing.*apikey|invalid api key|no api key/i.test(m)) return 'الخدمة مش متاحة دلوقتي. جرّب بعد شوية.';
   return m || 'حصلت مشكلة. جرّب تاني.';
 }
 
@@ -955,6 +747,35 @@ var store = {
   },
 
   /* --- اللعب: بروفايل المتعلم + قراءة الحالة + نداء الدوال --- */
+  learners: function (user) {
+    if (DEMO) {
+      var all = readLS(LS.profiles, {});
+      return Promise.resolve([{ id: user.id, display_name: (all[user.id] || {}).display_name || 'متعلم', is_child: false }]);
+    }
+    return loadSupabase().then(function (c) {
+      return c.from('learner_profiles').select('id,display_name,level,is_child,birth_year')
+        .eq('account_id', user.id).order('created_at', { ascending: true });
+    }).then(function (r) {
+      if (r.error) throw new Error(r.error.message);
+      return r.data || [];
+    });
+  },
+  addLearner: function (user, name, age) {
+    var child = Number(age) > 0 && Number(age) < 13;
+    if (DEMO) return Promise.resolve({ id: user.id + ':' + Date.now(), display_name: name, is_child: child });
+    return loadSupabase().then(function (c) {
+      return c.from('learner_profiles').insert({
+        account_id: user.id,
+        display_name: name,
+        is_child: child,
+        birth_year: Number(age) > 0 ? (new Date().getFullYear() - Number(age)) : null,
+        level: 'A0'
+      }).select('id,display_name,is_child').maybeSingle();
+    }).then(function (r) {
+      if (r.error) throw new Error(r.error.message);
+      return r.data;
+    });
+  },
   ensureLearner: function (user) {
     if (DEMO) return Promise.resolve({ id: user.id });
     return loadSupabase().then(function (c) {
@@ -962,7 +783,11 @@ var store = {
         .order('created_at', { ascending: true }).limit(1);
     }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
-      if (res.data && res.data.length) return res.data[0];
+      if (res.data && res.data.length) {
+        var want = (readLS('lisan.activeProfile', {}) || {})[user.id];
+        for (var i = 0; i < res.data.length; i++) if (res.data[i].id === want) return res.data[i];
+        return res.data[0];
+      }
       return loadSupabase().then(function (c) {
         return c.from('learner_profiles').insert({
           account_id: user.id,
@@ -1792,8 +1617,7 @@ views['/quiz'] = function (root) {
 
 function demoBanner() {
   if (!DEMO) return '';
-  return '<div class="note" style="margin-bottom:12px">وضع التجربة: البيانات بتتحفظ في المتصفح بس. ' +
-    'لما تحط إعدادات Supabase، كل حاجة هتتحفظ في حسابك. <a href="#/tools">الإعدادات</a></div>';
+  return '<div class="note" style="margin-bottom:12px">وضع التجربة: البيانات بتتحفظ على الجهاز ده بس.</div>';
 }
 
 function appbar(title, back) {
@@ -1907,8 +1731,6 @@ views['/'] = function (root) {
     '<button class="btn teal" id="b-signup">ابدأ دلوقتي</button>' +
     '<button class="btn ghost" id="b-login">عندي حساب</button>' +
     '</div>' +
-    '<p class="tiny" style="text-align:center;margin-top:18px">' +
-    'إعداد الحسابات والدالة من <a href="#/tools">هنا</a></p>' +
     '</div>';
   $('#b-signup').onclick = function () { go('/signup'); };
   $('#b-login').onclick = function () { go('/login'); };
@@ -2879,65 +2701,41 @@ function copyText(text) {
 }
 
 views['/tools'] = function (root) {
-  var sql = ($('#src-sql') || {}).textContent || '';
-  var fn = ($('#src-fn') || {}).textContent || '';
-  var status = DEMO
-    ? '<span class="badge" style="background:var(--amber-soft);color:var(--amber)">وضع التجربة</span>'
-    : '<span class="badge">متصل بـ Supabase</span>';
-
+  var signedIn = !!S.user;
   root.innerHTML = '<div class="wrap">' + appbar('الإعدادات', '/') +
+
     '<div class="card"><h3 style="margin:0 0 4px">الشكل</h3>' +
     '<p class="muted" style="margin:0 0 12px">اختار شكل التطبيق. اختيارك بيتحفظ على الجهاز ده بس.</p>' +
     '<div class="seg" id="theme-seg" role="group" aria-label="شكل التطبيق">' +
     '<button type="button" data-t="light">نهاري</button>' +
     '<button type="button" data-t="dark">ليلي</button></div>' +
     '<p class="tiny" id="theme-hint" style="margin:8px 0 0"></p></div>' +
+
     '<div class="card"><h3 style="margin:0 0 4px">الموافقات</h3>' +
     '<p class="muted" style="margin:0 0 10px">الشروط والخصوصية وتخزين البيانات برّا مصر إلزامية، والطريق الوحيد لسحبها هو حذف الحساب. اللي تحت اختياري.</p>' +
     '<div id="consent-box"><p class="tiny">بنحمّل الموافقات...</p></div></div>' +
-    '<div class="card"><div class="row between"><h2 style="margin:0">حالة التطبيق</h2>' + status + '</div>' +
-    '<p class="muted" style="margin:10px 0 0">' +
-    (DEMO
-      ? 'التطبيق شغال على تليفونك بس، والبيانات بتتحفظ في المتصفح. عشان تخليها في حساب حقيقي، امشي على الخطوات اللي تحت.'
-      : 'متصل بمشروع Supabase. البيانات بتتحفظ في حسابك على النت.') +
-    '</p></div>' +
 
-    '<div class="card"><h3>الخطوات</h3><ol class="muted" style="padding-inline-start:20px;margin:0">' +
-    '<li>اعمل مشروع Supabase.</li>' +
-    '<li>شغّل كود قاعدة البيانات (زرار النسخ تحت).</li>' +
-    '<li>اعمل مفتاح Groq، وسجّله في Supabase باسم <b>GROQ_API_KEY</b> (Settings → Edge Functions → Secrets).</li>' +
-    '<li>اعمل دالة اسمها <b>groq-chat</b> من Edge Functions → Deploy a new function → Via Editor، والصق كود الدالة (زرار النسخ تحت)، وبعدين Deploy.</li>' +
-    '<li>هات من Settings → API Keys الرابط والمفتاح، والصقهم في أول الملف في مكان <b>CONFIG</b>.</li>' +
-    '</ol>' +
-    '<p class="tiny" style="margin-top:10px">التفاصيل بالضغطات في ملف README.</p></div>' +
-
-    '<div class="card"><h3>اللينك بتاعك</h3>' +
-    '<p class="muted">ده اللي بيتحط في Supabase → Authentication → URL Configuration → Site URL، وتحت في Redirect URLs.</p>' +
-    '<p class="en" style="font-size:13px;word-break:break-all">' +
-    esc(pageUrl() || 'لازم تفتح التطبيق من اللينك بتاعه على النت') + '</p>' +
-    (pageUrl() ? '<button class="btn ghost small" id="c-url">انسخ اللينك</button>' : '') +
-    '<p class="tiny" style="margin-top:10px">ولو بتستخدم تسجيل جوجل أو نسيت الباسورد، ضيف نفس اللينك ده في Redirect URLs.</p>' +
+    '<div class="card"><h3 style="margin:0 0 4px">الحسابات</h3>' +
+    '<p class="muted" style="margin:0 0 10px">تقدر تضيف أكتر من متعلم على نفس الحساب. كل واحد ليه تقدمه وسلسلته وشاراته لوحده.</p>' +
+    '<div id="learners-box"><p class="tiny">بنحمّل الحسابات...</p></div>' +
+    '<div id="add-learner-box" style="display:none;margin-top:12px;border-top:1px solid var(--hair);padding-top:12px">' +
+    '<div class="field" style="margin-bottom:8px"><label for="f-lname">اسم المتعلم</label>' +
+    '<input id="f-lname" placeholder="اسم تاني" autocomplete="off" /></div>' +
+    '<div class="field" style="margin-bottom:8px"><label for="f-lage">السن</label>' +
+    '<input id="f-lage" type="number" inputmode="numeric" min="1" max="100" placeholder="10" /></div>' +
+    '<p class="tiny" id="guardian-note" style="display:none">السن أقل من ١٣، فالموافقة على بيانات الطفل بيدّيها ولي الأمر — يعني انت، وبنسجلها باسمك.</p>' +
+    '<p class="err" id="l-err"></p>' +
+    '<button class="btn teal small" id="b-add-save" style="width:100%">أضف المتعلم</button>' +
     '</div>' +
-
-    '<div class="card"><h3>كود قاعدة البيانات</h3>' +
-    '<p class="muted">بينشئ 4 جداول وبيشغّل الحماية على كل واحد فيهم.</p>' +
-    '<button class="btn ghost" id="c-sql">انسخ كود قاعدة البيانات</button></div>' +
-
-    '<div class="card"><h3>كود دالة Groq</h3>' +
-    '<p class="muted">دالة واحدة، بتتكلم مع Groq بالمفتاح اللي في السيرفر، والمفتاح مش بيوصل للمتصفح.</p>' +
-    '<button class="btn ghost" id="c-fn">انسخ كود الدالة</button></div>' +
-
-    '<div class="card"><h3>اختبر الدالة</h3>' +
-    '<p class="muted">لو الإعدادات صح، هيجيلك رد إنجليزي قصير.</p>' +
-    '<button class="btn ghost" id="b-test">اختبر</button>' +
-    '<p class="muted" id="test-out" style="margin-top:10px"></p></div>' +
-
-    (DEMO ? '<button class="btn ghost" id="b-wipe">امسح بيانات التجربة من المتصفح</button>' : '') +
+    '<button class="btn ghost" id="b-add-learner" style="margin-top:10px">إضافة حساب</button>' +
     '</div>' +
 
     '<div class="card"><h3>حذف الحساب</h3>' +
-    '<p class="muted">بيمسح حسابك وكل بياناتك من عندنا، ومفيش رجوع. الشروط بتوعد بده، والزرار ده اللي بينفذه.</p>' +
-    '<button class="btn ghost" id="b-del-acc" style="color:var(--red);border-color:var(--red)">حذف الحساب</button></div>';
+    '<p class="muted">بيمسح حسابك وكل بياناتك من عندنا، ومفيش رجوع.</p>' +
+    '<button class="btn ghost" id="b-del-acc" style="color:var(--red);border-color:var(--red)">حذف الحساب</button></div>' +
+
+    (signedIn ? '<button class="btn ghost" id="b-out">تسجيل خروج</button>' : '') +
+    '</div>';
 
   var segBtns = $$('#theme-seg button');
   function paintThemeSeg() {
@@ -2952,9 +2750,17 @@ views['/tools'] = function (root) {
     b.onclick = function () {
       if (window.LISAN_THEME) window.LISAN_THEME.set(b.getAttribute('data-t'));
       paintThemeSeg();
-  paintThemeSeg();
     };
   });
+  paintThemeSeg();
+
+  if ($('#b-out')) $('#b-out').onclick = function () {
+    store.signOut().then(function () {
+      S.user = null; S.profile = null; S.learner = null; S.progress = {}; S.completions = [];
+      go('/');
+    });
+  };
+  if ($('#b-del-acc')) $('#b-del-acc').onclick = function () { go('/delete-account'); };
 
   (function loadConsents() {
     var box = $('#consent-box');
@@ -2992,27 +2798,62 @@ views['/tools'] = function (root) {
     store.getConsents().then(render).catch(function () { box.innerHTML = '<p class="tiny">مش قادر أحمّل الموافقات دلوقتي.</p>'; });
   })();
 
-  if ($('#c-url')) $('#c-url').onclick = function () { copyText(pageUrl()); };
-  $('#c-sql').onclick = function () { copyText(sql); };
-  $('#c-fn').onclick = function () { copyText(fn); };
-  $('#b-test').onclick = function () {
-    var out = $('#test-out');
-    out.textContent = 'بجرب...';
-    askAI('conversation', 'A1', '', [{ role: 'user', content: 'Hello, I am testing.' }])
-      .then(function (r) { out.textContent = 'شغالة: ' + r; })
-      .catch(function (e) { out.textContent = 'مش شغالة: ' + (e.message || e); });
-  };
-  if ($('#b-del-acc')) $('#b-del-acc').onclick = function () { go('/delete-account'); };
-  if ($('#b-wipe')) {
-    $('#b-wipe').onclick = function () {
-      [LS.users, LS.session, LS.profiles, LS.progress, LS.completions, LS.messages].forEach(function (k) {
-        try { localStorage.removeItem(k); } catch (e) {}
+  (function loadLearners() {
+    var box = $('#learners-box');
+    if (!box) return;
+    if (!S.user) { box.innerHTML = '<p class="tiny">سجل دخول عشان تدير الحسابات.</p>'; return; }
+    var activeId = (S.learner && S.learner.id) || '';
+    function paint(list) {
+      box.innerHTML = list.map(function (l) {
+        var on = l.id === activeId;
+        return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--hair)">' +
+          '<div><b>' + esc(l.display_name || 'متعلم') + '</b>' +
+          (l.is_child ? ' <span class="pill">طفل</span>' : '') +
+          (on ? ' <span class="pill">الحالي</span>' : '') + '</div>' +
+          (on ? '' : '<button class="btn ghost small" data-sw="' + esc(l.id) + '">بدّل</button>') +
+          '</div>';
+      }).join('') || '<p class="tiny">مفيش متعلمين بعد.</p>';
+      $$('[data-sw]', box).forEach(function (b) {
+        b.onclick = function () {
+          var m = readLS('lisan.activeProfile', {}) || {};
+          m[S.user.id] = b.getAttribute('data-sw');
+          writeLS('lisan.activeProfile', m);
+          location.reload();
+        };
       });
-      S.user = null; S.profile = null; S.progress = {}; S.completions = [];
-      toast('اتمسحت');
-      go('/');
+    }
+    store.learners(S.user).then(paint).catch(function () { box.innerHTML = '<p class="tiny">مش قادر أحمّل الحسابات.</p>'; });
+    if ($('#b-add-learner')) $('#b-add-learner').onclick = function () {
+      var b = $('#add-learner-box');
+      b.style.display = b.style.display === 'none' ? 'block' : 'none';
     };
-  }
+    if ($('#f-lage')) $('#f-lage').oninput = function () {
+      var child = Number($('#f-lage').value) > 0 && Number($('#f-lage').value) < 13;
+      $('#guardian-note').style.display = child ? 'block' : 'none';
+    };
+    if ($('#b-add-save')) $('#b-add-save').onclick = function () {
+      var name = $('#f-lname').value.trim(), age = $('#f-lage').value;
+      var err = $('#l-err');
+      err.textContent = '';
+      if (name.length < 2) { err.textContent = 'اكتب اسم.'; return; }
+      var btn = $('#b-add-save');
+      btn.disabled = true; btn.textContent = 'بنضيف...';
+      store.addLearner(S.user, name, age).then(function (lp) {
+        var child = Number(age) > 0 && Number(age) < 13;
+        if (child && lp && lp.id) {
+          return store.addConsents(S.user.id, [{ type: 'child_data', decision: 'granted', method: 'guardian' }]);
+        }
+      }).then(function () {
+        toast('اتضاف. اختاره من القائمة.');
+        var b2 = $('#add-learner-box'); if (b2) b2.style.display = 'none';
+        return store.learners(S.user).then(paint);
+      }).catch(function (e) {
+        err.textContent = arError(e.message || String(e));
+      }).then(function () {
+        btn.disabled = false; btn.textContent = 'أضف المتعلم';
+      });
+    };
+  })();
 };
 
 /* ============================================================
