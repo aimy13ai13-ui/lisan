@@ -261,6 +261,14 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 .badge-cell b{display:block;font-size:14px;}
 .badge-cell.on{border-color:var(--brand);background:var(--brand-soft);}
 .badge-cell.on b{color:var(--brand);}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--hair2);
+  border-radius:var(--r-sm);background:var(--field);cursor:pointer;margin-bottom:10px;}
+.chk input{width:22px;height:22px;min-height:22px;flex:none;margin:2px 0 0;accent-color:var(--brand);}
+.chk span{font-size:15px;line-height:1.7;}
+.chk.on{border-color:var(--brand);background:var(--brand-soft);}
+.terms-body{max-height:none;}
+.terms-body p{font-size:15px;line-height:1.85;margin:0 0 12px;}
+.terms-body h4{font-size:15px;margin:14px 0 6px;}
 </style>
 </head>
 <body>
@@ -1004,6 +1012,51 @@ var store = {
     }).then(function (r) { return r.error ? null : r.data; });
   },
 
+  addConsents: function (accountId, rows) {
+    var ua = (navigator.userAgent || '').slice(0, 300);
+    var full = (rows || []).map(function (r) {
+      return {
+        account_id: accountId,
+        profile_id: null,
+        subject_kind: 'account',
+        consent_type: r.type,
+        document_id: CONSENT_DOC[r.type] || 'terms',
+        document_version: CONSENT_VERSION,
+        decision: r.decision,
+        method: r.method || 'signup',
+        granted_by: accountId,
+        locale: 'ar-EG',
+        user_agent: ua
+      };
+    });
+    if (DEMO) {
+      var all = readLS('lisan.consents.v1', []);
+      full.forEach(function (r) { r.created_at = new Date().toISOString(); all.push(r); });
+      writeLS('lisan.consents.v1', all);
+      return Promise.resolve(full);
+    }
+    return loadSupabase().then(function (c) {
+      return c.from('consents').insert(full);
+    }).then(function (res) {
+      if (res.error) throw new Error(res.error.message);
+      return full;
+    });
+  },
+  getConsents: function () {
+    if (DEMO) {
+      var all = readLS('lisan.consents.v1', []), latest = {};
+      all.forEach(function (r) { latest[r.consent_type] = r; });
+      return Promise.resolve(latest);
+    }
+    return loadSupabase().then(function (c) {
+      return c.from('current_consents').select('consent_type,decision,document_version,created_at');
+    }).then(function (res) {
+      var out = {};
+      ((res && res.data) || []).forEach(function (r) { out[r.consent_type] = r; });
+      return out;
+    }).catch(function () { return {}; });
+  },
+
   googleUrl: function (redirectTo) {
     if (DEMO) return Promise.reject(new Error('الميزة دي محتاجة Supabase. امشي على خطوات الإعداد الأول.'));
     return loadSupabase().then(function (c) {
@@ -1082,6 +1135,7 @@ function askAI(mode, level, topic, messages) {
    7) الحالة والهيكل
    ============================================================ */
 var S = { user: null, profile: null, progress: {}, completions: [] };
+var views = {};
 /* ============================================================
    6ب) اللعب: السلسلة، العملات، الشارات، مهام النهارده
    الأرقام بتيجي من الدوال في Supabase:
@@ -1504,7 +1558,114 @@ var GAME = (function () {
 })();
 window.LISAN_GAME = GAME;
 
-var views = {};
+/* ============================================================
+   9ب) الموافقات: نسخة واحدة، ونص واحد بيتستبدل بالكامل
+   CONSENT_VERSION هو نفس version في جدول documents.
+   ============================================================ */
+var CONSENT_VERSION = 'draft-1';
+var CONSENT_TEXT = {
+  title: 'شروط الاستخدام',
+  intro: 'اقرا اللي تحت، وبعدين وافق. مفيش حاجة مخبية.',
+  clauses: [
+    'التطبيق بيعلمك إنجليزي بتمارين قصيرة كل يوم. الحساب شخصي، والبيانات اللي بتكتبها بتتخزن في حسابك.',
+    'مفيش وعد بمدة معينة للتعلم. النتيجة بتعتمد على ممارستك.',
+    'ممنوع تستخدم التطبيق في حاجة مخالفة للقانون، أو تحاول تخرب الخدمة، أو تدخل على حساب حد تاني.',
+    'تقدر توقف حسابك في أي وقت. لما تطلب مسح الحساب، بنمسح بياناتك، ما عدا اللي القانون بيلزمنا نحتفظ بيه.',
+    'بنحفظ إيميلك ونتايج تمارينك والرسايل اللي بتبعتها للتصحيح. مش بنبيع بياناتك.',
+    'التطبيق ممكن يتغير، وممكن نضيف ميزات أو نشيلها. لو الشروط اتغيرت بشكل مؤثر، هنطلب منك توافق على نسخة جديدة.'
+  ],
+  notCertified: 'تطبيق لسان مجهود فردي وتعليمي، ومش معتمد: مفيش شهادة معتمدة، ولا اعتماد أو إشراف من أي جهة رسمية، ولا انتماء لأي جامعة أو معهد. الشارات والكوينز والمستوى أدوات تحفيز جوّا التطبيق، مش مؤهلات.',
+  crossBorder: 'كل حاجة في التطبيق بتشتغل على خدمات برّا مصر، ومفيش نسخة منه بتشتغل ببيانات جوّا مصر لوحدها. Supabase: قاعدة البيانات وتسجيل الدخول، وفيها إيميلك واسم العرض وتقدمك ورسايلك. Groq: بيرد عليك في المحادثة، بياخد رسايلك عشان يكتب الرد. GitHub Pages: بيستضيف صفحات التطبيق نفسه. والتعرف على الكلام بيحصل في متصفحك (في كروم دي خدمة من جوجل)، بياخد الصوت وقت التسجيل بس، وإحنا مش بنسجل الصوت ولا بنحتفظ بيه. اللي بيطلع برّا مصر: الإيميل، اسم العرض، تقدمك، رسايلك في المحادثة، والنص اللي بيتحوّل من كلامك. اللي مابيطلعش: مفيش تسجيل صوتي محفوظ عندنا، ومفيش بيانات دفع. ولو رفضت البند ده، الحساب ما بيفتحش، مش بيفتح بصلاحيات أقل.',
+  required: 'بالمتابعة، أنا موافق على شروط الاستخدام، وسياسة الخصوصية، وتخزين بياناتي على سيرفرات برّا مصر عند Supabase و Groq و GitHub Pages، وإني فاهم إن التطبيق مجهود فردي وتعليمي وغير معتمد، وإنه مفيش شهادة معتمدة ولا اعتماد من أي جهة رسمية. الأربعة دول إلزاميين، ومن غيرهم الحساب ما بيفتحش، وسحبهم الوحيد هو حذف الحساب.',
+  notifications: 'أقدر أبعتلك تذكير بمواعيد المذاكرة وبالسلسلة اليومية. اختياري، والتطبيق شغال من غيره، وتقدر تقفله من الإعدادات في أي وقت.',
+  ads: 'مفيش إعلانات في التطبيق دلوقتي. المفتاح ده معناه إنك موافق على إعلانات لو اتضافت في المستقبل. اختياري، وتقدر تقفله في أي وقت، ورفضه مش بيقلل من الخدمة.'
+};
+var CONSENT_LABEL = {
+  terms: 'شروط الاستخدام',
+  privacy: 'سياسة الخصوصية',
+  cross_border_transfer: 'تخزين البيانات برّا مصر',
+  notifications: 'الإشعارات',
+  ads: 'الإعلانات'
+};
+var CONSENT_DOC = { terms: 'terms', privacy: 'privacy', cross_border_transfer: 'terms', notifications: 'terms', ads: 'terms' };
+
+views['/consent'] = function (root) {
+  var pend = S.pendingSignup;
+  if (!pend) { go('/signup'); return; }
+  var t = CONSENT_TEXT;
+  root.innerHTML = '<div class="wrap">' + appbar('قبل ما نبدأ', '/signup') +
+    '<div class="card terms-body"><h2 style="margin-bottom:8px">' + esc(t.title) + '</h2>' +
+    '<p class="muted">' + esc(t.intro) + '</p>' +
+    t.clauses.map(function (c, i) { return '<p>' + (i + 1) + '. ' + esc(c) + '</p>'; }).join('') +
+    '<div class="note" style="margin:12px 0">' + esc(t.notCertified) + '</div>' +
+    '<h4>تخزين البيانات برّا مصر</h4><p>' + esc(t.crossBorder) + '</p>' +
+    '<p class="tiny" style="margin:6px 0 0">نسخة الشروط: ' + esc(CONSENT_VERSION) + '</p>' +
+    '</div>' +
+
+    '<div class="card"><h3 style="margin-bottom:10px">الموافقة المطلوبة</h3>' +
+    '<label class="chk" id="c-req"><input type="checkbox" id="k-req" /><span>' + esc(t.required) + '</span></label>' +
+    '</div>' +
+
+    '<div class="card"><h3 style="margin-bottom:6px">اختياري</h3>' +
+    '<p class="tiny" style="margin:0 0 10px">مش شرط لفتح الحساب، وتقدر تغيرها من الإعدادات.</p>' +
+    '<label class="chk" id="c-notif"><input type="checkbox" id="k-notif" /><span>قرأت ووافقت: ' + esc(t.notifications) + '</span></label>' +
+    '<label class="chk" id="c-ads" style="margin-bottom:0"><input type="checkbox" id="k-ads" /><span>قرأت ووافقت: ' + esc(t.ads) + '</span></label>' +
+    '</div>' +
+
+    '<button class="btn teal" id="b-accept" disabled>اعمل الحساب وابدأ</button>' +
+    '<p class="err" id="c-err" style="margin-top:10px"></p>' +
+    '</div>';
+
+  function paint(id, box) {
+    var el = $('#' + box), k = $('#' + id);
+    if (el && k) el.classList.toggle('on', k.checked);
+  }
+  $('#k-req').onchange = function () {
+    paint('k-req', 'c-req');
+    $('#b-accept').disabled = !$('#k-req').checked;
+  };
+  $('#k-notif').onchange = function () { paint('k-notif', 'c-notif'); };
+  $('#k-ads').onchange = function () { paint('k-ads', 'c-ads'); };
+
+  $('#b-accept').onclick = function () {
+    if (!$('#k-req').checked) return;
+    var btn = $('#b-accept');
+    btn.disabled = true; btn.textContent = 'بنعمل الحساب...';
+    var notif = $('#k-notif').checked, ads = $('#k-ads').checked;
+    store.signUp(pend.name, pend.email, pend.pass).then(function (res) {
+      if (res.needsConfirm) {
+        root.innerHTML = '<div class="wrap">' + appbar('تأكيد الإيميل', '/login') +
+          '<div class="card"><h2>بعتنا لك إيميل تأكيد</h2>' +
+          '<p class="muted">افتح إيميلك، اضغط على اللينك، وبعدها ارجع سجل دخول.</p>' +
+          '<button class="btn teal" id="b-ok">تمام</button></div></div>';
+        $('#b-ok').onclick = function () { go('/login'); };
+        return null;
+      }
+      S.user = res.user;
+      S.pendingSignup = null;
+      var rows = [
+        { type: 'terms', decision: 'granted' },
+        { type: 'privacy', decision: 'granted' },
+        { type: 'cross_border_transfer', decision: 'granted' },
+        { type: 'notifications', decision: notif ? 'granted' : 'withdrawn' },
+        { type: 'ads', decision: ads ? 'granted' : 'withdrawn' }
+      ];
+      return store.saveProfile(res.user.id, {
+        email: pend.email, display_name: pend.name, age: Number(pend.age) || null,
+        age_band: ageBand(pend.age), target_lang: pend.lang || 'en'
+      }).then(function (p) { S.profile = p; }).catch(function () {}).then(function () {
+        return store.addConsents(res.user.id, rows);
+      });
+    }).then(function (x) {
+      if (x === null) return;
+      go('/placement');
+    }).catch(function (e) {
+      $('#c-err').textContent = arError(e.message);
+      btn.disabled = false; btn.textContent = 'اعمل الحساب وابدأ';
+    });
+  };
+};
+
 views['/quiz'] = function (root) {
   if (!S.user) return needLogin(root);
   var qs = GAME.buildQuiz();
@@ -1728,32 +1889,8 @@ views['/signup'] = function (root) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'الإيميل شكله مش صح.'; return; }
     var missing = pwMissing(pass);
     if (missing.length) { err.textContent = 'الباسورد ناقص: ' + missing.join('، ') + '.'; return; }
-    var btn = $('#b-go');
-    btn.disabled = true;
-    btn.textContent = 'بنعمل الحساب...';
-    Promise.resolve().then(function () {
-      return store.signUp(name, email, pass);
-    }).then(function (res) {
-      if (res.needsConfirm) {
-        root.innerHTML = '<div class="wrap">' + appbar('تأكيد الإيميل', '/login') +
-          '<div class="card"><h2>بعتنا لك إيميل تأكيد</h2>' +
-          '<p class="muted">افتح إيميلك، اضغط على اللينك، وبعدها ارجع سجل دخول.</p>' +
-          '<button class="btn teal" onclick="location.hash=\'/login\'">تمام</button></div></div>';
-        return null;
-      }
-      S.user = res.user;
-      return store.saveProfile(res.user.id, {
-        email: email, display_name: name, age: Number(age) || null,
-        age_band: ageBand(age), target_lang: lang || 'en'
-      }).then(function (p) { S.profile = p; }).catch(function () {});
-    }).then(function (x) {
-      if (x === null) return;
-      go('/placement');
-    }).catch(function (e) {
-      err.textContent = arError(e.message);
-      btn.disabled = false;
-      btn.textContent = 'اعمل الحساب';
-    });
+    S.pendingSignup = { name: name, email: email, pass: pass, age: age, lang: lang };
+    go('/consent');
   };
 };
 
@@ -2687,6 +2824,9 @@ views['/tools'] = function (root) {
     '<button type="button" data-t="light">نهاري</button>' +
     '<button type="button" data-t="dark">ليلي</button></div>' +
     '<p class="tiny" id="theme-hint" style="margin:8px 0 0"></p></div>' +
+    '<div class="card"><h3 style="margin:0 0 4px">الموافقات</h3>' +
+    '<p class="muted" style="margin:0 0 10px">الشروط والخصوصية وتخزين البيانات برّا مصر إلزامية، والطريق الوحيد لسحبها هو حذف الحساب. اللي تحت اختياري.</p>' +
+    '<div id="consent-box"><p class="tiny">بنحمّل الموافقات...</p></div></div>' +
     '<div class="card"><div class="row between"><h2 style="margin:0">حالة التطبيق</h2>' + status + '</div>' +
     '<p class="muted" style="margin:10px 0 0">' +
     (DEMO
@@ -2740,6 +2880,41 @@ views['/tools'] = function (root) {
     b.onclick = function () {
       if (window.LISAN_THEME) window.LISAN_THEME.set(b.getAttribute('data-t'));
       paintThemeSeg();
+  (function loadConsents() {
+    var box = $('#consent-box');
+    if (!box) return;
+    if (!S.user) { box.innerHTML = '<p class="tiny">سجل دخول عشان تشوف موافقاتك.</p>'; return; }
+    function render(map) {
+      function state(t) {
+        var r = map[t];
+        if (!r) return 'مش مسجلة';
+        return (r.decision === 'granted' ? 'مفعّلة' : 'مقفولة') + ' · ' + String(r.created_at || '').slice(0, 10);
+      }
+      box.innerHTML =
+        ['terms', 'privacy', 'cross_border_transfer'].map(function (t) {
+          return '<div class="row between" style="padding:6px 0"><span class="muted">' + esc(CONSENT_LABEL[t]) +
+            '</span><span class="tiny">' + esc(state(t)) + '</span></div>';
+        }).join('') +
+        ['notifications', 'ads'].map(function (t) {
+          var on = map[t] && map[t].decision === 'granted';
+          return '<label class="chk ' + (on ? 'on' : '') + '" data-t="' + t + '" style="margin-top:8px">' +
+            '<input type="checkbox" ' + (on ? 'checked' : '') + ' />' +
+            '<span>' + esc(CONSENT_LABEL[t]) + '</span></label>';
+        }).join('');
+      $$('.chk[data-t]', box).forEach(function (lab) {
+        var t = lab.getAttribute('data-t');
+        lab.querySelector('input').onchange = function (e) {
+          var granted = e.target.checked;
+          lab.classList.toggle('on', granted);
+          store.addConsents(S.user.id, [{ type: t, decision: granted ? 'granted' : 'withdrawn', method: 'settings' }])
+            .then(function () { return store.getConsents(); })
+            .then(render)
+            .catch(function () { toast('مش قادر أحفظ الموافقة. جرّب تاني.'); });
+        };
+      });
+    }
+    store.getConsents().then(render).catch(function () { box.innerHTML = '<p class="tiny">مش قادر أحمّل الموافقات دلوقتي.</p>'; });
+  })();
     };
   });
   paintThemeSeg();
