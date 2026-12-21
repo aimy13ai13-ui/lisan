@@ -3441,7 +3441,7 @@ function profileAge(p) {
 }
 /* أقرب شريط أطفال مبني: لو شريط السن لسه مش موجود، الطفل مايقفش على «المحتوى مش جاي» */
 function nearestBuiltChild(id) {
-  var o = LEVEL_MAP.order_child, i = o.indexOf(id);
+  var o = (COURSE.levelMap && COURSE.levelMap.order_child) || [], i = o.indexOf(id);
   if (i < 0) i = o.length - 1;
   for (var k = i; k >= 0; k--) if (COURSE.levelBuilt(o[k])) return o[k];
   for (var j = i + 1; j < o.length; j++) if (COURSE.levelBuilt(o[j])) return o[j];
