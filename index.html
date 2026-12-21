@@ -5160,7 +5160,7 @@ function runSplash() {
 
   /* الافتتاحية بالفيديو: لو cold-open.mp4 موجود بنشغّله بدل اللسان المرسوم.
      لو الملف مش موجود، أو المتصفح رفض التشغيل، أو مجاش منه فريم في ١٤٠٠ مللي،
-     بنرجع للسان المرسوم فورًا — التطبيق مبيستناش فيديو مش موجود. */
+     بنقفل على التطبيق فورًا — مفيش لسان مرسوم ومفيش انتظار. */
   var vid = document.createElement('video');
   vid.className = 's-video';
   vid.muted = true;
@@ -5200,7 +5200,8 @@ function runSplash() {
   });
   try {
     var pr = vid.play();
-    if (pr && pr.catch) pr.catch(function () {});
+    /* لو المتصفح رفض التشغيل (autoplay مقفول) مفيش فايدة من شاشة سودة: نقفل على التطبيق */
+    if (pr && pr.catch) pr.catch(function () { done(); });
   } catch (e) {}
 
 
