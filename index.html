@@ -320,6 +320,8 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 .drill-row{border:1px solid var(--hair);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:8px;background:var(--page2);}
 .btn.rec{background:var(--red);color:#fff;border-color:var(--red);}
 .bubble.me{background:var(--brand-soft);border-color:var(--brand);}
+.install-banner{display:none;align-items:center;gap:8px;background:var(--brand-soft);border:1px solid var(--brand);
+  border-radius:var(--r-sm);padding:8px 10px;margin:8px 0;}
 .streak-top{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;
   background:var(--page2);border:1px solid var(--hair);color:var(--brand);}
 .streak-mark{display:inline-flex;color:var(--brand);}
@@ -1175,11 +1177,54 @@ function isIOS() {
   return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
 }
 function installConfirmed() { try { return localStorage.getItem(INSTALL_KEY) === '1'; } catch (e) { return false; } }
+
+/* القاعدة: طول ما التطبيق مش متثبت على التليفون، بيسأل. لو متثبت، مابيسألش.
+   التنزيل من الشاشة الرئيسية بيمسح التطبيق بس مش بينضف تخزين الموقع،
+   فالعلم القديم (lisan.installed) مابيتستخدمش تاني في القرار. */
+function installDismissedThisVisit() { try { return sessionStorage.getItem('lisan.install.dismissed') === '1'; } catch (e) { return false; } }
+function dismissInstallThisVisit() { try { sessionStorage.setItem('lisan.install.dismissed', '1'); } catch (e) {} }
 function needsInstall() {
   if (DEMO) return false;
   if (isStandalone()) return false;
-  if (installConfirmed()) return false;
+  if (installDismissedThisVisit()) return false;
   return true;
+}
+
+/* beforeinstallprompt: بنمسك الحدث بدري، قبل أي رسم، ونستخدمه في زرار حقيقي. */
+window.addEventListener('beforeinstallprompt', function (e) {
+  try { e.preventDefault(); } catch (_e) {}
+  INSTALL_PROMPT = e;
+  var b = document.getElementById('install-banner');
+  if (b) b.style.display = 'flex';
+});
+window.addEventListener('appinstalled', function () {
+  INSTALL_PROMPT = null;
+  try { localStorage.setItem(INSTALL_KEY, '1'); } catch (_e) {}
+  var b = document.getElementById('install-banner');
+  if (b) b.style.display = 'none';
+});
+
+function installBanner() {
+  if (DEMO || isStandalone() || installDismissedThisVisit()) return '';
+  return '<div id="install-banner" class="install-banner" style="display:' + (INSTALL_PROMPT ? 'flex' : 'none') + '">' +
+    '<span class="tiny" style="flex:1">' + t('Add Lisan to your home screen', 'ثبّت لسان على شاشة تليفونك') + '</span>' +
+    '<button class="btn teal" id="ib-go" style="min-height:38px;padding:6px 14px">' + t('Install', 'ثبّت') + '</button>' +
+    '<button class="btn ghost" id="ib-x" style="min-height:38px;padding:6px 10px" aria-label="dismiss">×</button></div>';
+}
+
+function wireInstallBanner() {
+  var go2 = document.getElementById('ib-go');
+  if (go2) go2.onclick = function () {
+    if (!INSTALL_PROMPT) { go('/install'); return; }
+    INSTALL_PROMPT.prompt();
+    INSTALL_PROMPT.userChoice && INSTALL_PROMPT.userChoice.then(function () { INSTALL_PROMPT = null; });
+  };
+  var x = document.getElementById('ib-x');
+  if (x) x.onclick = function () {
+    dismissInstallThisVisit();
+    var b = document.getElementById('install-banner');
+    if (b) b.style.display = 'none';
+  };
 }
 function postLoginRoute() {
   return store.getConsents().then(function (cons) {
@@ -1235,7 +1280,8 @@ views['/install'] = function (root) {
   }
   if ($('#i-done')) {
     $('#i-done').onclick = function () {
-      try { localStorage.setItem(INSTALL_KEY, '1'); } catch (e) {}
+      /* مش بنعلّم إنه متثبت: ده كان بيخلي التطبيق مايسألش تاني بعد ما يتمسح. */
+      dismissInstallThisVisit();
       if (!S.user) { go('/login'); return; }
       postLoginRoute();
     };
@@ -2995,7 +3041,7 @@ views['/levels'] = function (root) {
 
     root.innerHTML = '<div class="wrap">' +
       '<div class="appbar"><span class="brand mark">' + BRAND_SVG + '</span>' + userPill() + '</div>' +
-      tabs('/levels') + demoBanner() +
+      tabs('/levels') + demoBanner() + installBanner() +
       '<div class="card hero-card"><div class="row between">' +
       '<div><p class="tiny" style="margin:0">مستواك الحالي</p>' +
       '<h2 style="margin:2px 0 0">' + esc(L.title_ar || '') + '</h2>' +
@@ -3722,7 +3768,7 @@ views['/app'] = function (root) {
 
   root.innerHTML = '<div class="wrap">' +
     '<div class="appbar"><span class="brand mark">' + BRAND_SVG + '</span>' + streakTop() + userPill() + '</div>' +
-    tabs('/app') + demoBanner() +
+    tabs('/app') + demoBanner() + installBanner() +
     '<div class="card hero-card"><div class="row between">' +
     '<div><h2 style="margin:0">أهلاً ' + esc(name) + '</h2>' +
     '<p class="muted" style="margin:2px 0 0">مستواك ' + esc(level) + ' — ' + esc(levelLabel(level)) +
@@ -3762,6 +3808,7 @@ views['/app'] = function (root) {
     '<button class="btn ghost" id="b-out">تسجيل خروج</button>' +
     '</div>';
 
+  wireInstallBanner();
   $('#b-lesson').onclick = function () { go('/lesson/' + lesson.id); };
   COURSE.load().then(function (d) {
     var l = COURSE.nextLesson();
