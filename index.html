@@ -16,7 +16,8 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
 <script>
 /* الشكل: بيتحدد قبل أول رسم عشان مفيش وميض أبيض في الوضع الليلي.
    الاختيار بيتحفظ في المتصفح بس، ومش بيتبعت للسيرفر. */
@@ -439,7 +440,24 @@ window.CONFIG = {
 };
 </script>
 <!-- ============ كود قاعدة البيانات (للنسخ من تبويب الإعدادات) ============ -->
-<script src="course-seed.js"></script>
+<script>
+/* الـseed مابيوقفش الرسم: بنحمّله بعد أول رسمة، وأي شاشة محتاجة محتوى بتستنى الوعد ده. */
+window.SEED_READY = new Promise(function (resolve) {
+  var done = false;
+  function finish(ok) { if (done) return; done = true; resolve(ok); }
+  function go() {
+    var sc = document.createElement('script');
+    sc.src = 'course-seed.js';
+    sc.async = true;
+    sc.onload = function () { finish(true); };
+    sc.onerror = function () { finish(false); };
+    (document.head || document.documentElement).appendChild(sc);
+  }
+  function after() { setTimeout(go, 0); }
+  if (document.readyState === 'complete') after();
+  else window.addEventListener('load', after, { once: true });
+});
+</script>
 <script>
 (function () {
 'use strict';
@@ -3222,6 +3240,10 @@ var COURSE = (function () {
 
   function load(id) {
     id = entryForLevel(id || 'a0-1');
+    /* المحتوى ممكن يكون لسه بيتحمّل في الخلفية — بنستناه بدل ما نطلع «المحتوى مش جاي» */
+    if (!window.COURSE_SEEDS && window.SEED_READY) {
+      return window.SEED_READY.then(function () { return load(id); });
+    }
     if (C.data && C.data.level && C.data.level.id === id) return Promise.resolve(C.data);
     var cached = readLS(cacheKey(id), null);
     if (cached && cached.data && cached.data.level) {
@@ -5203,7 +5225,7 @@ function runSplash() {
   vid.setAttribute('muted', '');
   vid.setAttribute('playsinline', '');
   vid.setAttribute('webkit-playsinline', '');
-  vid.setAttribute('preload', 'auto');
+  vid.setAttribute('preload', 'auto'); /* الفيديو بيتبني وقت الحاجة بس، مش في الهيد */
   vid.controls = false;
   vid.removeAttribute('controls');
   vid.setAttribute('disablepictureinpicture', '');
