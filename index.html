@@ -1748,7 +1748,8 @@ window.addEventListener('appinstalled', function () {
 if ('serviceWorker' in navigator) {
   /* التطبيق اللي متسطّب على الشاشة الرئيسية لازم ياخد النسخة الجديدة من غير
      ما حد يفتح له رابط بكاش بست. تلات حاجات مع بعض:
-     1) updateViaCache:'none' — ملف الـSW نفسه بيتجاب من الشبكة مش من كاش المتصفح.
+     1) الرابط نفسه فيه نسخة (sw.js?v=7) وupdateViaCache:'none' — ملف الـSW
+        بيتجاب من الشبكة مش من كاش المتصفح، ولما النسخة تتغير الـSW بيتسطّب من جديد.
      2) reg.update() كل فتحة — السيرفر بيتسأل فورًا لو فيه نسخة أحدث.
      3) لو الـSW الجديد مسك الصفحة، بنعمل reload مرة واحدة بس،
         وده اللي بيخلي الـHTML الجديد هو اللي يترسم. */
@@ -1760,7 +1761,7 @@ if ('serviceWorker' in navigator) {
     try { location.reload(); } catch (e) {}
   });
   function _swStart() {
-    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('./sw.js?v=7', { updateViaCache: 'none' }).then(function (reg) {
       try { reg.update(); } catch (e) {}
       setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
     }).catch(function () {});
