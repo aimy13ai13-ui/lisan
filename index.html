@@ -1746,9 +1746,27 @@ window.addEventListener('appinstalled', function () {
   if (location.hash === '#/install') { if (S.user) postLoginRoute(); else go('/login'); }
 });
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  /* التطبيق اللي متسطّب على الشاشة الرئيسية لازم ياخد النسخة الجديدة من غير
+     ما حد يفتح له رابط بكاش بست. تلات حاجات مع بعض:
+     1) updateViaCache:'none' — ملف الـSW نفسه بيتجاب من الشبكة مش من كاش المتصفح.
+     2) reg.update() كل فتحة — السيرفر بيتسأل فورًا لو فيه نسخة أحدث.
+     3) لو الـSW الجديد مسك الصفحة، بنعمل reload مرة واحدة بس،
+        وده اللي بيخلي الـHTML الجديد هو اللي يترسم. */
+  var _hadSW = !!navigator.serviceWorker.controller;
+  var _swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!_hadSW || _swReloaded) return;
+    _swReloaded = true;
+    try { location.reload(); } catch (e) {}
   });
+  function _swStart() {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      try { reg.update(); } catch (e) {}
+      setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
+    }).catch(function () {});
+  }
+  if (document.readyState === 'complete') _swStart();
+  else window.addEventListener('load', _swStart);
 }
 
 
