@@ -12442,7 +12442,6 @@ try {
         try { if (typeof toast === 'function') toast(ok ? 'برافو! نَفَس النهارده اتحسب ✓' : 'معلش — نَفَس النهارده اتحسب برضه ✓'); } catch (e) {}
         setTimeout(function () {
           bg.remove();
-          try { if (/^\s*$/.test(String(location.hash).replace('#', ''))) { go('/app'); } else { route(); } } catch (e) {}
         }, 1100);
       };
     });
@@ -12451,6 +12450,24 @@ try {
   }
 
   var base = views['/app'];
+  var lastDay = today();
+  function safeHere() {
+    var h = String(location.hash || '#/app');
+    if (/#\/(lesson|course|conversation|chat|lchat|quiz|exam|games)/.test(h)) return false;
+    return !document.getElementById('dq-bg');
+  }
+  function maybeRollover() {
+    var d = today();
+    if (d === lastDay) return;
+    lastDay = d;
+    try { if (doneToday() || activeToday()) return; } catch (e) {}
+    if (!safeHere()) { setTimeout(maybeRollover, 20000); return; }
+    show();
+  }
+  try { setInterval(maybeRollover, 45000); } catch (e) {}
+  try { document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(maybeRollover, 600); }); } catch (e) {}
+  try { window.addEventListener('focus', function () { setTimeout(maybeRollover, 600); }); } catch (e) {}
+
   views['/app'] = function (root) {
     base(root);
     try {
