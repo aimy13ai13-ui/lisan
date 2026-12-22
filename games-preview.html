@@ -47,6 +47,8 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
+var LISAN_BUILD = '2026-12-23-a';
+
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
 try {
@@ -1641,6 +1643,33 @@ var store = {
       });
     });
   },
+  otpSend: function (email) {
+    if (DEMO) return Promise.reject(new Error('DEMO'));
+    return loadSupabase().then(function (c) {
+      return c.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: pageUrl() } });
+    }).then(function (r) { if (r && r.error) throw r.error; return true; });
+  },
+  otpVerify: function (email, token) {
+    return loadSupabase().then(function (c) {
+      return c.auth.verifyOtp({ email: email, token: String(token), type: 'email' });
+    }).then(function (r) { if (r && r.error) throw r.error; return r.data; });
+  },
+  otpFromLink: function (raw) {
+    var u = String(raw || '').trim();
+    return loadSupabase().then(function (c) {
+      var hash = '', qs = '';
+      try { var m = /#(.+)$/.exec(u); if (m) hash = m[1]; } catch (e) {}
+      try { var m2 = /\?(.+?)(#|$)/.exec(u); if (m2) qs = m2[1]; } catch (e) {}
+      var hp = new URLSearchParams(hash || ''), qp = new URLSearchParams(qs || '');
+      var at = hp.get('access_token'), rt = hp.get('refresh_token');
+      if (at && rt) return c.auth.setSession({ access_token: at, refresh_token: rt });
+      var th = qp.get('token_hash'), ty = qp.get('type') || hp.get('type') || 'email';
+      if (th) return c.auth.verifyOtp({ token_hash: th, type: ty });
+      var cd = qp.get('code');
+      if (cd) return c.auth.exchangeCodeForSession(cd);
+      throw new Error('اللينك ده مش فيه توكن. افتحه من المتصفح أو اطلب كود جديد.');
+    }).then(function (r) { if (r && r.error) throw r.error; return r; });
+  },
   resetPassword: function (email, redirectTo) {
     if (DEMO) return Promise.reject(new Error('الميزة دي محتاجة Supabase. امشي على خطوات الإعداد الأول.'));
     return loadSupabase().then(function (c) {
@@ -1949,7 +1978,7 @@ if ('serviceWorker' in navigator) {
     try { location.reload(); } catch (e) {}
   });
   function _swStart() {
-    navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' }).then(function (reg) {
       try { reg.update(); } catch (e) {}
       setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
       /* التطبيق المتسطّب بيرجع من الخلفية من غير reload: كل مرة يرجع فيها للشاشة
@@ -8858,9 +8887,11 @@ store.getSession().then(function (u) {
       location.hash = '#/link-error';
       return;
     }
-    var target = isRecovery
-      ? '/reset'
-      : (S.user ? ((S.profile && S.profile.level) ? '/app' : '/placement') : '/login');
+    var target = /type=invite/.test(rawHash)
+      ? '/welcome'
+      : (isRecovery
+        ? '/reset'
+        : (S.user ? ((S.profile && S.profile.level) ? '/app' : '/placement') : '/login'));
     location.hash = '#' + target;
     return;
   }
@@ -8887,7 +8918,7 @@ store.getSession().then(function (u) {
       loadSupabase().then(function (c) { return c.auth.verifyOtp({ token_hash: th, type: qty }); }).then(function (r) {
         if (r && r.error) throw r.error;
         try { history.replaceState(null, '', location.pathname); } catch (e) {}
-        location.hash = '#/reset';
+        location.hash = (qty === 'invite') ? '#/welcome' : '#/reset';
         route();
       }).catch(function () {
         window.__linkErr = 'token_hash_failed';
@@ -11859,6 +11890,150 @@ try {
 })();
 } catch (e) { try { window.__accterr = String(e && e.message || e); } catch (x) {} }
 
+try {
+/* ============================================================
+   دخول من غير باسوورد: كود/لينك على الإيميل + شاشة ترحيب للدعوة
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views) return;
+  if (window.__otpReady) return;
+  window.__otpReady = 1;
+
+  function css() { try { window.__invCss && window.__invCss(); document.body.classList.add('inv-mode'); } catch (e) {} }
+  function mailRow(email) {
+    var LOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    return '<div class="inv-mail">' + LOCK + '<span>' + esc(email || '') + '</span></div>';
+  }
+  function hero() {
+    var svg = '';
+    try { svg = castSvg(castShowKey(currentPid()), 96); } catch (e) {}
+    return '<div class="inv-hero"><div class="inv-face">' + svg + '</div></div>';
+  }
+  function notInvited(m) {
+    return /signups? not allowed|not authorized|user not found|invalid/i.test(String(m || ''));
+  }
+
+  /* ---------- شاشة الترحيب: اللي اتدعى دخل على طول ---------- */
+  views['/welcome'] = function (root) {
+    css();
+    var email = (S.user && S.user.email) || '';
+    root.innerHTML = '<div class="wrap inv-wrap">' + hero() +
+      '<div style="text-align:center"><span class="inv-badge">تم الدخول ✓</span></div>' +
+      '<h1 class="inv-title">أهلاً بيك في لسان</h1>' +
+      '<p class="inv-sub">حسابك جاهز — مش محتاج باسوورد. الجلسة هتفضل شغالة على الجهاز ده لحد ما تسجل خروج بنفسك.</p>' +
+      mailRow(email) +
+      '<div class="inv-pick">' +
+      '<button class="btn teal" id="w-go">يلا نبدأ</button>' +
+      '<button class="btn ghost" id="w-pw">عايز أحط باسوورد كمان</button>' +
+      '</div>' +
+      '<p class="inv-foot">تقدر تحط باسوورد في أي وقت من الإعدادات ← الحساب.</p></div>';
+    var g = root.querySelector('#w-go');
+    if (g) g.onclick = function () { go((S.profile && S.profile.level) ? '/app' : '/placement'); };
+    var p = root.querySelector('#w-pw');
+    if (p) p.onclick = function () { go('/account-password'); };
+  };
+
+  /* ---------- الدخول بكود/لينك على الإيميل ---------- */
+  views['/code'] = function (root) {
+    css();
+    var step = 1, email = '', busy = false;
+
+    function draw() {
+      root.innerHTML = '<div class="wrap inv-wrap">' + hero() +
+        '<h1 class="inv-title">' + (step === 1 ? 'الدخول بكود' : 'شوف إيميلك') + '</h1>' +
+        '<p class="inv-sub">' + (step === 1
+          ? 'اكتب إيميلك المدعوّ، وهنبعتلك كود من ٦ أرقام. من غير باسوورد.'
+          : 'بعتنالك كود على إيميلك. اكتبه تحت — أو الصق اللينك اللي في الإيميل لو مفيش كود.') + '</p>' +
+        (step === 1 ? '' : mailRow(email)) +
+        (step === 1
+          ? '<label class="inv-lbl" for="c-email">الإيميل</label>' +
+            '<div class="inv-in"><input id="c-email" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="you@mail.com"></div>'
+          : '<label class="inv-lbl" for="c-token">الكود أو اللينك</label>' +
+            '<div class="inv-in"><input id="c-token" type="text" inputmode="numeric" autocomplete="one-time-code" dir="ltr" placeholder="123456"></div>') +
+        '<p class="inv-err" id="c-err"></p>' +
+        '<div class="inv-cta"><button class="btn teal" id="c-go">' + (step === 1 ? 'ابعت الكود' : 'دخول') + '</button></div>' +
+        (step === 1
+          ? '<p class="inv-foot">الدخول بالدعوة بس. لو إيميلك مش مدعوّ، اطلب دعوة من صاحب الحساب.</p>'
+          : '<p class="inv-foot"><a href="#" id="c-back">غيّر الإيميل</a> · <a href="#" id="c-resend">ابعت الكود تاني</a></p>') +
+        '</div>';
+
+      var err = root.querySelector('#c-err');
+      var btn = root.querySelector('#c-go');
+      var inp = root.querySelector(step === 1 ? '#c-email' : '#c-token');
+      function setErr(m) { if (err) err.textContent = m || ''; }
+
+      function send() {
+        var v = String(inp.value || '').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { setErr('اكتب إيميل صح.'); return; }
+        email = v; busy = true; btn.disabled = true; btn.textContent = 'بنبعت…'; setErr('');
+        store.otpSend(v).then(function () {
+          busy = false; step = 2; draw();
+        }).catch(function (e) {
+          busy = false; btn.disabled = false; btn.textContent = 'ابعت الكود';
+          var m = String((e && e.message) || '');
+          setErr(notInvited(m) ? 'الإيميل ده مش مدعوّ. اطلب دعوة من صاحب الحساب.' : ('مش قادر أبعت الكود: ' + (m || 'جرّب تاني')));
+        });
+      }
+
+      function verify() {
+        var raw = String(inp.value || '').trim();
+        if (!raw) { setErr('اكتب الكود اللي في الإيميل.'); return; }
+        btn.disabled = true; btn.textContent = 'بندخل…'; setErr('');
+        var p;
+        if (/^https?:\/\//i.test(raw) || raw.indexOf('token_hash=') > -1 || raw.indexOf('access_token=') > -1) {
+          p = store.otpFromLink(raw);
+        } else {
+          p = store.otpVerify(email, raw.replace(/\s+/g, ''));
+        }
+        p.then(function () {
+          go((S.profile && S.profile.level) ? '/app' : '/placement');
+          route();
+        }).catch(function (e) {
+          btn.disabled = false; btn.textContent = 'دخول';
+          var m = String((e && e.message) || '');
+          setErr(/expired|invalid|otp/i.test(m) ? 'الكود غلط أو انتهت صلاحيته. اطلب كود جديد.' : ('مش قادر أدخل: ' + (m || 'جرّب تاني')));
+        });
+      }
+
+      if (btn) btn.onclick = function () { if (busy) return; step === 1 ? send() : verify(); };
+      if (inp) inp.onkeydown = function (ev) { if (ev && ev.key === 'Enter') { step === 1 ? send() : verify(); } };
+      var back = root.querySelector('#c-back');
+      if (back) back.onclick = function (ev) { if (ev) ev.preventDefault(); step = 1; draw(); };
+      var rs = root.querySelector('#c-resend');
+      if (rs) rs.onclick = function (ev) {
+        if (ev) ev.preventDefault();
+        store.otpSend(email).then(function () { setErr('بعتناه تاني ✓'); })
+          .catch(function () { setErr('مش قادر أبعت دلوقتي.'); });
+      };
+      try { setTimeout(function () { inp && inp.focus && inp.focus(); }, 250); } catch (e) {}
+    }
+    draw();
+  };
+
+  /* ---------- لينك «الدخول بكود» في شاشة الدخول ---------- */
+  var baseLogin = views['/login'];
+  if (baseLogin) {
+    views['/login'] = function (root) {
+      baseLogin(root);
+      var n = 0;
+      (function wait() {
+        if (!document.body.contains(root)) return;
+        var card = root.querySelector('.card');
+        if (!card) { if (++n < 60) setTimeout(wait, 120); return; }
+        if (root.querySelector('#to-code')) return;
+        var p = document.createElement('p');
+        p.className = 'tiny';
+        p.style.marginTop = '12px';
+        p.innerHTML = '<a href="#/code" id="to-code">الدخول بكود على الإيميل (من غير باسوورد)</a>';
+        card.appendChild(p);
+        p.querySelector('#to-code').onclick = function (ev) { if (ev) ev.preventDefault(); go('/code'); };
+      })();
+    };
+  }
+})();
+} catch (e) { try { window.__otperr = String(e && e.message || e); } catch (x) {} }
+
+
 
 })();
 </script>
@@ -11887,6 +12062,55 @@ try {
     add();
   });
   window.addEventListener('hashchange', function(){ setTimeout(add, 60); });
+})();
+</script>
+<script>
+/* بانر «فيه تحديث»: بيقارن بصمة النسخة اللي على السيرفر باللي شغالة دلوقتي.
+   كاش GitHub Pages بيمسك الصفحة ١٠ دقايق، وده اللي بيخلي الإصلاحات تتأخر عند المستخدم. */
+(function () {
+  var BUILD = '2026-12-23-a';
+  var busy = false, shown = false;
+  function check() {
+    if (busy || shown) return;
+    busy = true;
+    fetch('./index.html?b=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (t) {
+        busy = false;
+        var m = /var LISAN_BUILD = '([^']+)'/.exec(t || '');
+        if (!m || m[1] === BUILD || shown) return;
+        show();
+      }).catch(function () { busy = false; });
+  }
+  function show() {
+    if (shown || document.getElementById('upd-bar')) return;
+    shown = true;
+    var d = document.createElement('div');
+    d.id = 'upd-bar';
+    d.style.cssText = 'position:fixed;inset-inline:10px;bottom:10px;z-index:9999;background:#0a8a63;color:#fff;border-radius:14px;padding:11px 13px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 26px rgba(0,0,0,.22);font:600 13px system-ui';
+    d.innerHTML = '<span style="flex:1">فيه تحديث جديد للتطبيق</span>' +
+      '<button id="upd-go" style="background:#fff;color:#0a8a63;border:0;border-radius:10px;padding:8px 12px;font-weight:800">حدّث</button>' +
+      '<button id="upd-x" style="background:transparent;border:0;color:#fff;font-size:16px;padding:4px">✕</button>';
+    document.body.appendChild(d);
+    document.getElementById('upd-go').onclick = function () {
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          navigator.serviceWorker.getRegistrations().then(function (rs) {
+            rs.forEach(function (r) { try { r.unregister(); } catch (e) {} });
+            if (window.caches && caches.keys) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+            location.reload();
+          });
+          setTimeout(function () { location.reload(); }, 900);
+          return;
+        }
+      } catch (e) {}
+      location.reload();
+    };
+    document.getElementById('upd-x').onclick = function () { d.remove(); shown = true; };
+  }
+  window.addEventListener('load', function () { setTimeout(check, 2500); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(check, 800); });
+  setInterval(check, 60000);
 })();
 </script>
 </body>
