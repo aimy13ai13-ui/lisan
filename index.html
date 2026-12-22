@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-d';
+var LISAN_BUILD = '2026-12-23-e';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -12286,6 +12286,18 @@ try {
     } catch (e) {}
   }
   ['finishSession', 'advanceQuest', 'awardQuiz'].forEach(wrap);
+
+  /* الشات كمان نشاط تعليمي */
+  try {
+    if (typeof askAI === 'function') {
+      var _ask = askAI;
+      askAI = function () {
+        var p = _ask.apply(null, arguments);
+        try { if (p && p.then) p.then(function () { touch(); }, function () {}); } catch (e) {}
+        return p;
+      };
+    }
+  } catch (e) {}
 
   /* لو مفيش تاريخ محلي، بنزرعه من إتمامات المستخدم المحفوظة على الجهاز */
   function seed() {
