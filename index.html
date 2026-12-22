@@ -4995,6 +4995,15 @@ function castSvg(k, size) {
   return '<span style="display:inline-block;width:' + size + 'px;height:' + size + 'px;line-height:0">' +
     svg.replace('<svg ', '<svg width="' + size + '" height="' + size + '" style="display:block" ') + '</span>';
 }
+function castCardHtml() {
+  var k = castKey();
+  var m = (window.CAST && window.CAST.meta && window.CAST.meta[k]) || null;
+  return '<a class="card" href="#/cast" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit">' +
+    (k ? castSvg(k, 52) : '<span style="width:52px;height:52px;border-radius:50%;background:var(--brand-soft);display:inline-block;flex:0 0 auto"></span>') +
+    '<div style="flex:1;min-width:0"><h3 style="margin:0 0 2px">الشخصيات</h3>' +
+    '<p class="tiny" style="margin:0">' + esc(m ? (m.name_ar + ' · ' + (m.role_ar || '')) : 'اختار مين يكلمك في الدروس') + '</p></div>' +
+    '<span class="pill">غيّر</span></a>';
+}
 views['/cast'] = function (root) {
   if (!S.user) return needLogin(root);
   var c = window.CAST || null;
@@ -5067,7 +5076,7 @@ views['/app'] = function (root) {
     '<span class="badge">' + esc(levelShown) + '</span></div></div>' +
     '<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px">' + castSvg(castKey(), 40) +
       '<a class="btn ghost" href="#/cast" style="min-height:34px;padding:4px 12px;font-size:13px">' +
-      esc((window.CAST && window.CAST.meta && window.CAST.meta[castKey()]) ? (window.CAST.meta[castKey()].name_ar + ' · غيّر') : 'اختار الشخصية') + '</a></div>' +
+      esc((window.CAST && window.CAST.meta && window.CAST.meta[castKey()]) ? (window.CAST.meta[castKey()].name_ar + ' · غيّر شخصيتك') : 'اختار شخصيتك') + '</a></div>' +
     GAME.streakCard() +
     GAME.questsCard() +
     '<div class="card" id="games-card"><div class="row between"><h3 style="margin:0">' + t('Games', 'ألعاب') + '</h3>' +
@@ -6254,6 +6263,7 @@ views['/settings'] = function (root) {
     '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
     '<h2 style="margin:4px 0 14px">' + t('Settings', 'الإعدادات') + '</h2>' +
     tabs('/settings') +
+    castCardHtml() +
     '<div class="card" id="retake-card"><h3 style="margin:0 0 4px">اختبار المستوى</h3>' +
     '<div id="retake-body"><p class="tiny" style="margin:0">بنحمّل حالة الاختبار…</p></div></div>' +
     '<div class="card" id="profiles-card"><h3 style="margin:0 0 4px">' + t('Profiles', 'الحسابات') + '</h3>' +
