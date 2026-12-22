@@ -3059,6 +3059,21 @@ views['/forgot'] = function (root) {
 /* ============================================================
    10ج) تحط باسورد جديد (بتوصل من لينك الإيميل)
    ============================================================ */
+views['/link-error'] = function (root) {
+  var code = String(window.__linkErr || '');
+  var why = /expired|otp/i.test(code)
+    ? 'اللينك ده انتهت صلاحيته أو اتفتح قبل كده. اللينكات بتشتغل مرة واحدة وبعد يوم تنتهي.'
+    : 'اللينك ده مش شغال. ممكن يكون اتفتح قبل كده أو إن تطبيق الإيميل فتحه لوحده قبل ما تدوس عليه.';
+  root.innerHTML = '<div class="wrap">' + appbar('لينك الدعوة', '/login') +
+    '<div class="card"><h2 style="margin:0 0 6px">اللينك مش شغال</h2>' +
+    '<p class="muted" style="margin:0 0 10px">' + esc(why) + '</p>' +
+    '<p class="tiny" style="margin:0 0 12px">اطلب من صاحب الحساب يبعتلك دعوة جديدة، وافتحها من المتصفح مباشرة (مش من معاينة الإيميل).</p>' +
+    '<button class="btn teal" id="le-login">' + 'تسجيل دخول' + '</button>' +
+    '<button class="btn ghost" id="le-forgot" style="margin-top:8px">عندي حساب — ابعتلي لينك باسورد</button></div></div>';
+  var a = root.querySelector('#le-login'); if (a) a.onclick = function () { go('/login'); };
+  var b = root.querySelector('#le-forgot'); if (b) b.onclick = function () { go('/forgot'); };
+};
+
 views['/reset'] = function (root) {
   if (DEMO) {
     root.innerHTML = '<div class="wrap">' + appbar('باسورد جديد', '/login') +
@@ -8832,9 +8847,16 @@ store.getSession().then(function (u) {
   applyLang(); loadLangForUser();
 
   if (authHash) {
+    var hashErr = /error_code=([^&]+)/.exec(rawHash) || /[#&]error=([^&]+)/.exec(rawHash);
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     if (oauthErr) {
       toast('جوجل رجع خطأ: ' + decodeURIComponent(oauthErr[1].replace(/\+/g, ' ')).slice(0, 90));
+    }
+    if (hashErr && !S.user) {
+      /* لينك دعوة/استعادة منتهي أو اتستخدم قبل كده */
+      window.__linkErr = decodeURIComponent(String(hashErr[1] || '')).slice(0, 40);
+      location.hash = '#/link-error';
+      return;
     }
     var target = isRecovery
       ? '/reset'
@@ -8842,6 +8864,24 @@ store.getSession().then(function (u) {
     location.hash = '#' + target;
     return;
   }
+  /* بعض تطبيقات الإيميل بتحوّل اللينك لصيغة token_hash في الـquery بدل الـhash */
+  try {
+    var qs0 = new URLSearchParams(location.search || '');
+    var th = qs0.get('token_hash'), qty = qs0.get('type');
+    if (th && qty) {
+      loadSupabase().then(function (c) { return c.auth.verifyOtp({ token_hash: th, type: qty }); }).then(function (r) {
+        if (r && r.error) throw r.error;
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
+        location.hash = '#/reset';
+        route();
+      }).catch(function () {
+        window.__linkErr = 'token_hash_failed';
+        location.hash = '#/link-error';
+        route();
+      });
+      return;
+    }
+  } catch (e) {}
   route();
 });
 
