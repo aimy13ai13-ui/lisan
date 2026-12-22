@@ -5242,6 +5242,7 @@ function chatScreen(root, cfg) {
     '</div><p class="tiny" id="chat-err" style="margin:6px 0 0"></p></div>' +
     '</div>';
 
+
   var box = $('#msgs');
   var conv = [];   /* تاريخ المحادثة محليًا: مش بنعتمد على قراءة القاعدة بعد الكتابة */
   var face = $('#chat-face');
@@ -5516,6 +5517,9 @@ views['/read'] = function (root) {
   root.innerHTML = '<div class="wrap">' +
     '<div class="appbar"><span class="brand">قراءة ورد</span>' + userPill() + '</div>' +
     tabs('/read') +
+    '<div class="card" id="daily-card"><div class="row between"><h3 style="margin:0">' + t("Today's text", 'نص النهارده') + '</h3>' +
+    '<span class="pill">' + esc(level) + '</span></div>' +
+    '<div id="daily-body"><p class="muted" style="margin:8px 0 0">' + t('Preparing today\'s text...', 'بجهّز نص النهارده...') + '</p></div></div>' +
     '<div class="card">' +
     '<p class="en" style="line-height:1.75">' + esc(r.en) + '</p>' +
     '<button class="btn ghost small" id="b-hear">اسمع النص</button>' +
@@ -5564,6 +5568,64 @@ views['/read'] = function (root) {
       $('#chat-err').textContent = e.message || 'حصلت مشكلة.';
     });
   };
+  /* النص اليومي: يتولّد مرة في اليوم لكل بروفايل ومستوى، ويتخزن محليًا */
+  (function () {
+    var pid = (S.learner && S.learner.id) || S.user.id;
+    var dnow = new Date();
+    var dk = dnow.getFullYear() + '-' + (dnow.getMonth() + 1) + '-' + dnow.getDate();
+    var key = 'lisan.dailyread.' + pid + '.' + level + '.' + dk;
+    var body = q('#daily-body', root);
+    if (!body) return;
+    function paint(obj) {
+      var html = '<p class="en" style="line-height:1.75;margin:8px 0 0">' + esc(obj.text) + '</p>' +
+        '<button class="btn ghost small" id="daily-hear" style="margin-top:8px">' + t('Listen', 'اسمع النص') + '</button>';
+      if (obj.qs && obj.qs.length) {
+        html += '<div style="margin-top:12px">' + obj.qs.map(function (q, qi) {
+          return '<div style="margin-top:10px" data-dq="' + qi + '"><p style="margin:0 0 6px"><strong>' + (qi + 1) + '. ' + esc(q.q) + '</strong></p>' +
+            q.opts.map(function (o, oi) { return '<button class="option" data-dq="' + qi + '" data-do="' + oi + '">' + esc(o) + '</button>'; }).join('') + '</div>';
+        }).join('') + '</div>';
+      }
+      body.innerHTML = html;
+      var hb = q('#daily-hear', root);
+      if (hb) hb.onclick = function () { SPEAK.say(obj.text); };
+      Array.prototype.forEach.call(body.querySelectorAll('[data-do]'), function (b) {
+        b.onclick = function () {
+          var qi = Number(b.getAttribute('data-dq')), oi = Number(b.getAttribute('data-do'));
+          var q2 = obj.qs[qi];
+          Array.prototype.forEach.call(body.querySelectorAll('[data-dq="' + qi + '"] .option'), function (x) {
+            x.disabled = true;
+            if (Number(x.getAttribute('data-do')) === q2.ans) x.classList.add('correct');
+          });
+          if (oi !== q2.ans) b.classList.add('wrong');
+        };
+      });
+    }
+    function parse(txt) {
+      var t = String(txt || '');
+      var mi = t.indexOf('Q1:');
+      var text = (mi > 0 ? t.slice(0, mi) : t).replace(/^TEXT:\s*/i, '').trim();
+      var qs = [];
+      t.split(/\n/).forEach(function (line) {
+        var m = line.match(/^Q(\d):\s*(.+)$/);
+        if (!m) return;
+        var parts = m[2].split('|').map(function (x) { return x.trim(); }).filter(Boolean);
+        if (parts.length >= 3) qs.push({ q: parts[0], ans: 0, opts: [parts[1], parts[2], parts[3] || parts[2]] });
+      });
+      return { text: text, qs: qs.slice(0, 3) };
+    }
+    var cached = null;
+    try { cached = JSON.parse(readLS(key, 'null')); } catch (e) { cached = null; }
+    if (cached && cached.text) { paint(cached); return; }
+    askAI('read', level, 'daily reading', [{ role: 'user', content: 'Write a short English reading text of 100-150 words for a ' + level + ' learner, about everyday life. Reply with the text only: no title, no questions, no explanation.' }], 'Daily reading for level ' + level + '.')
+      .then(function (reply) {
+        var obj = parse(reply);
+        if (!obj.text) return;
+        try { writeLS(key, JSON.stringify(obj)); } catch (e) {}
+        paint(obj);
+      }).catch(function () {
+        if (body) body.innerHTML = '<p class="tiny" style="margin:8px 0 0">' + t('Could not load today\'s text. The lesson text is below.', 'مش قادر أجيب نص النهارده. نص الدرس تحت.') + '</p>';
+      });
+  })();
 };
 
 /* ============================================================
