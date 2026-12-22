@@ -8894,6 +8894,7 @@ try {
           en: en,
           ar: (it && it.ar) || '',
           img: (it && it.image_key) || '',
+          emoji: (typeof GAME_EMOJI !== 'undefined' && GAME_EMOJI[en]) || '',
           sent: (it && (it.sentence_en || it.sentence)) || ''
         });
       }
@@ -8904,13 +8905,24 @@ try {
       });
       if (d && Array.isArray(d.glosses)) d.glosses.forEach(take);
       if (d && Array.isArray(d.items)) d.items.forEach(take);
-      var withImg = out.filter(function (w) { return !!w.img; });
+      var withImg = out.filter(function (w) { return !!(w.img || w.emoji); });
       cb({ all: out, img: withImg });
     }).catch(function () { cb({ all: [], img: [] }); });
   }
 
   function cap(w) { return String(w || '').charAt(0).toUpperCase() + String(w || '').slice(1); }
-  function g2img(w, h) { return kidImgBox(w.img, w.en, h || 120); }
+  function g2img(w, h) {
+    h = h || 120;
+    if (w.img) return kidImgBox(w.img, w.en, h);
+    if (w.emoji) return '<div style="height:' + h + 'px;display:flex;align-items:center;justify-content:center;font-size:' + Math.round(h * 0.6) + 'px;line-height:1">' + w.emoji + '</div>';
+    return '<div style="height:' + h + 'px;display:flex;align-items:center;justify-content:center;font-size:' + Math.round(h * 0.4) + 'px;opacity:.35">?</div>';
+  }
+  function g2pic(w, maxH) {
+    maxH = maxH || 84;
+    if (w.img) return '<img alt="" src="' + esc(kidImgPath(w.img)) + '" style="max-width:100%;max-height:' + maxH + 'px;object-fit:contain">';
+    if (w.emoji) return '<span style="font-size:' + Math.round(maxH * 0.62) + 'px;line-height:1">' + w.emoji + '</span>';
+    return '<span style="opacity:.35">?</span>';
+  }
   function g2say(w) { try { SPEAK.say(w); } catch (e) {} }
 
   /* ---------- إطار اللعبة ---------- */
@@ -8922,6 +8934,10 @@ try {
       '<div id="g2-body"></div></div>';
     var q = root.querySelector('#g2-quit');
     if (q) q.onclick = function () { go('/games'); route(); };
+    try {
+      var back = root.querySelector('.appbar a, a[href="#/games"]');
+      if (back) back.onclick = function (ev) { if (ev) ev.preventDefault(); go('/games'); route(); return false; };
+    } catch (e) {}
     return {
       body: root.querySelector('#g2-body'),
       score: function (s, tt) {
@@ -9024,7 +9040,7 @@ try {
   function gameGap(root, data) {
     var pool = data.all.filter(function (w) { return w.sent && w.sent.toLowerCase().indexOf(w.en) >= 0; });
     var useSentence = pool.length >= 4;
-    var src = useSentence ? pool : data.img;
+    var src = useSentence ? pool : data.all.filter(function (w) { return !!w.ar; });
     if (src.length < 4) return finish(root, t('Finish the sentence', 'كمّل الجملة'), 0, 0, 'gap');
     var rounds = shuffle(src).slice(0, 8), i = 0, score = 0;
     var f = frame(root, t('Finish the sentence', 'كمّل الجملة'));
@@ -9040,7 +9056,8 @@ try {
       f.body.innerHTML = '<div class="card" style="text-align:center">' +
         (useSentence ? '' : g2img(w, 130)) +
         '<p class="tiny" style="margin:8px 0 6px">' + t('Which word fits?', 'أنهي كلمة تكمل؟') + '</p>' +
-        (useSentence ? '<p style="direction:ltr;text-align:left;font-size:17px;line-height:1.7">' + q + '</p>' : '') +
+        (useSentence ? '<p style="direction:ltr;text-align:left;font-size:17px;line-height:1.7">' + q + '</p>'
+          : '<p style="font-size:18px;margin:6px 0 0">' + esc(w.ar || '') + '</p>') +
         '<div class="row" id="g2-opts" style="gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">' +
         opts.map(function (o) {
           return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="min-width:110px;direction:ltr">' + esc(cap(o.en)) + '</button>';
@@ -9164,7 +9181,7 @@ try {
         deck.map(function (c, k) {
           var shown = c.open;
           var inner = !shown ? '<span style="font-size:26px">?</span>'
-            : c.face === 'img' ? '<img alt="" src="' + esc(kidImgPath(c.w.img)) + '" style="max-width:100%;max-height:74px;object-fit:contain">'
+            : c.face === 'img' ? g2pic(c.w, 74)
             : '<b style="direction:ltr;font-size:15px">' + esc(cap(c.w.en)) + '</b>';
           return '<button class="btn ghost g2card" data-c="' + k + '" style="height:96px;padding:4px;' + (shown ? 'border-color:var(--brand)' : '') + '">' + inner + '</button>';
         }).join('') + '</div><p class="tiny" id="g2-fb" style="margin:10px 0 0"></p></div>';
@@ -9211,8 +9228,8 @@ try {
         '<button class="btn teal" id="g2-play" style="margin:0 auto 12px">🔊 ' + t('Hear it again', 'اسمعها تاني') + '</button>' +
         '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">' +
         opts.map(function (o) {
-          return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="height:104px;padding:6px">' +
-            '<img alt="" src="' + esc(kidImgPath(o.img)) + '" style="max-width:100%;max-height:88px;object-fit:contain">' +
+          return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="height:104px;padding:6px;display:flex;align-items:center;justify-content:center">' +
+            g2pic(o, 88) +
             '</button>';
         }).join('') + '</div><p class="tiny" id="g2-fb" style="margin:12px 0 0"></p></div>';
       var card = f.body.querySelector('.card');
