@@ -4070,6 +4070,28 @@ function gradeQuestions(host, qs) {
   return { ok: ok, total: (qs || []).length };
 }
 
+/* ---- نتيجة خطوات ولي الأمر: بتتسجل على البروفايل اللي الطفل شغال عليه ---- */
+function guardianLogKey(pid) { return 'lisan.guardian.' + (pid || 'anon'); }
+function guardianLog(pid) {
+  try { return JSON.parse(localStorage.getItem(guardianLogKey(pid)) || '[]') || []; } catch (e) { return []; }
+}
+function logGuardian(step, res) {
+  try {
+    if (!step || step.scored_by !== 'guardian') return;
+    var pid = currentPid() || 'anon';
+    var arr = guardianLog(pid);
+    arr.push({
+      t: Date.now(),
+      lesson: String(step.lesson_id || ''),
+      step: String(step.id || ''),
+      kind: String(step.kind || ''),
+      q: (res && typeof res.quality === 'number') ? res.quality : 1
+    });
+    if (arr.length > 60) arr = arr.slice(-60);
+    localStorage.setItem(guardianLogKey(pid), JSON.stringify(arr));
+  } catch (e) {}
+}
+
 /* ---- قواعد الاستماع: A0–B1 معاهم ترجمة عربي، ومن B2 وطالع مفيش عربي خالص
    قريب من الصوت، والنص الإنجليزي اختياري ومش ظاهر افتراضيًا. ---- */
 function stepLevelId(step) {
@@ -4084,7 +4106,13 @@ function mountStep(host, step, done) {
   var kind = step.kind || 'warmup';
   var finished = false;
   if (step && (step.kind === 'warmup' || step.ordinal === 1)) { try { sayCast('start', 5000); } catch (e) {} }
-  function finish(res) { if (finished) return; finished = true; TTS.stop(); done(res || { quality: 1, self: true }); }
+  function finish(res) {
+    if (finished) return;
+    finished = true;
+    try { logGuardian(step, res); } catch (e) {}
+    TTS.stop();
+    done(res || { quality: 1, self: true });
+  }
   var playBtn = '<button class="btn ghost" data-play style="min-height:40px;padding:8px 14px">🔊 اسمع</button>';
 
   if (kind === 'warmup' || kind === 'review') {
@@ -6405,6 +6433,23 @@ views['/settings'] = function (root) {
         '<span class="pill">' + t('Change', 'غيّر') + '</span></a>' +
         '</div>';
       return html;
+    })() +
+
+    (function () {
+      var kidP = activeKid();
+      if (!kidP) return '';
+      var rows = guardianLog(kidP.id).slice(-5).reverse();
+      var body = rows.length ? rows.map(function (r) {
+        var d = new Date(r.t);
+        var day = d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+        var pct = Math.round((r.q || 0) * 100);
+        return '<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--hair)">' +
+          '<span class="tiny">' + esc(r.lesson || '') + ' · ' + esc(kindLabel(r.kind)) + '</span>' +
+          '<span class="tiny"><b>' + pct + '%</b> · ' + esc(day) + '</span></div>';
+      }).join('') : '<p class="tiny" style="margin:0">لسه مفيش نتايج مسجّلة. أول خطوة بتتقيّم مع ولي الأمر هتظهر هنا.</p>';
+      return '<div class="card"><h3 style="margin:0 0 4px">' + t('Guardian log', 'سجل ولي الأمر') + '</h3>' +
+        '<p class="tiny" style="margin:0 0 8px">' + t('What the child did with you, step by step. Kept on this device for now.', 'اللي الطفل عمله معاك خطوة بخطوة. محفوظ على الجهاز ده دلوقتي.') + '</p>' +
+        body + '</div>';
     })() +
 
     /* ٠) دعوة حد */
