@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-k';
+var LISAN_BUILD = '2026-12-23-l';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -7034,7 +7034,8 @@ views['/progress'] = function (root) {
 
     '<div class="grid2">' +
     '<div class="card" style="margin:0"><p class="tiny" style="margin:0">نَفَس</p>' +
-    '<p style="font-size:24px;font-weight:700;margin:2px 0">' + GAME.streak() + '</p>' +
+    '<p class="streak-num" style="font-size:24px;font-weight:700;margin:2px 0">' +
+      Math.max(GAME.streak() || 0, (window.__streakNow ? window.__streakNow() : 0)) + '</p>' +
     '<p class="tiny" style="margin:0">يوم</p></div>' +
     '<div class="card" style="margin:0"><p class="tiny" style="margin:0">كلمات بتتراجع</p>' +
     '<p style="font-size:24px;font-weight:700;margin:2px 0">' + Object.keys(S.progress).length + '</p>' +
@@ -12334,6 +12335,7 @@ try {
     } catch (e) {}
   }
   window.__streakTouch = touch;
+  window.__streakNow = function () { try { return run(); } catch (e) { return 0; } };
 
   ['/app', '/progress'].forEach(function (path) {
     var base = views[path];
