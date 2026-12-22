@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-h';
+var LISAN_BUILD = '2026-12-23-i';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -12258,10 +12258,20 @@ try {
   function load() { try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
   function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-120))); } catch (e) {} }
 
+  function paint(n) {
+    try {
+      document.querySelectorAll('.streak-num').forEach(function (e) { e.textContent = n; });
+      document.querySelectorAll('.nafas-n').forEach(function (e) { e.textContent = n; });
+      var chip = document.querySelector('.streak-top .streak-num');
+      if (chip) chip.textContent = n;
+    } catch (e) {}
+  }
   function touch() {
     var a = load(), d = today();
     if (a.indexOf(d) < 0) { a.push(d); save(a); }
-    return run(a);
+    var n = run(a);
+    paint(n);
+    return n;
   }
   function run(a) {
     a = a || load();
