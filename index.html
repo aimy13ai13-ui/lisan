@@ -7340,8 +7340,8 @@ var AUDIO_LIB = {
 };
 function mmss(sec) {
   if (!sec) return '';
-  var m = Math.floor(sec / 60), ss = Math.round(sec % 60);
-  if (ss === 60) { m++; ss = 0; }
+  var total = Math.round(sec);
+  var m = Math.floor(total / 60), ss = total % 60;
   return m + ':' + (ss < 10 ? '0' : '') + ss;
 }
 views['/listen'] = function (root) {
@@ -7355,7 +7355,7 @@ views['/listen'] = function (root) {
       ? list.map(function (a) {
           return '<div style="margin-top:12px">' +
             '<strong style="display:block;font-size:15px">' + esc(a.t) + '</strong>' +
-            '<audio controls preload="none" src="' + esc(a.src) + '" style="width:100%;margin:8px 0 4px"></audio>' +
+            '<audio controls preload="metadata" src="' + esc(a.src) + '" style="width:100%;margin:8px 0 4px"></audio>' +
             '<p class="tiny" style="margin:0">' + esc(a.note || '') + ' · ' + mmss(a.dur) + '</p></div>';
         }).join('')
       : '<p class="tiny" style="margin:8px 0 0">لسه مفيش صوت في المستوى ده — بدأنا بعيّنة واحدة في A1.</p>';
