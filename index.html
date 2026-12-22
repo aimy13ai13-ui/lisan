@@ -18,7 +18,7 @@
 #kv-now b{font-size:26px;line-height:1.1}
 #kv-now span{font-size:18px;opacity:.85}
 /* رفيق الشخصية: تنفّس خفيف، نبض عند اللمس، وفقاعة كلام */
-#cast-mate{position:fixed;inset-inline-start:14px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#cast-mate{position:fixed;inset-inline-start:14px;bottom:calc(132px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #cast-mate .cast-face{width:56px;height:56px;border-radius:50%;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.18);animation:castBreath 4.6s ease-in-out infinite}
 #cast-mate.pop .cast-face{animation:castPop .45s ease-out}
 #cast-mate .cast-bubble{max-width:min(62vw,260px);background:var(--page2,#fff);color:var(--ink);border:1px solid var(--hair);border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.14);opacity:0;transform:translateY(6px)}
@@ -885,7 +885,7 @@ function kidCharId(pid) {
 }
 function kidCharImg(pid, size, radius) {
   var r0 = radius === undefined ? '50%' : radius;
-  var ck = (typeof profileCastKey === 'function') ? profileCastKey(pid) : '';
+  var ck = (typeof castShowKey === 'function') ? castShowKey(pid) : '';
   if (ck && window.CAST && window.CAST.light && window.CAST.light[ck]) {
     return '<span style="display:inline-block;width:' + size + 'px;height:' + size + 'px;border-radius:' + r0 +
       ';background:var(--brand-soft);overflow:hidden;flex:none;line-height:0">' + castSvg(ck, size) + '</span>';
@@ -4069,6 +4069,7 @@ function mountStep(host, step, done) {
   TTS.stop();
   var kind = step.kind || 'warmup';
   var finished = false;
+  if (step && (step.kind === 'warmup' || step.ordinal === 1)) { try { sayCast('start', 5000); } catch (e) {} }
   function finish(res) { if (finished) return; finished = true; TTS.stop(); done(res || { quality: 1, self: true }); }
   var playBtn = '<button class="btn ghost" data-play style="min-height:40px;padding:8px 14px">🔊 اسمع</button>';
 
@@ -4595,6 +4596,7 @@ function lessonQuiz(root, lesson) {
 }
 
 function lessonDone(root, lesson) {
+  try { sayCast('done', 6000); } catch (e) {}
   if (!isStandalone()) setTimeout(function () { try { maybeAskPush(); } catch (e) {} }, 1200);
   var s = LESSON_SCORE[lesson.id] || { sum: 0, n: 0 };
   var score = s.n ? Math.round(s.sum * 100 / s.n) : 100;
@@ -5028,6 +5030,9 @@ function profileCastKey(pid) {
   return '';
 }
 function castKey() { return profileCastKey(currentPid()); }
+/* لو مفيش اختيار، بنستخدم شخصية افتراضية من الطاقم — مش الإيموجي القديم */
+function castDefaultKey() { return activeKid() ? 'makka' : 'fathy'; }
+function castShowKey(pid) { return profileCastKey(pid) || castDefaultKey(); }
 function setCastKey(k) {
   var pid = currentPid();
   try { if (pid) localStorage.setItem('lisan.cast.' + pid, k); } catch (e) {}
@@ -8404,28 +8409,52 @@ function startGame(kind, words, root) {
 var CAST_LINES = {
   fathy:  { hi: ['أهلاً بيك يا ابني. على راحتك.', 'أنا فتحي. تحت أمرك في أي وقت.'],
             ok: ['كده تمام. النطق بيطلع أحسن.', 'أيوه، بالراحة كده صح.'],
-            no: ['معلش، خدها بالراحة تاني.', 'غلطة صغيرة، مش مشكلة.'] },
+            no: ['معلش، خدها بالراحة تاني.', 'غلطة صغيرة، مش مشكلة.'],
+            start: ['يلا نبدأ الدرس. أنا واقف معاك.', 'خد وقتك، أنا مستني.'],
+            done: ['خلّصت الدرس؟ تمام يا ابني.', 'شغل نضيف، فخور بيك.'],
+            levelup: ['مستوى جديد؟ أنا هفتحلك الباب.', 'اتفضل، الدور الجديد.'] },
   safa:   { hi: ['أنا صفا. هنذاكر مع بعض.', 'جاهز؟ أنا صفا، زميلتك.'],
             ok: ['برافو! كده بالظبط.', 'أيوه كده، شاطرة.'],
-            no: ['معلش، جرّب تاني وأنا معاك.', 'قربت خالص، كمّل.'] },
+            no: ['معلش، جرّب تاني وأنا معاك.', 'قربت خالص، كمّل.'],
+            start: ['جاهز؟ نبدأ من الأول.', 'هات الكتاب، نبدأ.'],
+            done: ['خلّصنا! كنت شاطر.', 'شفت؟ خلصت أسرع من المرة اللي فاتت.'],
+            levelup: ['مستوى جديد، يلا بينا.', 'خطوة جديدة مع بعض.'] },
   nour:   { hi: ['أنا نور. خد نفس، إحنا مش مستعجلين.', 'أهلاً، ابدأ براحتك.'],
             ok: ['حلو أوي، خد نفسك وكمّل.', 'تمام، إنت ماشي صح.'],
-            no: ['متقلقش، ده جزء من التعلم.', 'خد نفس وجرّب تاني.'] },
+            no: ['متقلقش، ده جزء من التعلم.', 'خد نفس وجرّب تاني.'],
+            start: ['خد نفس قبل ما نبدأ.', 'على راحتك، أنا هنا.'],
+            done: ['خلّصت، ارتاح شوية.', 'مبروك، خد نفس عميق.'],
+            levelup: ['مستوى جديد، متقلقش.', 'خطوة جديدة، خد وقتك.'] },
   ragab:  { hi: ['حاج رجب. تحب نبدأ بإيه النهاردة؟', 'أهلاً يا بيه، الدكان فاتح.'],
             ok: ['الله ينوّر، كده صح.', 'أيوه، سمّعني تاني.'],
-            no: ['استنى، إيه اللي مش واضح؟', 'فكر تاني، إحنا مش في امتحان.'] },
+            no: ['استنى، إيه اللي مش واضح؟', 'فكر تاني، إحنا مش في امتحان.'],
+            start: ['تحب نبدأ بإيه؟', 'اتفضل، الدكان مفتوح.'],
+            done: ['خلصت بدري، الله ينوّر.', 'تمام يا بيه، خلصنا.'],
+            levelup: ['مستوى جديد؟ عندي حاجات جديدة.', 'اتفضل يا بيه، الدور الجديد.'] },
   souad:  { hi: ['أنا مدام سعاد. هنمشي خطوة خطوة.', 'أهلاً، النهاردة درس لطيف.'],
             ok: ['ممتاز، ده استخدام صحيح.', 'برافو، لاحظت الفرق؟'],
-            no: ['راجع القاعدة الأول وبعدين جرّب.', 'قربت، بس ركّز في الزمن.'] },
+            no: ['راجع القاعدة الأول وبعدين جرّب.', 'قربت، بس ركّز في الزمن.'],
+            start: ['هشرحلك القاعدة الأول.', 'نبدأ بالقاعدة وبعدها الأمثلة.'],
+            done: ['ممتاز، الدرس خلص والقاعدة ثبتت.', 'خلّصت الدرس، وده تقدم حقيقي.'],
+            levelup: ['مستوى أعلى شوية، بس مش صعب.', 'الدور الجديد فيه تفاصيل أكتر.'] },
   amina:  { hi: ['أنا أمينة. يلا بينا!', 'تعالى نخلّصه مع بعض.'],
             ok: ['أيوه كده! كمّل بنفس الحماس.', 'شفت؟ إنت قادر.'],
-            no: ['مش مشكلة، أنا معاك لحد ما تظبط.', 'جرّب تاني، إنت أقرب مما تفتكر.'] },
+            no: ['مش مشكلة، أنا معاك لحد ما تظبط.', 'جرّب تاني، إنت أقرب مما تفتكر.'],
+            start: ['يلا نبدأ، أنا متحمسة.', 'تعالى، خطوة خطوة.'],
+            done: ['خلصنا! أنا فخورة بيك.', 'شفت نفسك؟ عملتها.'],
+            levelup: ['مستوى جديد! تعالى نجربه.', 'دور جديد، نفس الحماس.'] },
   yasser: { hi: ['أنا ياسر. خد بالك، أنا بضحّك بس بذاكر جد.', 'يلا نبدأ، بس من غير نكد.'],
             ok: ['جامد! كده أنا هزعل من نفسي.', 'برافو، مش هقدر أعلّق.'],
-            no: ['معلش يا صاحبي، الدنيا لسه بخير.', 'غلطة؟ عادي، أنا بغلط كتير.'] },
+            no: ['معلش يا صاحبي، الدنيا لسه بخير.', 'غلطة؟ عادي، أنا بغلط كتير.'],
+            start: ['يلا نبدأ قبل ما أنام من الملل.', 'هات، بس متضحّكش عليّ.'],
+            done: ['خلصنا؟ أنا هفتقدك.', 'برافو، ولو إني مش هقولها تاني.'],
+            levelup: ['مستوى جديد، من غير هزار المرة دي.', 'دور جديد، يلا.'] },
   touha:  { hi: ['أنا توحة. اقعد، أحكيلك حكاية صغيرة.', 'أهلاً يا حبيبي، هات ودنك.'],
             ok: ['شاطر، ربنا يخليك.', 'أيوه كده، زي ما حكيتلك.'],
-            no: ['استنى يا حبيبي، أعيدها تاني.', 'معلش، المرة الجاية هتظبط.'] },
+            no: ['استنى يا حبيبي، أعيدها تاني.', 'معلش، المرة الجاية هتظبط.'],
+            start: ['اقعد يا حبيبي، أحكيلك الأول.', 'هات ودنك، الحكاية بتبدأ.'],
+            done: ['خلصت الحكاية، ربنا يخليك.', 'شاطر، خلصت زي ما حكيتلك.'],
+            levelup: ['دور جديد؟ عندي حكاية جديدة.', 'تعالى، الدور اللي بعده.'] },
   makka:  { hi: ['أنا مكة! يلا نلعب بالكلام.', 'هلا! هنتعلم كلمات جديدة؟'],
             ok: ['برافو عليك!', 'جامد أوي!'],
             no: ['معلش، جرّب تاني.', 'قربت! فكر شوية.'] },
@@ -8456,7 +8485,7 @@ CAST_LINES['anas-kids'] = CAST_LINES.anas;
 
 var CAST_LAST = '';
 function castLine(moment) {
-  var k = castKey() || 'amina';
+  var k = castShowKey(currentPid());
   var bank = CAST_LINES[k] || CAST_LINES.amina;
   var arr = bank[moment] || bank.hi || ['أنا معاك.'];
   var pick = arr[Math.floor(Math.random() * arr.length)] || '';
@@ -8465,7 +8494,7 @@ function castLine(moment) {
   return pick;
 }
 function castCompanionHtml() {
-  var k = castKey() || 'amina';
+  var k = castShowKey(currentPid());
   var m = (window.CAST && window.CAST.meta && window.CAST.meta[k]) || { name_ar: '', role_ar: '' };
   return '<div id="cast-mate" data-mate="' + esc(k) + '" role="button" tabindex="0" aria-label="' + esc(m.name_ar || 'الشخصية') + '">' +
     '<div class="cast-bubble" id="cast-bubble" hidden></div>' +
@@ -8489,7 +8518,7 @@ function mountCompanion() {
   try {
     if (!window.CAST) return;
     var old = document.getElementById('cast-mate');
-    var k = castKey() || 'amina';
+    var k = castShowKey(currentPid());
     if (old && old.getAttribute('data-mate') === k) return;
     if (old) old.remove();
     var d = document.createElement('div');
