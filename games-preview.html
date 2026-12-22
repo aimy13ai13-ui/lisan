@@ -8844,29 +8844,7 @@ store.getSession().then(function (u) {
   }
   route();
 });
-})();
-</script>
 
-<script>
-/* سطر الحقوق: تحت آخر كارت في الإعدادات */
-(function(){
-  var TXT = 'Emoji artwork: Twemoji (https://github.com/jdecked/twemoji) — CC-BY 4.0. باقي الصور مرسومة خصيصًا.';
-  function add(){
-    try{
-      if (location.hash.indexOf('/settings') < 0) { var st = document.getElementById('img-credit'); if (st) st.remove(); return; }
-      var inv = document.getElementById('b-invite');
-      if (!inv) return;
-      if (document.getElementById('img-credit')) return;
-      var root = (inv.closest && inv.closest('.wrap')) || document.getElementById('root') || document.body;
-      if (!root) return;
-      var p = document.createElement('p');
-      p.id = 'img-credit';
-      p.style.cssText = 'margin:16px 6px 26px;font-size:12px;line-height:1.8;opacity:.65;text-align:center';
-      p.textContent = TXT;
-      root.appendChild(p);
-    }catch(e){}
-  }
-  
 try {
 
 /* ============================================================
@@ -9305,7 +9283,29 @@ try {
 })();
 
 } catch (e) { try { window.__g2err = String(e && e.message || e); } catch (x) {} }
-document.addEventListener('DOMContentLoaded', function(){
+})();
+</script>
+
+<script>
+/* سطر الحقوق: تحت آخر كارت في الإعدادات */
+(function(){
+  var TXT = 'Emoji artwork: Twemoji (https://github.com/jdecked/twemoji) — CC-BY 4.0. باقي الصور مرسومة خصيصًا.';
+  function add(){
+    try{
+      if (location.hash.indexOf('/settings') < 0) { var st = document.getElementById('img-credit'); if (st) st.remove(); return; }
+      var inv = document.getElementById('b-invite');
+      if (!inv) return;
+      if (document.getElementById('img-credit')) return;
+      var root = (inv.closest && inv.closest('.wrap')) || document.getElementById('root') || document.body;
+      if (!root) return;
+      var p = document.createElement('p');
+      p.id = 'img-credit';
+      p.style.cssText = 'margin:16px 6px 26px;font-size:12px;line-height:1.8;opacity:.65;text-align:center';
+      p.textContent = TXT;
+      root.appendChild(p);
+    }catch(e){}
+  }
+  document.addEventListener('DOMContentLoaded', function(){
     try{ new MutationObserver(add).observe(document.body,{childList:true,subtree:true}); }catch(e){}
     add();
   });
