@@ -2236,7 +2236,9 @@ var GAME = (function () {
     ALL_VOCAB.forEach(push);
     var r = rnd(seedOf(dayKey() + ':' + ((S.user && S.user.id) || 'anon')));
     var pick = [];
-    while (pick.length < 3 && pool.length) pick.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+    /* جلسة أطول زي دولينجو: ١٢–١٥ سؤال ورا بعض من كلمات مستواه */
+    var want = Math.min(15, Math.max(5, pool.length));
+    while (pick.length < want && pool.length) pick.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
     return pick.map(function (it) {
       var opts = [it.ar].concat(distractorsFor(it, 3));
       for (var i = opts.length - 1; i > 0; i--) {
@@ -2426,7 +2428,7 @@ var GAME = (function () {
       (G.quiz
         ? '<p class="tiny" style="margin:10px 0 0">' + t("Today's quiz: ", 'كويز النهارده: ') + G.quiz.correct + t(' of ', ' من ') + G.quiz.total + ' ✓</p>'
         : '<p class="tiny" style="margin:10px 0 8px">' + t("Today's quiz adds the words you miss to your review quest.", 'كويز النهارده بيضيف الكلمات اللي بتغلط فيها على وِرد المراجعة.') + '</p>' +
-          '<button class="btn ghost" id="b-quiz">' + t("Today's quiz - 3 questions", 'كويز النهارده — ٣ أسئلة') + '</button>') +
+          '<button class="btn ghost" id="b-quiz">' + t("Today's quiz - " + GAME.buildQuiz().length + " questions", 'كويز النهارده — ' + GAME.buildQuiz().length + ' سؤال') + '</button>') +
       '</div>';
   }
 
