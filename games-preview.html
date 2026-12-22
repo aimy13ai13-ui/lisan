@@ -11721,6 +11721,107 @@ try {
 })();
 } catch (e) { try { window.__insterr = String(e && e.message || e); } catch (x) {} }
 
+try {
+/* ============================================================
+   وضع الضيف: التطبيق يشتغل من غير حساب، والحساب اختياري
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views) return;
+  if (window.__guestReady) return;
+  window.__guestReady = 1;
+
+  var GK = 'lisan.guest.profile';
+  function guestProfile() {
+    try {
+      var v = JSON.parse(localStorage.getItem(GK) || 'null');
+      if (v && v.level) { v.guest = true; return v; }
+    } catch (e) {}
+    var p = { display_name: 'ضيف', level: 'A1', is_child: false, guest: true };
+    try { localStorage.setItem(GK, JSON.stringify(p)); } catch (e) {}
+    return p;
+  }
+  function isGuest() { return !S.user; }
+
+  /* ---------- أول فتحة: على الرئيسية على طول ---------- */
+  var baseHome = views['/'];
+  views['/'] = function (root) {
+    if (!S.user) {
+      if (!S.profile || !S.profile.level) S.profile = guestProfile();
+      S.guest = true;
+      go('/app');
+      return;
+    }
+    baseHome(root);
+  };
+
+  /* لو الدخول مش موجود والمسار محمي، نمشي على الرئيسية بدل شاشة الدخول */
+  var GUARDED = ['/app', '/course', '/lesson', '/listen', '/chat', '/progress', '/exam', '/levels', '/settings', '/games', '/placement', '/exam-level'];
+  GUARDED.forEach(function (path) {
+    var base = views[path];
+    if (!base) return;
+    views[path] = function (root, arg) {
+      if (!S.user && (!S.profile || !S.profile.level)) S.profile = guestProfile();
+      return base(root, arg);
+    };
+  });
+
+  /* ---------- كارت «اربط حسابك» في الإعدادات ---------- */
+  var baseSettings = views['/settings'];
+  if (baseSettings) {
+    views['/settings'] = function (root) {
+      baseSettings(root);
+      if (!isGuest()) return;
+      var n = 0;
+      (function wait() {
+        if (!document.body.contains(root)) return;
+        var inv = root.querySelector('#invite-card');
+        if (!inv) { if (++n < 60) setTimeout(wait, 120); return; }
+        if (root.querySelector('#guest-card')) return;
+        var d = document.createElement('div');
+        d.id = 'guest-card';
+        d.className = 'card';
+        d.style.marginTop = '12px';
+        d.innerHTML = '<h3 style="margin:0 0 4px">' + t('Link your account', 'اربط حسابك') + '</h3>' +
+          '<p class="tiny" style="margin:0 0 8px">أنت بتستخدم لسان <b>كضيف</b> — تقدّمك محفوظ على الجهاز ده بس.</p>' +
+          '<ul class="tiny" style="margin:0 0 10px;padding-inline-start:18px;line-height:1.9">' +
+          '<li>مزامنة التقدم بين جهازين</li>' +
+          '<li>استرجاع تقدّمك لو غيّرت التليفون</li>' +
+          '<li>إضافة متعلمين تحت حسابك</li>' +
+          '</ul>' +
+          '<button class="btn teal" id="guest-login" style="width:100%">' + t('Sign in', 'تسجيل الدخول') + '</button>' +
+          '<p class="tiny" style="margin:8px 0 0;opacity:.7">تقدّمك اللي على الجهاز مش بيتمسح. لما تربط حساب، التطبيق بيمشي على تقدّم الحساب.</p>';
+        inv.parentNode.insertBefore(d, inv);
+        var b = d.querySelector('#guest-login');
+        if (b) b.onclick = function () { go('/login'); };
+      })();
+    };
+  }
+
+  /* ---------- شارة «ضيف» في التقدم ---------- */
+  var baseProg = views['/progress'];
+  if (baseProg) {
+    views['/progress'] = function (root) {
+      baseProg(root);
+      if (!isGuest()) return;
+      var n = 0;
+      (function wait() {
+        if (!document.body.contains(root)) return;
+        var card = root.querySelector('.card');
+        if (!card) { if (++n < 60) setTimeout(wait, 120); return; }
+        if (root.querySelector('#guest-chip')) return;
+        var s = document.createElement('p');
+        s.id = 'guest-chip';
+        s.className = 'tiny';
+        s.style.cssText = 'margin:8px 2px 0;opacity:.7';
+        s.textContent = 'ضيف — كل تقدّمك محفوظ على الجهاز ده. اربط حسابك من الإعدادات عشان يتحفظ في مكان تاني.';
+        card.parentNode.insertBefore(s, card.nextSibling);
+      })();
+    };
+  }
+})();
+} catch (e) { try { window.__guesterr = String(e && e.message || e); } catch (x) {} }
+
+
 
 
 
