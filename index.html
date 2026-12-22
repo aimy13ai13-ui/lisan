@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-j';
+var LISAN_BUILD = '2026-12-23-k';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -12374,7 +12374,7 @@ try {
   }
 
   var CSS = '' +
-    '#dq-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9998;display:flex;align-items:flex-end;justify-content:center;padding:12px;animation:dqFade .25s ease both}' +
+    '#dq-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10050;display:flex;align-items:flex-end;justify-content:center;padding:12px;animation:dqFade .25s ease both}' +
     '#dq-card{width:100%;max-width:420px;max-height:min(82vh,560px);overflow:auto;background:var(--page2,#fff);color:var(--ink,#111);border-radius:20px;padding:14px 14px 12px;box-shadow:0 18px 48px rgba(0,0,0,.28);animation:dqUp .3s ease both;-webkit-overflow-scrolling:touch}' +
     '#dq-card .dq-h{display:flex;gap:10px;align-items:center;margin-bottom:6px}' +
     '#dq-card .dq-face{width:44px;height:44px;border-radius:50%;background:var(--brand-soft,#e9f6f2);display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
@@ -12517,7 +12517,7 @@ try {
   function laterThisSession() { try { return sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) { return false; } }
 
   var CSS = '' +
-    '#pn-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;animation:pnFade .25s ease both}' +
+    '#pn-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10040;display:flex;align-items:center;justify-content:center;padding:16px;animation:pnFade .25s ease both}' +
     '#pn-card{width:100%;max-width:400px;background:var(--page2,#fff);color:var(--ink,#111);border-radius:22px;padding:20px 18px 16px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:pnUp .3s ease both}' +
     '#pn-card .pn-face{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:var(--brand-soft,#e9f6f2);display:flex;align-items:center;justify-content:center}' +
     '#pn-card h2{margin:0 0 8px;font-size:20px;font-weight:800}' +
@@ -12660,7 +12660,7 @@ try {
 /* بانر «فيه تحديث»: بيقارن بصمة النسخة اللي على السيرفر باللي شغالة دلوقتي.
    كاش GitHub Pages بيمسك الصفحة ١٠ دقايق، وده اللي بيخلي الإصلاحات تتأخر عند المستخدم. */
 (function () {
-  var BUILD = '2026-12-23-a';
+  var BUILD = (typeof LISAN_BUILD === 'string' && LISAN_BUILD) ? LISAN_BUILD : '2026-12-23-k';
   var busy = false, shown = false;
   function check() {
     if (busy || shown) return;
@@ -12676,10 +12676,12 @@ try {
   }
   function show() {
     if (shown || document.getElementById('upd-bar')) return;
+    /* مبنعرضش البانر فوق أي مودال مفتوح */
+    if (document.getElementById('dq-bg') || document.getElementById('pn-bg')) { setTimeout(show, 3000); return; }
     shown = true;
     var d = document.createElement('div');
     d.id = 'upd-bar';
-    d.style.cssText = 'position:fixed;inset-inline:10px;bottom:10px;z-index:9999;background:#0a8a63;color:#fff;border-radius:14px;padding:12px 13px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 10px 26px rgba(0,0,0,.22);font:600 13px system-ui';
+    d.style.cssText = 'position:fixed;inset-inline:10px;bottom:10px;z-index:9000;background:#0a8a63;color:#fff;border-radius:14px;padding:12px 13px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 10px 26px rgba(0,0,0,.22);font:600 13px system-ui';
     d.innerHTML = '<span style="flex:1 1 100%;min-width:0;line-height:1.7">فيه تحديث جديد للتطبيق</span>' +
       '<button id="upd-go" style="background:#fff;color:#0a8a63;border:0;border-radius:10px;padding:8px 12px;font-weight:800">حدّث</button>' +
       '<button id="upd-x" style="background:transparent;border:0;color:#fff;font-size:16px;padding:4px">✕</button>';
