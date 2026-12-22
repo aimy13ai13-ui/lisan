@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-p';
+var LISAN_BUILD = '2026-12-23-q';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -1301,7 +1301,10 @@ var store = {
         user_id: userId, profile_id: store.activePid(userId), item_id: itemId, box: box, due_at: entry.dueAt,
         reps: entry.reps, updated_at: new Date().toISOString()
       }, { onConflict: 'user_id,item_id' });
-    }).then(function () { return entry; });
+    }).then(function (r) {
+      if (r && r.error) throw new Error('progress upsert: ' + (r.error.message || JSON.stringify(r.error)));
+      return entry;
+    });
   },
   getCompletions: function (userId) {
     if (DEMO) { var all = readLS(LS.completions, {}); return Promise.resolve(all[userId] || []); }
@@ -2444,6 +2447,19 @@ var GAME = (function () {
   function submitQuiz(answers) {
     var qs = buildQuiz(), correct = 0, missed = [];
     qs.forEach(function (q, i) { if (answers[i] === q.ar) correct++; else missed.push(q.itemId); });
+    /* كل إجابة في كويز النهارده بتروح لجدول المراجعة — ده اللي بيكبّر الطابور */
+    try {
+      if (S.user && typeof store !== 'undefined' && store.recordAnswer) {
+        qs.forEach(function (q, i) {
+          var right = answers[i] === q.ar;
+          store.recordAnswer(S.user.id, q.itemId, right, S.progress[q.itemId]).then(function (entry) {
+            S.progress[q.itemId] = entry;
+          }).catch(function (e) {
+            try { console.warn('progress write failed', q.itemId, e && (e.message || e)); } catch (x) {}
+          });
+        });
+      }
+    } catch (e) { try { console.warn('progress write skipped', e && e.message); } catch (x) {} }
     var result = { done: true, correct: correct, total: qs.length, missed: missed, at: new Date().toISOString() };
     try { writeLS(quizCacheKey(), result); } catch (e) {}
     G.quiz = result;
@@ -5517,7 +5533,7 @@ views['/lesson'] = function (root, arg) {
         });
         store.recordAnswer(S.user.id, item.itemId, right, S.progress[item.itemId]).then(function (entry) {
           S.progress[item.itemId] = entry;
-        }).catch(function () {});
+        }).catch(function (e) { try { console.warn('progress write failed', item.itemId, e && (e.message || e)); } catch (x) {} });
         qi++;
         setTimeout(function () {
           if (qi < queue.length) stepReview(); else next();
