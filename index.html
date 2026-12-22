@@ -6889,14 +6889,16 @@ function freeSourcesHtml() {
     }).join('');
   }
   function levelBlock(lv, title, extra) {
-    var bc = FREE_SOURCES.bc.filter(function (b) { return b.lvl === lv; });
+    /* القفل على مستوى المستوى: المستوى الأعلى بيبان مقفول هنا كمان، مش بس في الكروت */
+    if (lvRank(lv) > lvRank(myLevel())) {
+      var lockedCount = (VOA_VIDEOS[lv] || []).length + (BC_LESSONS[lv] || []).length;
+      return '<div style="margin-top:8px;padding:10px 2px;border-bottom:1px solid var(--hair);opacity:.6" ' +
+        'data-lock="المستوى ' + esc(lv) + ' مقفول — عدّي اختبار مستوى ' + esc(LEVEL_ORDER[lvRank(lv) - 1] || 'A1') + ' الأول">' +
+        '<div style="font-weight:800">🔒 ' + title + ' <span class="tiny">· ' + lockedCount + ' درس</span></div>' +
+        '<p class="tiny" style="margin:4px 0 0">مقفول لحد ما تعدّي اختبار مستوى ' + esc(LEVEL_ORDER[lvRank(lv) - 1] || 'A1') + '</p></div>';
+    }
     var voa = voaRows(lv);
     var body = voa ? voa : '';
-    body += bc.map(function (b) {
-      return '<a href="' + b.h + '" target="_blank" rel="noopener noreferrer" style="display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--hair)">' +
-        '<span class="pill" style="min-width:34px;justify-content:center">BC</span>' +
-        '<span style="flex:1;font-weight:600">British Council · ' + lv + '</span><span class="tiny">↗</span></a>';
-    }).join('');
     (BC_LESSONS[lv] || []).forEach(function (it) {
       body += '<a href="' + it.h + '" target="_blank" rel="noopener noreferrer" style="display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--hair)">' +
         '<span class="pill" style="min-width:34px;justify-content:center">BC</span>' +
@@ -7053,6 +7055,12 @@ function skWritingCheck(key) {
 var VSRC = '';
 var LEVEL_ORDER = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 function lvRank(l) { var i = LEVEL_ORDER.indexOf(String(l || '').toUpperCase()); return i < 0 ? 0 : i; }
+/* مستوى المتعلم من مكان واحد، عشان القفل ما يختلفش بين شاشة وشاشة */
+function myLevel() {
+  var v = '';
+  try { v = String((S.profile && S.profile.level) || '').toUpperCase(); } catch (e) {}
+  return v || 'A1';
+}
 function srcName(v) { var t = String((v && v.source) || ''); return t.split('—')[0].trim() || 'أخرى'; }
 function srcShort(v) {
   var n = srcName(v);
@@ -7083,7 +7091,7 @@ views['/videos'] = function (root) {
   if (!S.user) return needLogin(root);
 
   var kidTop = activeKid() ? kidVideoCards() : '';
-  var myLv = String((S.profile && S.profile.level) || 'A1').toUpperCase();
+  var myLv = myLevel();
   var myRank = lvRank(myLv);
   if (VSRC === 'USA Learns') {
     root.innerHTML = '<div class="wrap">' +
