@@ -6913,8 +6913,8 @@ function freeSourcesHtml() {
     if (lv === 'A0') {
       body += '<a href="https://www.usalearns.org/1st-free-online-english-course" target="_blank" rel="noopener noreferrer" style="display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--hair)">' +
         '<span class="pill" style="min-width:34px;justify-content:center">US</span>' +
-        '<span style="flex:1;font-weight:600">USA Learns — First English Course</span><span class="tiny">↗</span></a>' +
-        '<p class="tiny" style="margin:8px 2px 0">كورس فيديو مجاني للمبتدئين من الصفر — ٢٠ وحدة، استماع وتحدث وقراءة وكتابة ومفردات. الوحدات بتفتح جوه موقعهم بحساب مجاني.</p>';
+        '<span style="flex:1;font-weight:600">USA Learns — 1st English Course</span><span class="tiny">↗</span></a>' +
+        '<p class="tiny" style="margin:8px 2px 0">كورس فيديو مجاني للمبتدئين من الصفر — ٢٠ وحدة. عندهم كذا كورس تاني (English 1 Plus, 2nd English Course, Practice English and Reading) — كلهم في شريط المصادر تحت USA Learns.</p>';
     }
     var bx = (FREE_SOURCES.bcExtra || {})[lv];
     if (bx) {
@@ -7100,13 +7100,35 @@ views['/videos'] = function (root) {
   var myLv = myLevel();
   var myRank = lvRank(myLv);
   if (VSRC === 'USA Learns') {
+    var US_COURSES = [
+      { lv: 'A0', t: '1st English Course', h: 'https://www.usalearns.org/1st-free-online-english-course',
+        d: 'كورس فيديو للمبتدئين من الصفر — ٢٠ وحدة: وقت، هدوم، جو، أماكن في الحي.' },
+      { lv: 'A2', t: 'English 1 Plus', h: 'https://www.usalearns.org/free-online-english-courses',
+        d: 'كورس مبني على فيديوهات VOA Let\'s Learn English — ٥ وحدات، ٦ دروس في كل وحدة. صفحته المباشرة مش منشورة على موقعهم، فاللينك بيودي صفحة الكورسات وهتلاقيه فيها.' },
+      { lv: 'B1', t: '2nd English Course', h: 'https://www.usalearns.org/2nd-free-online-english-course',
+        d: 'كورس فيديو للمستوى المتوسط — ٢٠ وحدة: شغل، سكن، ضرائب، قانون، ومجتمع.' },
+      { lv: 'B1', t: 'Practice English and Reading', h: 'https://www.usalearns.org/practice-reading-and-english',
+        d: 'قراءات متوسطة من تقارير إخبارية، مع صوت وتمارين مفردات وفهم وكتابة — ١١ موضوع.' }
+    ];
+    var usRank = myRank;
+    var usHtml = US_COURSES.map(function (c) {
+      var locked = lvRank(c.lv) > usRank;
+      return '<div class="card"' + (locked ? ' data-lock="المستوى ' + esc(c.lv) + ' مقفول — عدّي اختبار مستوى ' + esc(LEVEL_ORDER[lvRank(c.lv) - 1] || 'A1') + ' الأول"' : '') +
+        ' style="' + (locked ? 'opacity:.55;' : '') + '">' +
+        '<div class="row between"><h3 style="margin:0">' + esc(c.t) + (locked ? ' 🔒' : '') + '</h3>' +
+        '<span class="pill">' + esc(c.lv) + '</span></div>' +
+        '<p class="tiny" style="margin:6px 0 0">' + esc(c.d) + '</p>' +
+        (locked
+          ? '<p class="tiny" style="margin:8px 0 0">مقفول لحد ما تعدّي المستوى اللي قبله</p>'
+          : '<p style="margin:10px 0 0"><a class="btn small" href="' + esc(c.h) + '" target="_blank" rel="noopener noreferrer">افتح الكورس ↗</a></p>') +
+        '</div>';
+    }).join('');
     root.innerHTML = '<div class="wrap">' +
       '<div class="appbar"><span class="brand">فيديوهات</span>' + userPill() + '</div>' +
       tabs('/videos') + sourcesStripHtml() +
-      '<div class="card"><h3 style="margin:0">USA Learns — First English Course</h3>' +
-      '<p class="muted" style="margin:8px 0 0">كورس مجاني للمبتدئين تمامًا (A0). بيفتح من موقعهم في تاب جديد، ومش مستضاف عندنا.</p>' +
-      '<p style="margin:10px 0 0"><a class="btn small" href="https://www.usalearns.org/learn-english-online/first-english-course" target="_blank" rel="noopener noreferrer">افتح الكورس ↗</a></p>' +
-      '</div></div>';
+      '<div class="card"><p class="muted" style="margin:0">كورسات USA Learns المجانية، كل واحد تحت مستواه. ' +
+      'التوزيع ده اجتهاد منّا حسب وصف الكورس على موقعهم — هما مش بيقولوا إن الكورسات معتمدة CEFR.</p></div>' +
+      usHtml + '</div>';
     return;
   }
   var pool = VSRC ? VIDEOS.filter(function (v) { return srcName(v) === VSRC; }) : VIDEOS;
