@@ -2,7 +2,7 @@
    وبيعدّي أي طلب برّه الموقع (Supabase وGroq والخطوط) زي ما هو.
    الصفحة بتتجاب من الشبكة دايمًا (revalidate) عشان التطبيق المتسطّب
    ياخد أي تحديث من أول فتحة، من غير ما حد يحتاج يفتح رابط بكاش بست. */
-const CACHE = 'lisan-v12';
+const CACHE = 'lisan-v13';
 
 /* مش بنحفظ الصفحة وقت التركيب: لو التركيب حصل والسيرفر لسه بيقدّم نسخة قديمة،
    كانت الصفحة القديمة بتتحفظ وتفضل هي اللي بتتقدّم. الصفحة بتتحفظ وقت الاستخدام بس. */
@@ -92,4 +92,45 @@ self.addEventListener('fetch', (e) => {
     if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return r;
   }).catch(() => caches.match(req).then((hit) => hit || Response.error())));
+});
+
+
+/* ---------- الإشعارات ---------- */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) {
+    try { data = { body: event.data ? event.data.text() : '' }; } catch (x) {}
+  }
+  const title = data.title || 'لسان';
+  const body = data.body || 'فاضل شوية وتخلص وِرد النهارده.';
+  const url = data.url || './#/app';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: body,
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      dir: 'rtl',
+      lang: 'ar',
+      tag: data.tag || 'lisan-daily',
+      data: { url: url }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || './#/app';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        try {
+          if (c.url.indexOf(self.location.origin) === 0 && 'focus' in c) {
+            if (c.navigate) { c.navigate(target).catch(() => {}); }
+            return c.focus();
+          }
+        } catch (e) {}
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(target);
+    })
+  );
 });
