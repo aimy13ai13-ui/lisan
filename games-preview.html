@@ -12097,6 +12097,96 @@ try {
 })();
 } catch (e) { try { window.__afforderr = String(e && e.message || e); } catch (x) {} }
 
+try {
+/* ============================================================
+   بنود الوِرد والأنفاس: كل بند بيفتح حاجة فعلية
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views || !views['/app']) return;
+  if (window.__wirdReady) return;
+  window.__wirdReady = 1;
+
+  var CSS = '' +
+    '.quest{position:relative;padding-inline-end:34px!important;border:1.5px solid rgba(0,150,130,.35)!important;border-radius:14px!important;cursor:pointer;transition:transform .08s ease,background .15s ease}' +
+    '.quest:active{transform:scale(.985);background:rgba(0,150,130,.06)}' +
+    '.quest.qd{border-color:rgba(0,150,130,.55)!important}' +
+    '.quest .q-go{position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);font-size:18px;opacity:.55;font-weight:800}' +
+    '.quest .q-cta{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:800;color:var(--brand,#0a8a63)}' +
+    '.nafas-card{cursor:pointer;transition:transform .08s ease}' +
+    '.nafas-card:active{transform:scale(.99)}' +
+    '.nafas-card .nf-go{position:absolute;inset-inline-end:12px;top:12px;font-size:16px;opacity:.45}' +
+    '.nafas-card{position:relative}';
+  try {
+    var s = document.createElement('style');
+    s.id = 'wird-css'; s.textContent = CSS;
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) {}
+
+  function routeFor(txt) {
+    var x = String(txt || '');
+    if (/راجع|مراجعة|مستحق/.test(x)) return '/quiz';
+    if (/قول|بصوت|اتكلم|تحدث/.test(x)) return '/conversation';
+    if (/كلمات جديدة|درس النهارده|اتعلم/.test(x)) return '/course';
+    if (/اسمع|استماع/.test(x)) return '/listen';
+    if (/اقرا|قراءة/.test(x)) return '/read';
+    return '/games';
+  }
+
+  function wire(root) {
+    var n = 0;
+    (function wait() {
+      if (!document.body.contains(root)) return;
+      var qs = root.querySelectorAll('.quest');
+      if (!qs.length) { if (++n < 40) setTimeout(wait, 150); return; }
+      Array.prototype.forEach.call(qs, function (q) {
+        if (q.getAttribute('data-wired')) return;
+        q.setAttribute('data-wired', '1');
+        var label = (q.querySelector('.q-t') || {}).textContent || q.textContent;
+        var dest = routeFor(label);
+        var done = q.classList.contains('qd');
+        q.setAttribute('role', 'button');
+        q.setAttribute('tabindex', '0');
+        if (!q.querySelector('.q-go')) {
+          var go = document.createElement('span');
+          go.className = 'q-go'; go.textContent = '‹';
+          q.appendChild(go);
+        }
+        var cta = q.querySelector('.q-cta');
+        if (!cta) {
+          var c = document.createElement('span');
+          c.className = 'q-cta';
+          c.textContent = done ? 'خلصان ✓ — افتح تاني' : 'ابدأ';
+          var body = q.querySelector('.q-body');
+          if (body) body.appendChild(c); else q.appendChild(c);
+        }
+        function open() { go(dest); route(); }
+        q.addEventListener('click', open);
+        q.addEventListener('keydown', function (ev) { if (ev && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); open(); } });
+      });
+      var nf = root.querySelector('.nafas-card');
+      if (nf && !nf.getAttribute('data-wired')) {
+        nf.setAttribute('data-wired', '1');
+        nf.setAttribute('role', 'button');
+        nf.setAttribute('tabindex', '0');
+        if (!nf.querySelector('.nf-go')) {
+          var g2 = document.createElement('span');
+          g2.className = 'nf-go'; g2.textContent = '‹';
+          nf.appendChild(g2);
+        }
+        nf.addEventListener('click', function () { go('/progress'); route(); });
+      }
+    })();
+  }
+
+  var base = views['/app'];
+  views['/app'] = function (root) {
+    base(root);
+    wire(root);
+  };
+})();
+} catch (e) { try { window.__wirdErr = String(e && e.message || e); } catch (x) {} }
+
+
 
 
 
