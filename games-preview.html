@@ -2989,6 +2989,8 @@ views['/'] = function (root) {
     '</div>' +
     '<div class="landing-actions">' +
     '<button class="btn teal big" id="b-login">' + t('Sign in', 'تسجيل دخول') + '</button>' +
+    '<p class="tiny" style="text-align:center;margin:12px 6px 0;opacity:.7;line-height:1.8">' +
+    t('Invite only. No invitation, no account.', 'الدخول بالدعوة بس — مفيش تسجيل مفتوح.') + '</p>' +
     '</div>' +
     '</div>';
   $('#b-login').onclick = function () { go('/login'); };
@@ -2998,9 +3000,10 @@ views['/'] = function (root) {
    9) التسجيل
    ============================================================ */
 views['/signup'] = function (root) {
-  /* التسجيل العام مقفول. الدخول بالدعوة بس، فالشاشة دي بترجع لتسجيل الدخول. */
-  root.innerHTML = '<div class="wrap"><div class="card"><h2>الدخول بالدعوة</h2>' +
-    '<p class="muted">الحساب بيتعمل بدعوة من صاحب التطبيق. لو وصلك لينك دعوة، افتحه وحدد باسوردك.</p>' +
+  /* مفيش تسجيل من الواجهة خالص: الحساب بيتعمل بدعوة من صاحب الحساب بس. */
+  root.innerHTML = '<div class="wrap"><div class="card"><h2>مفيش تسجيل مفتوح</h2>' +
+    '<p class="muted">لسان بالدعوة بس. الحساب بيتعمل بدعوة من صاحب الحساب، وبيوصلك على إيميلك.</p>' +
+    '<p class="tiny">لو وصلك لينك دعوة، افتحه من المتصفح وهتدخل على طول.</p>' +
     '<button class="btn teal" id="b-back">تسجيل الدخول</button></div></div>';
   var bb = root.querySelector('#b-back');
   if (bb) bb.onclick = function () { go('/login'); };
@@ -3009,7 +3012,11 @@ views['/signup'] = function (root) {
 
 views['/login'] = function (root) {
   root.innerHTML = '<div class="wrap">' + appbar('تسجيل الدخول', '/') +
-    '<div class="card">' +
+    '<div class="card" style="border:1px solid rgba(0,150,130,.28);background:rgba(0,150,130,.06)">' +
+    '<p style="margin:0;font-weight:800;font-size:13.5px">لسان بالدعوة بس</p>' +
+    '<p class="tiny" style="margin:6px 0 0;line-height:1.8">مفيش تسجيل مفتوح. لو معندكش دعوة على إيميلك، مش هتقدر تدخل — كلّم صاحب الحساب.</p>' +
+    '</div>' +
+    '<div class="card" style="margin-top:10px">' +
     '<div class="field"><label for="l-email">الإيميل</label><input id="l-email" type="email" inputmode="email" autocomplete="email" /></div>' +
     '<div class="field"><label for="l-pass">الباسورد</label><input id="l-pass" type="password" autocomplete="current-password" /></div>' +
     '<p class="err" id="err"></p>' +
@@ -3034,7 +3041,10 @@ views['/login'] = function (root) {
     }).then(function () {
       return postLoginRoute();
     }).catch(function (e) {
-      err.textContent = arError(e.message);
+      var m = String((e && e.message) || '');
+      err.textContent = /invalid login|invalid credentials|400/i.test(m)
+        ? 'الإيميل ده مش مدعوّ أو الباسورد غلط. الدخول بالدعوة بس — اطلب دعوة من صاحب الحساب.'
+        : arError(m);
       btn.disabled = false;
       btn.textContent = 'ادخل';
     });
