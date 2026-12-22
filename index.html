@@ -4450,6 +4450,7 @@ function lessonDone(root, lesson) {
     '<p class="tiny" style="margin:6px 0 0">' + (s.n ? 'نتيجة التمارين: ' + score + '%' : 'الدرس اتقرا') + '</p>' +
     '<div data-gain class="tiny" style="margin-top:10px"></div>' +
     '<button class="btn teal" data-quiz style="margin-top:12px">اختبار الدرس (٥ أسئلة)</button>' +
+    '<a class="btn ghost" href="#/lchat/' + esc(lesson.id) + '" style="margin-top:8px;display:block;text-decoration:none">اتكلم مع الشخصية (محادثة الدرس)</a>' +
     '<button class="btn ghost" data-next style="margin-top:8px">الدرس اللي بعده من غير اختبار</button>' +
     '<button class="btn ghost" data-back style="margin-top:8px">رجوع للمستويات</button></div></div>';
   q('[data-back]', root).onclick = function () { go('/levels'); };
@@ -5380,6 +5381,125 @@ views['/chat'] = function (root) {
     intro: '',
     placeholder: 'قول أي حاجة...',
     greeting: LISAN_WELCOME
+  });
+};
+
+/* ============================================================
+   14ب) محادثة الدرس: موقف مخترع من كلمات الدرس، بالصوت والكتابة
+   ============================================================ */
+views['/lchat'] = function (root) {
+  if (!S.user) return needLogin(root);
+  var parts = (location.hash || '').replace(/^#/, '').split('/');
+  var lid = parts[2] || '';
+  root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنفتح الدرس...</p></div></div>';
+  COURSE.load(String(lid).replace(/-l\d+$/, '') || undefined).then(function () {
+  var lesson = COURSE.lesson(lid);
+  if (!lesson) { root.innerHTML = '<div class="wrap"><div class="card">الدرس مش موجود.</div></div>'; return; }
+
+  var words = [];
+  (lesson.steps || []).forEach(function (st) {
+    (st.items || []).forEach(function (it) { if (it && it.en) words.push(it.en + ' = ' + (it.ar || '')); });
+  });
+  var level = (S.profile && S.profile.level) || 'A1';
+  var pid = (S.learner && S.learner.id) || S.user.id;
+  var key = 'lisan.lchat.' + pid + '.' + lid;
+  var msgs = [];
+  try { msgs = JSON.parse(readLS(key, '[]')) || []; } catch (e) { msgs = []; }
+  var busy = false;
+
+  root.innerHTML = '<div class="wrap">' + appbar(lesson.title_ar, '/levels') +
+    '<div class="card" style="padding:10px 12px"><div class="row between"><span class="tiny">' +
+    t('The situation comes from this lesson\'s words.', 'الموقف من كلمات الدرس ده.') + '</span>' +
+    '<button class="btn ghost" id="lc-new" style="min-height:32px;padding:4px 12px;font-size:13px">' + t('New situation', 'موقف تاني') + '</button></div></div>' +
+    '<div id="lc-msgs"></div>' +
+    '<div class="composer"><div class="row">' +
+    '<input id="lc-input" placeholder="' + t('Write or speak in English...', 'اكتب أو اتكلم بالإنجليزي...') + '" autocomplete="off" />' +
+    '<button class="icon" id="lc-mic" aria-label="اتكلم"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/></svg></button>' +
+    '<button class="btn teal" id="lc-send" style="width:auto;min-width:64px;padding:0 16px">' + t('Send', 'بعت') + '</button>' +
+    '</div><p class="tiny" id="lc-err" style="margin:6px 0 0"></p></div></div>';
+
+  var box = q('#lc-msgs', root);
+  function save() { try { writeLS(key, JSON.stringify(msgs.slice(-40))); } catch (e) {} }
+  function bubble(role, text) {
+    var div = document.createElement('div');
+    div.className = 'bubble' + (role === 'user' ? ' me' : '');
+    div.innerHTML = (role === 'user' ? '' : '<span style="float:inline-start;margin-inline-end:8px">' + kidCharImg(pid, 30) + '</span>') +
+      '<div class="en">' + esc(text) + '</div>' +
+      (role === 'user' ? '' : '<button class="say" aria-label="اسمع"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7"/></svg></button>');
+    box.appendChild(div);
+    var b = div.querySelector('.say');
+    if (b) b.onclick = function () { SPEAK.say(text); };
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+  function paint() { box.innerHTML = ''; msgs.forEach(function (m) { bubble(m.role, m.content); }); }
+  function ctxText() {
+    return 'This is a roleplay inside the lesson "' + (lesson.title_ar || '') + '" (' + (lesson.title_en || '') + '). ' +
+      'Lesson words: ' + words.slice(0, 24).join('; ') + '. ' +
+      'You play the OTHER person in the situation (the clerk, the receptionist, the stranger); the learner is the customer. ' +
+      'Never speak as the learner and never repeat their sentence back. One or two short sentences, level ' + level + '.';
+  }
+  function ask(extra) {
+    var history = msgs.map(function (m) { return { role: m.role === 'user' ? 'user' : 'assistant', content: m.content }; });
+    if (extra) history = history.concat([{ role: 'user', content: extra }]);
+    return askAI('conversation', level, (lesson.title_en || lesson.title_ar || ''), history.slice(-12), ctxText());
+  }
+  function start(fresh) {
+    if (busy) return;
+    busy = true;
+    var err = q('#lc-err', root);
+    err.textContent = t('Thinking of a situation...', 'بجهّز موقف...');
+    if (fresh) { msgs = []; paint(); }
+    ask('Open the scene now. Reply with ONE short English sentence, spoken by the person in the situation. No narration, no quotation marks, no explanation.')
+      .then(function (reply) {
+        busy = false; err.textContent = '';
+        msgs.push({ role: 'assistant', content: reply });
+        save(); bubble('assistant', reply);
+        if (speakOn()) SPEAK.say(reply);
+      }).catch(function (e) { busy = false; err.textContent = e.message || 'حصلت مشكلة.'; });
+  }
+  function send() {
+    var input = q('#lc-input', root);
+    var text = (input.value || '').trim();
+    if (!text || busy) return;
+    input.value = '';
+    q('#lc-err', root).textContent = '';
+    msgs.push({ role: 'user', content: text }); save(); bubble('user', text);
+    busy = true;
+    var th = document.createElement('div');
+    th.className = 'bubble a'; th.id = 'lc-th'; th.textContent = '...';
+    box.appendChild(th);
+    ask('').then(function (reply) {
+      busy = false;
+      var t1 = q('#lc-th', root); if (t1) t1.remove();
+      msgs.push({ role: 'assistant', content: reply }); save(); bubble('assistant', reply);
+      if (speakOn()) SPEAK.say(reply);
+    }).catch(function (e) {
+      busy = false;
+      var t2 = q('#lc-th', root); if (t2) t2.remove();
+      q('#lc-err', root).textContent = e.message || 'حصلت مشكلة.';
+    });
+  }
+  q('#lc-send', root).onclick = send;
+  q('#lc-input', root).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+  q('#lc-new', root).onclick = function () { start(true); };
+  var recOn = false;
+  q('#lc-mic', root).onclick = function () {
+    var btn = q('#lc-mic', root), err = q('#lc-err', root), input = q('#lc-input', root);
+    if (!recOn) {
+      if (!MIC.canRecord() && !MIC.canHear()) { err.textContent = t('This browser cannot record. Type instead.', 'المتصفح ده مش بيسجل صوت. اكتب بدلها.'); return; }
+      recOn = true; btn.classList.add('rec');
+      MIC.start(function (h) { if (h) input.value = h; });
+      err.textContent = t('Recording... tap again when you finish.', 'بسجل... دوس تاني لما تخلص.');
+      return;
+    }
+    recOn = false; btn.classList.remove('rec');
+    MIC.stop().then(function (r) {
+      var heard = (r && r.heard) || input.value;
+      err.textContent = heard ? '' : t('I did not catch that. Type instead.', 'مسمعتش حاجة، اكتب بدلها.');
+      if (heard) { input.value = heard; send(); }
+    });
+  };
+  if (msgs.length) paint(); else start(false);
   });
 };
 
