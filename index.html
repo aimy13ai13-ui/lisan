@@ -17,6 +17,16 @@
 #kv-now img{width:58%;max-width:220px;border-radius:18px;background:#fff;display:block}
 #kv-now b{font-size:26px;line-height:1.1}
 #kv-now span{font-size:18px;opacity:.85}
+/* رفيق الشخصية: تنفّس خفيف، نبض عند اللمس، وفقاعة كلام */
+#cast-mate{position:fixed;inset-inline-start:14px;bottom:74px;z-index:60;display:flex;align-items:flex-end;gap:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#cast-mate .cast-face{width:56px;height:56px;border-radius:50%;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.18);animation:castBreath 4.6s ease-in-out infinite}
+#cast-mate.pop .cast-face{animation:castPop .45s ease-out}
+#cast-mate .cast-bubble{max-width:min(62vw,260px);background:var(--page2,#fff);color:var(--ink);border:1px solid var(--hair);border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.14);opacity:0;transform:translateY(6px)}
+#cast-mate .cast-bubble.in{animation:castBubble .35s ease-out forwards}
+@keyframes castBreath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.03)}}
+@keyframes castPop{0%{transform:scale(1)}35%{transform:scale(1.14) rotate(-3deg)}70%{transform:scale(.97) rotate(2deg)}100%{transform:scale(1)}}
+@keyframes castBubble{to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion: reduce){#cast-mate .cast-face{animation:none}#cast-mate .cast-bubble.in{animation:none;opacity:1;transform:none}}
 </style>
 <script>
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
@@ -4042,6 +4052,7 @@ function gradeQuestions(host, qs) {
     if (fb) { fb.className = 'tiny ' + (right ? 'ok' : 'err'); fb.textContent = right ? 'صح' : ('الإجابة: ' + (q0.answer || '')); }
     if (inp) inp.disabled = true;
   });
+  try { sayCast(ok === (qs || []).length && (qs || []).length ? 'ok' : 'no'); } catch (e) {}
   return { ok: ok, total: (qs || []).length };
 }
 
@@ -8385,6 +8396,115 @@ function startGame(kind, words, root) {
   }
 }
 
+
+/* ============================================================
+   الرفيق: الشخصية المختارة بتحضر في كل الشاشات، بتتنفّس،
+   وبتتفاعل باللمس، وبتقول جمل بنبرة كل واحد (مش نفس الجملة كل مرة).
+   ============================================================ */
+var CAST_LINES = {
+  fathy:  { hi: ['أهلاً بيك يا ابني. على راحتك.', 'أنا فتحي. تحت أمرك في أي وقت.'],
+            ok: ['كده تمام. النطق بيطلع أحسن.', 'أيوه، بالراحة كده صح.'],
+            no: ['معلش، خدها بالراحة تاني.', 'غلطة صغيرة، مش مشكلة.'] },
+  safa:   { hi: ['أنا صفا. هنذاكر مع بعض.', 'جاهز؟ أنا صفا، زميلتك.'],
+            ok: ['برافو! كده بالظبط.', 'أيوه كده، شاطرة.'],
+            no: ['معلش، جرّب تاني وأنا معاك.', 'قربت خالص، كمّل.'] },
+  nour:   { hi: ['أنا نور. خد نفس، إحنا مش مستعجلين.', 'أهلاً، ابدأ براحتك.'],
+            ok: ['حلو أوي، خد نفسك وكمّل.', 'تمام، إنت ماشي صح.'],
+            no: ['متقلقش، ده جزء من التعلم.', 'خد نفس وجرّب تاني.'] },
+  ragab:  { hi: ['حاج رجب. تحب نبدأ بإيه النهاردة؟', 'أهلاً يا بيه، الدكان فاتح.'],
+            ok: ['الله ينوّر، كده صح.', 'أيوه، سمّعني تاني.'],
+            no: ['استنى، إيه اللي مش واضح؟', 'فكر تاني، إحنا مش في امتحان.'] },
+  souad:  { hi: ['أنا مدام سعاد. هنمشي خطوة خطوة.', 'أهلاً، النهاردة درس لطيف.'],
+            ok: ['ممتاز، ده استخدام صحيح.', 'برافو، لاحظت الفرق؟'],
+            no: ['راجع القاعدة الأول وبعدين جرّب.', 'قربت، بس ركّز في الزمن.'] },
+  amina:  { hi: ['أنا أمينة. يلا بينا!', 'تعالى نخلّصه مع بعض.'],
+            ok: ['أيوه كده! كمّل بنفس الحماس.', 'شفت؟ إنت قادر.'],
+            no: ['مش مشكلة، أنا معاك لحد ما تظبط.', 'جرّب تاني، إنت أقرب مما تفتكر.'] },
+  yasser: { hi: ['أنا ياسر. خد بالك، أنا بضحّك بس بذاكر جد.', 'يلا نبدأ، بس من غير نكد.'],
+            ok: ['جامد! كده أنا هزعل من نفسي.', 'برافو، مش هقدر أعلّق.'],
+            no: ['معلش يا صاحبي، الدنيا لسه بخير.', 'غلطة؟ عادي، أنا بغلط كتير.'] },
+  touha:  { hi: ['أنا توحة. اقعد، أحكيلك حكاية صغيرة.', 'أهلاً يا حبيبي، هات ودنك.'],
+            ok: ['شاطر، ربنا يخليك.', 'أيوه كده، زي ما حكيتلك.'],
+            no: ['استنى يا حبيبي، أعيدها تاني.', 'معلش، المرة الجاية هتظبط.'] },
+  makka:  { hi: ['أنا مكة! يلا نلعب بالكلام.', 'هلا! هنتعلم كلمات جديدة؟'],
+            ok: ['برافو عليك!', 'جامد أوي!'],
+            no: ['معلش، جرّب تاني.', 'قربت! فكر شوية.'] },
+  logy:   { hi: ['أنا لوجي، هضحّكك وانت بتتعلم.', 'يلا بينا نلعب!'],
+            ok: ['هههه برافو!', 'صح يا بطل!'],
+            no: ['معلش يا صاحبي، تاني.', 'مش مشكلة، جرّب.'] },
+  farida: { hi: ['أنا فريدة، بحب القراية. تحب نقرا؟', 'أهلاً! هات كتابك.'],
+            ok: ['برافو، قريت صح.', 'تمام، فهمت!'],
+            no: ['راجع السطر تاني.', 'معلش، اقرا بالراحة.'] },
+  fairuz: { hi: ['أنا فيروز، بنغني الكلمات.', 'أهلاً! نغنّيها مع بعض؟'],
+            ok: ['أيوه! زي الأغنية.', 'برافو، صوتك حلو.'],
+            no: ['معلش، نعيد اللازمة.', 'تاني معايا.'] },
+  ahmed:  { hi: ['أنا أحمد، بحب الكورة والكلام.', 'يلا نجيب جول!'],
+            ok: ['جووول! صح.', 'برافو يا كابتن.'],
+            no: ['خارج بس، جرّب تاني.', 'معلش، الكورة بترجع.'] },
+  adam:   { hi: ['أنا آدم. هنلعب كلمات؟', 'أهلاً! أنا آدم.'],
+            ok: ['حلو! برافو.', 'صح صح!'],
+            no: ['معلش، تاني.', 'جرّب كمان مرة.'] },
+  younis: { hi: ['أنا يونس. كلمة كلمة.', 'أهلاً، هنتعلم بالراحة.'],
+            ok: ['تمام!', 'برافو.'],
+            no: ['معلش، تاني.', 'قربت.'] },
+  anas:   { hi: ['أنا أنس. هنذاكر حاجة سهلة.', 'أهلاً! يلا نبدأ.'],
+            ok: ['برافو عليك!', 'صح كده.'],
+            no: ['معلش، فكر تاني.', 'جرّب مرة كمان.'] }
+};
+CAST_LINES['younis-kids'] = CAST_LINES.younis;
+CAST_LINES['anas-kids'] = CAST_LINES.anas;
+
+var CAST_LAST = '';
+function castLine(moment) {
+  var k = castKey() || 'amina';
+  var bank = CAST_LINES[k] || CAST_LINES.amina;
+  var arr = bank[moment] || bank.hi || ['أنا معاك.'];
+  var pick = arr[Math.floor(Math.random() * arr.length)] || '';
+  if (pick && pick === CAST_LAST && arr.length > 1) pick = arr[(arr.indexOf(pick) + 1) % arr.length];
+  CAST_LAST = pick;
+  return pick;
+}
+function castCompanionHtml() {
+  var k = castKey() || 'amina';
+  var m = (window.CAST && window.CAST.meta && window.CAST.meta[k]) || { name_ar: '', role_ar: '' };
+  return '<div id="cast-mate" data-mate="' + esc(k) + '" role="button" tabindex="0" aria-label="' + esc(m.name_ar || 'الشخصية') + '">' +
+    '<div class="cast-bubble" id="cast-bubble" hidden></div>' +
+    '<div class="cast-face">' + castSvg(k, 56) + '</div>' +
+    '</div>';
+}
+function sayCast(moment, ms) {
+  try {
+    var b = document.getElementById('cast-bubble');
+    if (!b) return;
+    var line = castLine(moment);
+    if (!line) return;
+    b.textContent = line;
+    b.hidden = false;
+    b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
+    clearTimeout(sayCast._t);
+    sayCast._t = setTimeout(function () { b.hidden = true; }, ms || 4200);
+  } catch (e) {}
+}
+function mountCompanion() {
+  try {
+    if (!window.CAST) return;
+    var old = document.getElementById('cast-mate');
+    var k = castKey() || 'amina';
+    if (old && old.getAttribute('data-mate') === k) return;
+    if (old) old.remove();
+    var d = document.createElement('div');
+    d.innerHTML = castCompanionHtml();
+    var el = d.firstChild;
+    document.body.appendChild(el);
+    el.addEventListener('click', function () {
+      el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+      sayCast('hi');
+    });
+    el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { el.click(); } });
+    setTimeout(function () { sayCast('hi', 5200); }, 900);
+  } catch (e) {}
+}
+
 function route() {
   try { applyKidTheme(); } catch (e) {}
   var hash = location.hash.replace(/^#/, '') || '/';
@@ -8404,6 +8524,7 @@ function route() {
       '<button class="btn ghost" onclick="location.hash=\'/\'">رجوع</button></div></div>';
   }
   translateDom(root);
+  try { mountCompanion(); } catch (e) {}
   watchDom();
   /* الترس لازم يبقى موجود في كل شاشة وانت داخل: لو الشاشة عملت هيدر بنفسها
      ومحطتش الترس، بنحطه هنا مرة واحدة فوق على اليمين. */
