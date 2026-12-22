@@ -7594,7 +7594,11 @@ function translateDom(root) {
       var vv = list[z].nodeValue;
       if (!vv) continue;
       if (vv.indexOf('·') >= 0) {
-        Object.keys(MIDDOT_MAP).forEach(function (k) { vv = vv.split(k).join(MIDDOT_MAP[k]); });
+        Object.keys(MIDDOT_MAP).forEach(function (k) {
+          /* whole word only: "يومي" must stay "يومي", not "daysي" */
+          var wre = new RegExp('(^|[^\\u0600-\\u06FF])' + k + '(?![\\u0600-\\u06FF])', 'g');
+          vv = vv.replace(wre, function (m, p1) { return p1 + MIDDOT_MAP[k]; });
+        });
         list[z].nodeValue = vv;
       }
       if (vv.indexOf('station:') < 0) continue;
