@@ -8865,10 +8865,25 @@ store.getSession().then(function (u) {
     location.hash = '#' + target;
     return;
   }
-  /* بعض تطبيقات الإيميل بتحوّل اللينك لصيغة token_hash في الـquery بدل الـhash */
+  /* بعض تطبيقات الإيميل بتحوّل اللينك لصيغة token_hash أو code في الـquery بدل الـhash */
   try {
     var qs0 = new URLSearchParams(location.search || '');
     var th = qs0.get('token_hash'), qty = qs0.get('type');
+    var cd = qs0.get('code');
+    if (cd && !th) {
+      /* صيغة PKCE: لينك الاستعادة/الدعوة بييجي ?code=... */
+      loadSupabase().then(function (c) { return c.auth.exchangeCodeForSession(cd); }).then(function (r) {
+        if (r && r.error) throw r.error;
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
+        location.hash = '#/reset';
+        route();
+      }).catch(function () {
+        window.__linkErr = 'code_failed';
+        location.hash = '#/link-error';
+        route();
+      });
+      return;
+    }
     if (th && qty) {
       loadSupabase().then(function (c) { return c.auth.verifyOtp({ token_hash: th, type: qty }); }).then(function (r) {
         if (r && r.error) throw r.error;
