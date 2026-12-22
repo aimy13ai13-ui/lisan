@@ -7049,13 +7049,60 @@ function skWritingCheck(key) {
   fb.style.display = 'block';
 }
 
+/* شريط المصادر: كل مصدر بيعرض مستوياته لوحده، والقفل على مستوى المستوى */
+var VSRC = '';
+var LEVEL_ORDER = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+function lvRank(l) { var i = LEVEL_ORDER.indexOf(String(l || '').toUpperCase()); return i < 0 ? 0 : i; }
+function srcName(v) { var t = String((v && v.source) || ''); return t.split('—')[0].trim() || 'أخرى'; }
+function srcShort(v) {
+  var n = srcName(v);
+  if (/VOA/i.test(n)) return 'VOA';
+  if (/BBC/i.test(n)) return 'BBC';
+  if (/British Council/i.test(n)) return 'British Council';
+  if (/TED/i.test(n)) return 'TED-Ed';
+  return n;
+}
+function srcChip(name, label, count, active) {
+  return '<button data-src="' + esc(name) + '" style="flex:0 0 auto;border:1px solid ' + (active ? 'var(--brand)' : 'var(--hair)') +
+    ';background:' + (active ? 'var(--brand-soft)' : 'transparent') + ';color:' + (active ? 'var(--brand)' : 'var(--ink)') +
+    ';border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:700;white-space:nowrap">' +
+    esc(label) + (count ? ' <span style="font-weight:600;opacity:.7">' + count + '</span>' : '') + '</button>';
+}
+function sourcesStripHtml() {
+  var names = [];
+  VIDEOS.forEach(function (v) { var n = srcName(v); if (names.indexOf(n) < 0) names.push(n); });
+  var counts = {};
+  VIDEOS.forEach(function (v) { var n = srcName(v); counts[n] = (counts[n] || 0) + 1; });
+  var out = srcChip('', 'كل المصادر', VIDEOS.length, !VSRC);
+  names.forEach(function (n) { out += srcChip(n, n, counts[n], VSRC === n); });
+  out += srcChip('USA Learns', 'USA Learns', 1, VSRC === 'USA Learns');
+  return '<div style="display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch">' + out + '</div>';
+}
+
 views['/videos'] = function (root) {
   if (!S.user) return needLogin(root);
 
   var kidTop = activeKid() ? kidVideoCards() : '';
-  var levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  var myLv = String((S.profile && S.profile.level) || 'A1').toUpperCase();
+  var myRank = lvRank(myLv);
+  if (VSRC === 'USA Learns') {
+    root.innerHTML = '<div class="wrap">' +
+      '<div class="appbar"><span class="brand">فيديوهات</span>' + userPill() + '</div>' +
+      tabs('/videos') + sourcesStripHtml() +
+      '<div class="card"><h3 style="margin:0">USA Learns — First English Course</h3>' +
+      '<p class="muted" style="margin:8px 0 0">كورس مجاني للمبتدئين تمامًا (A0). بيفتح من موقعهم في تاب جديد، ومش مستضاف عندنا.</p>' +
+      '<p style="margin:10px 0 0"><a class="btn small" href="https://www.usalearns.org/learn-english-online/first-english-course" target="_blank" rel="noopener noreferrer">افتح الكورس ↗</a></p>' +
+      '</div></div>';
+    return;
+  }
+  var pool = VSRC ? VIDEOS.filter(function (v) { return srcName(v) === VSRC; }) : VIDEOS;
+  var levels = VSRC
+    ? LEVEL_ORDER.filter(function (l) { return pool.some(function (v) { return v.level === l; }); })
+    : ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
   var blocks = levels.map(function (lv) {
-    var list = videosForLevel(lv);
+    var list = pool.filter(function (v) { return v.level === lv; })
+      .sort(function (a, b) { return a.order - b.order; });
+    var locked = lvRank(lv) > myRank;
     if (!list.length) {
       return '<div class="card"><div class="row between"><h3 style="margin:0">مستوى ' + lv + '</h3>' +
         '<span class="pill">' + esc(levelLabel(lv)) + '</span></div>' +
@@ -7066,6 +7113,15 @@ views['/videos'] = function (root) {
     list.forEach(function (v) { var k = skillOf(v); (bySkill[k] = bySkill[k] || []).push(v); });
     var rowOf = function (v, i) {
       var c = videoDone(v.id);
+      if (locked) {
+        var prev = LEVEL_ORDER[lvRank(lv) - 1] || 'A1';
+        return '<li style="display:block;padding:0;border:0;margin-bottom:10px">' +
+          '<div data-lock="المستوى ' + esc(lv) + ' مقفول — عدّي اختبار مستوى ' + esc(prev) + ' الأول" style="display:flex;gap:12px;align-items:center;opacity:.5;cursor:pointer">' +
+          '<span style="width:104px;height:60px;border-radius:10px;flex:0 0 auto;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;font-size:22px">🔒</span>' +
+          '<span style="flex:1;min-width:0"><span style="display:block;font-weight:600">' + (i + 1) + '. ' + esc(v.title) + '</span>' +
+          '<span class="tiny" style="display:block">مقفول — بيفتح بعد اختبار المستوى اللي قبله</span></span>' +
+          '<span class="tiny">🔒</span></div></li>';
+      }
       return '<li style="display:block;padding:0;border:0;margin-bottom:10px">' +
         '<a href="#/video/' + esc(v.id) + '" style="display:flex;gap:12px;align-items:center;color:inherit">' +
         '<img src="' + esc(v.poster) + '" alt="" loading="lazy" referrerpolicy="no-referrer" ' +
@@ -7089,9 +7145,13 @@ views['/videos'] = function (root) {
     }).join('');
     var missing = SKILLS.filter(function (k) { return !(bySkill[k] && bySkill[k].length); })
       .map(function (k) { return SKILL_AR[k]; });
-    return '<div class="card">' +
-      '<div class="row between"><h3 style="margin:0">كورس مستوى ' + lv + '</h3>' +
+    var srcCounts = {};
+    list.forEach(function (v) { var n = srcShort(v); srcCounts[n] = (srcCounts[n] || 0) + 1; });
+    var srcLine = Object.keys(srcCounts).map(function (n) { return esc(n) + ' ' + srcCounts[n]; }).join(' · ');
+    return '<div class="card" id="lv-' + lv + '">' +
+      '<div class="row between"><h3 style="margin:0">كورس مستوى ' + lv + (locked ? ' 🔒' : '') + '</h3>' +
       '<span class="pill">' + done + ' من ' + list.length + '</span></div>' +
+      '<p class="tiny" style="margin:4px 0 0">' + (locked ? 'مقفول — عدّي اختبار مستوى ' + esc(LEVEL_ORDER[lvRank(lv) - 1] || 'A1') + ' الأول عشان يفتح' : srcLine) + '</p>' +
       '<div style="margin-top:10px">' + rows + '</div>' +
       (missing.length ? '<p class="tiny" style="margin:12px 0 0">لسه مفيش فيديوهات في: ' + missing.join(' · ') + '</p>' : '') +
       skillTasksHtml(lv) +
@@ -7102,7 +7162,8 @@ views['/videos'] = function (root) {
     '<div class="appbar"><span class="brand">فيديوهات</span>' + userPill() + '</div>' +
     tabs('/videos') +
     kidTop +
-    freeSourcesHtml() +
+    sourcesStripHtml() +
+    (VSRC && VSRC !== 'USA Learns' ? '' : freeSourcesHtml()) +
     '<div class="card"><p class="muted" style="margin:0">كل فيديو درس، وبعده اختبار قصير على اللي سمعته. ' +
     'دروس A1–B2 من VOA Learning English (ملك عام)، ودروس C1 من BBC Learning English بتضمين يوتيوب الرسمي. ' +
     'المصدر والرخصة وطريقة العرض مكتوبين تحت كل فيديو.</p></div>' +
@@ -7138,6 +7199,16 @@ document.addEventListener('click', function (ev) {
     });
     if (p && task) { p.textContent = 'نموذج: ' + task.model; p.setAttribute('dir', 'ltr'); p.style.textAlign = 'left'; p.style.display = 'block'; }
   }
+});
+document.addEventListener('click', function (ev) {
+  var sc = ev.target.closest ? ev.target.closest('[data-src]') : null;
+  if (sc) {
+    VSRC = sc.getAttribute('data-src') || '';
+    if (location.hash === '#/videos') route(); else location.hash = '#/videos';
+    return;
+  }
+  var lk = ev.target.closest ? ev.target.closest('[data-lock]') : null;
+  if (lk) { ev.preventDefault(); toast(lk.getAttribute('data-lock')); return; }
 });
 document.addEventListener('input', function (ev) {
   var ta = ev.target;
