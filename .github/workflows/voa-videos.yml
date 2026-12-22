@@ -267,8 +267,18 @@ jobs:
             exit 0
           fi
           git commit -m "videos: VOA lessons ${{ inputs.lessons }} at ${{ inputs.height }}p"
-          git pull --rebase --autostash origin main
-          git push origin main
+          pushed=0
+          for attempt in 1 2 3 4 5 6; do
+            if git push origin main; then pushed=1; break; fi
+            echo "push attempt $attempt rejected, refetching and rebasing"
+            git fetch origin main
+            git rebase --autostash origin/main || git rebase --abort
+            sleep 8
+          done
+          if [ "$pushed" != "1" ]; then
+            echo "could not push after 6 attempts"
+            exit 1
+          fi
 
       - name: List the folder
         run: |
