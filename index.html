@@ -1914,9 +1914,28 @@ if ('serviceWorker' in navigator) {
     try { location.reload(); } catch (e) {}
   });
   function _swStart() {
-    navigator.serviceWorker.register('./sw.js?v=8', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' }).then(function (reg) {
       try { reg.update(); } catch (e) {}
       setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
+      /* التطبيق المتسطّب بيرجع من الخلفية من غير reload: كل مرة يرجع فيها للشاشة
+         بنسأل السيرفر لو فيه نسخة جديدة، ولو فيه بنعيد التحميل مرة واحدة. */
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState !== 'visible') return;
+        try { reg.update(); } catch (e) {}
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+        }
+      });
+      reg.addEventListener('updatefound', function () {
+        var nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', function () {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller && !_swReloaded) {
+            _swReloaded = true;
+            try { location.reload(); } catch (e) {}
+          }
+        });
+      });
     }).catch(function () {});
   }
   if (document.readyState === 'complete') _swStart();
