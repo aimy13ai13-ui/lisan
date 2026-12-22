@@ -6938,6 +6938,19 @@ function freeSourcesHtml() {
     '</div>';
 }
 
+/* مهارة كل فيديو: من وصف الدرس وعنوانه، مش تخمين. الترتيب ثابت. */
+var SKILLS = ['Listening', 'Speaking', 'Reading', 'Writing', 'Grammar', 'Vocabulary'];
+var SKILL_AR = { Listening: 'الاستماع', Speaking: 'التحدث', Reading: 'القراءة', Writing: 'الكتابة', Grammar: 'القواعد', Vocabulary: 'المفردات' };
+function skillOf(v) {
+  var t = ((v.teaches || '') + ' ' + (v.title || '') + ' ' + (v.titleEn || '') + ' ' + (v.source || '')).toLowerCase();
+  if (/تفرّق|تفرق|قاعدة|قواعد|الزمن|الماضي|المضارع|grammar/.test(t)) return 'Grammar';
+  if (/تسمّي|تسمي|كلمات|مفردات|أسماء|أرقام|vocabulary/.test(t)) return 'Vocabulary';
+  if (/تقرا|اقرا|قراءة|read/.test(t)) return 'Reading';
+  if (/تكتب|كتابة|write/.test(t)) return 'Writing';
+  if (/تسمع|استماع|listen|6 minute|ted-ed|video zone/.test(t)) return 'Listening';
+  return 'Speaking';
+}
+
 views['/videos'] = function (root) {
   if (!S.user) return needLogin(root);
 
@@ -6951,7 +6964,9 @@ views['/videos'] = function (root) {
         '<p class="muted" style="margin:8px 0 0">مفيش فيديو بالمستوى ده لسه. اللي موجود بيغطي من A1 لـ B2.</p></div>';
     }
     var done = list.filter(function (v) { return videoDone(v.id); }).length;
-    var rows = list.map(function (v, i) {
+    var bySkill = {};
+    list.forEach(function (v) { var k = skillOf(v); (bySkill[k] = bySkill[k] || []).push(v); });
+    var rowOf = function (v, i) {
       var c = videoDone(v.id);
       return '<li style="display:block;padding:0;border:0;margin-bottom:10px">' +
         '<a href="#/video/' + esc(v.id) + '" style="display:flex;gap:12px;align-items:center;color:inherit">' +
@@ -6966,11 +6981,22 @@ views['/videos'] = function (root) {
         '</span>' +
         '<span class="' + (c ? 'done' : 'tiny') + '">' + (c ? '✓ ' + (c.score != null ? c.score : '') : '›') + '</span>' +
         '</a></li>';
+    };
+    var rows = SKILLS.filter(function (k) { return bySkill[k] && bySkill[k].length; }).map(function (k) {
+      var items = bySkill[k].map(function (v, i) { return rowOf(v, i); }).join('');
+      return '<div style="margin-top:14px">' +
+        '<div class="row between" style="margin-bottom:6px"><strong style="font-size:15px">' + SKILL_AR[k] + '</strong>' +
+        '<span class="pill" style="font-size:11px">' + bySkill[k].length + ' ' + t('videos', 'فيديو') + '</span></div>' +
+        '<ul class="list" style="margin:0">' + items + '</ul></div>';
     }).join('');
+    var missing = SKILLS.filter(function (k) { return !(bySkill[k] && bySkill[k].length); })
+      .map(function (k) { return SKILL_AR[k]; });
     return '<div class="card">' +
       '<div class="row between"><h3 style="margin:0">كورس مستوى ' + lv + '</h3>' +
       '<span class="pill">' + done + ' من ' + list.length + '</span></div>' +
-      '<ul class="list" style="margin-top:10px">' + rows + '</ul></div>';
+      '<div style="margin-top:10px">' + rows + '</div>' +
+      (missing.length ? '<p class="tiny" style="margin:12px 0 0">لسه مفيش فيديوهات في: ' + missing.join(' · ') + '</p>' : '') +
+      '</div>';
   }).join('');
 
   root.innerHTML = '<div class="wrap">' +
