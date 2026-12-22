@@ -535,9 +535,20 @@ window.SEED_READY = new Promise(function (resolve) {
   function go() {
     /* الاسم فيه هاش المحتوى: كل نسخة جديدة ليها اسم جديد، فالSW بيكاشها للأبد
        من غير ما تحتاج تفريغ كاش، ولو النسخة الجديدة مش موجودة بنرجع للي قبلها. */
-    var names = ['course-seed.90f4a81d.js', 'course-seed.930d2ffb.js', 'course-seed.423ef984.js', 'course-seed.f900062d.js', 'course-seed.509c9316.js', 'course-seed.566c7429.js', 'course-seed.628d8e73.js', 'course-seed.d04109cf.js', 'course-seed.4ce9bb79.js', 'course-seed.13e6052d.js', 'course-seed.73c9c3d3.js', 'course-seed.5c04a4aa.js', 'course-seed.5dfa723e.js', 'course-seed.5a711c38.js', 'course-seed.js'];
+    var names = ['course-seed.9b9bf7b5.js', 'course-seed.90f4a81d.js', 'course-seed.930d2ffb.js', 'course-seed.423ef984.js', 'course-seed.f900062d.js', 'course-seed.509c9316.js', 'course-seed.566c7429.js', 'course-seed.628d8e73.js', 'course-seed.d04109cf.js', 'course-seed.4ce9bb79.js', 'course-seed.13e6052d.js', 'course-seed.73c9c3d3.js', 'course-seed.5c04a4aa.js', 'course-seed.5dfa723e.js', 'course-seed.5a711c38.js', 'course-seed.js'];
+    /* الاسم الأول في اللستة هو النسخة الحالية، واللي بعده احتياطي.
+       لو كلهم فشلوا (مثلاً النامنج اتغير)، بنجيب اسم النسخة من seed-manifest.json. */
+    var fromManifest = false;
     function tryNext() {
-      if (!names.length) { finish(false); return; }
+      if (!names.length) { if (fromManifest) { finish(false); return; } fromManifest = true;
+        try {
+          fetch('seed-manifest.json?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (m) { var f = m && m.file;
+              if (f && /^course-seed\.[0-9a-f]{8}\.js$/.test(String(f))) names.push(f);
+              tryNext(); })['catch'](function () { finish(false); });
+        } catch (e) { finish(false); }
+        return; }
       var sc = document.createElement('script');
       sc.src = names.shift();
       sc.async = true;
@@ -545,19 +556,7 @@ window.SEED_READY = new Promise(function (resolve) {
       sc.onerror = tryNext;
       (document.head || document.documentElement).appendChild(sc);
     }
-    var started = false;
-    function start() { if (started) return; started = true; tryNext(); }
-    /* مانيفست صغير في الريبو بيقول اسم الـseed الحالي: تحديث المحتوى بعد كده
-       مايحتاجش لمس index.html ولا كوميت عليه. لو المانيفست مش جاي، بنكمل باللستة. */
-    try {
-      fetch('seed-manifest.json?t=' + Date.now(), { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (m) {
-          var f = m && m.file;
-          if (f && /^course-seed\.[0-9a-f]{8}\.js$/.test(String(f)) && names.indexOf(f) < 0) names.unshift(f);
-          start();
-        })['catch'](function () { start(); });
-    } catch (e) { start(); }
+    tryNext();
   }
   function after() { setTimeout(go, 0); }
   if (document.readyState === 'complete') after();
