@@ -8784,9 +8784,8 @@ function route() {
   var parts = hash.split('/').filter(Boolean);
   var key = parts.length ? '/' + parts[0] : '/';
   var arg = parts.length > 1 ? parts[1] : '';
-  if (S.user && needsInstall() && key !== '/install' && key !== '/reset' && key !== '/link-error') {
-    if (location.hash !== '#/install') { location.hash = '#/install'; return; }
-  }
+  /* التثبيت مابقاش بوابة: بقى بانر بعد الدخول (شوف views['/install'] والبانر). */
+
   var fn = views[key] || views['/'];
   var root = $('#app');
   try {
@@ -11518,6 +11517,210 @@ try {
   };
 })();
 } catch (e) { try { window.__inverr = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   التثبيت: بانر بعد الدخول + خطوات حسب الجهاز (ايفون/اندرويد/ديسكتوب)
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views) return;
+  if (window.__instReady) return;
+  window.__instReady = 1;
+
+  function ua() { return String(navigator.userAgent || ''); }
+  function isIOSDev() { return /iPad|iPhone|iPod/.test(ua()) || (/Macintosh/.test(ua()) && 'ontouchend' in document); }
+  function isAndroidDev() { return /Android/i.test(ua()); }
+  function isIOSChrome() { return isIOSDev() && /CriOS|FxiOS|EdgiOS|OPiOS|mercury/i.test(ua()); }
+  function isIOSSafari() { return isIOSDev() && !isIOSChrome(); }
+  function isMobile() { return isIOSDev() || isAndroidDev(); }
+  function forced() { try { return window.__instForce || ''; } catch (e) { return ''; } }
+
+  function kind() {
+    var f = forced();
+    if (f) return f;
+    if (isIOSDev()) return isIOSChrome() ? 'ios-other' : 'ios-safari';
+    if (isAndroidDev()) return INSTALL_PROMPT ? 'android' : 'android-menu';
+    return 'desktop';
+  }
+
+  var CSS = '' +
+    '.inst-banner{position:fixed;inset-inline:10px;bottom:10px;z-index:60;background:#fff;border:1px solid var(--hair,#e6e6e6);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.14);padding:12px 13px;display:flex;gap:11px;align-items:center;animation:instUp .4s ease-out both;max-width:420px;margin:0 auto}' +
+    '.inst-banner img{width:42px;height:42px;border-radius:11px;flex:0 0 auto}' +
+    '.inst-banner .t1{font-size:13.5px;font-weight:800;margin:0 0 2px}' +
+    '.inst-banner .t2{font-size:11.5px;opacity:.65;margin:0;line-height:1.5}' +
+    '.inst-banner .bs{display:flex;gap:7px;margin-top:7px}' +
+    '.inst-banner .bs .btn{padding:7px 12px;font-size:12px;border-radius:11px}' +
+    '.inst-x{border:0;background:transparent;font-size:16px;opacity:.5;padding:4px;align-self:flex-start;cursor:pointer}' +
+    '.inst-hero{text-align:center;padding:8px 0 4px}' +
+    '.inst-hero img{width:76px;height:76px;border-radius:19px;box-shadow:0 8px 22px rgba(0,0,0,.12)}' +
+    '.inst-hero h1{font-size:20px;margin:10px 0 4px}' +
+    '.inst-hero p{font-size:13px;opacity:.65;margin:0}' +
+    '.inst-steps{display:grid;gap:10px;margin:12px 0 0}' +
+    '.inst-step{display:flex;gap:11px;align-items:flex-start;background:rgba(0,0,0,.028);border-radius:14px;padding:11px 12px}' +
+    '.inst-step .n{width:26px;height:26px;border-radius:50%;background:var(--brand,#0a9);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:0 0 auto}' +
+    '.inst-step .t{font-size:13px;line-height:1.75;padding-top:2px}' +
+    '.inst-step .t b{font-weight:800}' +
+    '.inst-ic{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:#eef1f4;font-size:13px;margin:0 3px;vertical-align:-6px}' +
+    '.inst-warn{background:#fff5e5;border:1px solid #ffe0b2;color:#8a5a00;border-radius:13px;padding:11px 12px;font-size:12.5px;line-height:1.8;margin:12px 0 0}' +
+    '@keyframes instUp{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}' +
+    '@media (prefers-reduced-motion: reduce){.inst-banner{animation:none}}';
+
+  function injectCss() {
+    try {
+      if (document.getElementById('inst-css')) return;
+      var s = document.createElement('style');
+      s.id = 'inst-css'; s.textContent = CSS;
+      document.head.appendChild(s);
+    } catch (e) {}
+  }
+
+  var SHARE = '<span class="inst-ic">⬆️</span>';
+  var MENU = '<span class="inst-ic">⋮</span>';
+
+  function stepsFor(k) {
+    if (k === 'ios-safari') {
+      return '<div class="inst-steps">' +
+        '<div class="inst-step"><span class="n">١</span><span class="t">تحت في سفاري، اضغط زرار المشاركة ' + SHARE + ' (مربع فيه سهم لفوق).</span></div>' +
+        '<div class="inst-step"><span class="n">٢</span><span class="t">اختار <b>«إضافة إلى الشاشة الرئيسية»</b> — اسحب القايمة لتحت شوية لو مش شايفها.</span></div>' +
+        '<div class="inst-step"><span class="n">٣</span><span class="t">اضغط <b>«إضافة»</b> فوق على اليمين، وبعدها افتح <b>لسان</b> من الشاشة الرئيسية.</span></div>' +
+        '</div>';
+    }
+    if (k === 'ios-other') {
+      return '<div class="inst-warn">التثبيت مش متاح من المتصفح ده على الآيفون. افتح اللينك في <b>سفاري</b> وبعدين ثبّته.</div>' +
+        '<div class="inst-steps">' +
+        '<div class="inst-step"><span class="n">١</span><span class="t">انسخ اللينك بالزرار اللي تحت.</span></div>' +
+        '<div class="inst-step"><span class="n">٢</span><span class="t">افتح تطبيق <b>سفاري</b> والصق اللينك في الشريط فوق.</span></div>' +
+        '<div class="inst-step"><span class="n">٣</span><span class="t">بعد ما الصفحة تفتح، اضغط ' + SHARE + ' واختار <b>«إضافة إلى الشاشة الرئيسية»</b>.</span></div>' +
+        '</div>' +
+        '<button class="btn ghost" id="i-copy" style="margin-top:12px">انسخ اللينك</button>';
+    }
+    if (k === 'android') {
+      return '<div class="inst-steps">' +
+        '<div class="inst-step"><span class="n">١</span><span class="t">اضغط <b>«ثبّت التطبيق»</b> تحت.</span></div>' +
+        '<div class="inst-step"><span class="n">٢</span><span class="t">لو مظهرش، افتح قائمة كروم ' + MENU + ' واختار <b>«تثبيت التطبيق»</b>.</span></div>' +
+        '<div class="inst-step"><span class="n">٣</span><span class="t">افتح <b>لسان</b> من الشاشة الرئيسية.</span></div>' +
+        '</div>';
+    }
+    if (k === 'android-menu') {
+      return '<div class="inst-steps">' +
+        '<div class="inst-step"><span class="n">١</span><span class="t">افتح قائمة المتصفح ' + MENU + ' فوق على اليمين.</span></div>' +
+        '<div class="inst-step"><span class="n">٢</span><span class="t">اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</span></div>' +
+        '<div class="inst-step"><span class="n">٣</span><span class="t">افتح <b>لسان</b> من الشاشة الرئيسية.</span></div>' +
+        '</div>';
+    }
+    return '<div class="inst-warn">التثبيت على الموبايل بس. افتح نفس اللينك من تليفونك وثبّته من هناك.</div>';
+  }
+
+  function bannerLine(k) {
+    if (k === 'ios-safari') return 'من سفاري: زرار المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية».';
+    if (k === 'ios-other') return 'افتح اللينك في سفاري الأول، وبعدين ثبّته.';
+    if (k === 'android' || k === 'android-menu') return 'بياخد مكانه على الشاشة ويفتح على طول.';
+    return 'افتحه من الموبايل وثبّته من هناك.';
+  }
+
+  /* ---------- الشاشة الكاملة (اختيارية، بتتفتح من البانر) ---------- */
+  views['/install'] = function (root) {
+    injectCss();
+    var k = kind();
+    root.innerHTML = '<div class="wrap">' +
+      '<div class="inst-hero"><img src="./icon-192.png" alt=""><h1>ثبّت لسان على تليفونك</h1>' +
+      '<p>' + esc(bannerLine(k)) + '</p></div>' +
+      '<div class="card">' + stepsFor(k) + '</div>' +
+      '<button class="btn ghost" id="i-later" style="margin-top:12px">' + t('Not now', 'مش دلوقتي') + '</button>' +
+      '</div>';
+    var cp = root.querySelector('#i-copy');
+    if (cp) cp.onclick = function () {
+      try {
+        navigator.clipboard.writeText(location.href).then(function () { toast('اللينك اتنسخ'); })
+          .catch(function () { toast('مش قادر أنسخ — حدد اللينك وانسخه يدوي.'); });
+      } catch (e) { toast('مش قادر أنسخ — حدد اللينك وانسخه يدوي.'); }
+    };
+    var inst = root.querySelector('#i-install');
+    if (inst) inst.onclick = function () {
+      if (!INSTALL_PROMPT) { toast('افتح قائمة المتصفح واختار «تثبيت التطبيق».'); return; }
+      INSTALL_PROMPT.prompt();
+      INSTALL_PROMPT.userChoice.then(function () { INSTALL_PROMPT = null; });
+    };
+    var later = root.querySelector('#i-later');
+    if (later) later.onclick = function () { dismissInstallThisVisit(); go('/app'); };
+    if (k === 'android') {
+      var box = root.querySelector('.card');
+      if (box) box.insertAdjacentHTML('afterbegin', '<button class="btn teal" id="i-install" style="margin-bottom:6px">' + t('Install the app', 'ثبّت التطبيق') + '</button>');
+      var b2 = root.querySelector('#i-install');
+      if (b2) b2.onclick = function () {
+        if (!INSTALL_PROMPT) { toast('افتح قائمة المتصفح واختار «تثبيت التطبيق».'); return; }
+        INSTALL_PROMPT.prompt();
+        INSTALL_PROMPT.userChoice.then(function () { INSTALL_PROMPT = null; });
+      };
+    }
+  };
+
+  /* ---------- البانر ---------- */
+  function dismissed() {
+    try {
+      var v = Number(localStorage.getItem('lisan.installBannerAt') || 0);
+      return v && (Date.now() - v < 14 * 24 * 3600 * 1000);
+    } catch (e) { return false; }
+  }
+  function dismiss() {
+    try { localStorage.setItem('lisan.installBannerAt', String(Date.now())); } catch (e) {}
+    var b = document.getElementById('inst-banner');
+    if (b && b.parentNode) b.parentNode.removeChild(b);
+  }
+
+  function tick() {
+    try {
+      if (!S || !S.user) return;
+      if (forced()) return;
+      if (isStandalone() || dismissed()) { var ex = document.getElementById('inst-banner'); if (ex) ex.remove(); return; }
+      var h = String(location.hash || '');
+      if (/\/(install|reset|link-error|login|forgot)/.test(h)) return;
+      if (document.getElementById('inst-banner')) return;
+      var k = kind();
+      if (k === 'desktop') return;
+      injectCss();
+      var d = document.createElement('div');
+      d.id = 'inst-banner'; d.className = 'inst-banner';
+      d.innerHTML = '<img src="./icon-192.png" alt="">' +
+        '<div style="flex:1;min-width:0"><p class="t1">ثبّت لسان على تليفونك</p>' +
+        '<p class="t2">' + esc(bannerLine(k)) + '</p>' +
+        '<div class="bs"><button class="btn teal" id="inst-how">' + t('How?', 'إزاي؟') + '</button>' +
+        '<button class="btn ghost" id="inst-no">' + t('Not now', 'مش دلوقتي') + '</button></div></div>' +
+        '<button class="inst-x" id="inst-x" aria-label="إغلاق">✕</button>';
+      document.body.appendChild(d);
+      var how = d.querySelector('#inst-how');
+      if (how) how.onclick = function () { go('/install'); };
+      var no = d.querySelector('#inst-no');
+      if (no) no.onclick = dismiss;
+      var x = d.querySelector('#inst-x');
+      if (x) x.onclick = dismiss;
+    } catch (e) {}
+  }
+
+  try { setInterval(tick, 900); } catch (e) {}
+  try { window.addEventListener('hashchange', function () { setTimeout(tick, 200); }); } catch (e) {}
+
+  /* ---------- هوك للتجربة ---------- */
+  window.__installDemo = function (k) {
+    var root = document.getElementById('app');
+    if (!root) return 'no-root';
+    window.__instForce = k;
+    if (k === 'banner') {
+      window.__instForce = '';
+      var old = document.getElementById('inst-banner'); if (old) old.remove();
+      try { localStorage.removeItem('lisan.installBannerAt'); } catch (e) {}
+      S.user = S.user || { email: 'demo@lisan.app', id: 'demo' };
+      window.__instForce = 'android';
+      tick();
+      window.__instForce = '';
+      return 'ok';
+    }
+    views['/install'](root);
+    return 'ok';
+  };
+})();
+} catch (e) { try { window.__insterr = String(e && e.message || e); } catch (x) {} }
+
 
 
 
