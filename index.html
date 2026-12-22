@@ -1667,6 +1667,61 @@ function askAI(mode, level, topic, messages, ctx) {
   });
 }
 
+/* نسخة streaming: بتقرا SSE من الدالة وتعرض النص وهو بيتكتب.
+   لو الدالة ردّت JSON عادي أو حصل أي خطأ، بترجع error فيها fallback=true
+   عشان الكود القديم يشتغل زي ما هو. */
+function askAIStream(mode, level, topic, messages, ctx, onDelta) {
+  return loadSupabase().then(function (c) {
+    return c.auth.getSession();
+  }).then(function (res) {
+    var se = res && res.data && res.data.session;
+    if (se && se.expires_at && (se.expires_at * 1000 - Date.now()) < 60000 && se.refresh_token) {
+      return c.auth.refreshSession().then(function (r) { return (r && r.data && r.data.session) || se; }).catch(function () { return se; });
+    }
+    return se;
+  }).then(function (se) {
+    var token = se && se.access_token;
+    if (!token) { var e0 = new Error('الجلسة انتهت. سجل دخول تاني.'); e0.fallback = true; throw e0; }
+    return fetch(SUPABASE_URL + '/functions/v1/' + FN_NAME, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ mode: mode, level: level, topic: topic || '', messages: messages, context: ctx || '', stream: true })
+    });
+  }).then(function (r) {
+    var ct = (r.headers.get('content-type') || '');
+    if (!r.ok || ct.indexOf('text/event-stream') === -1) {
+      var e = new Error('no-stream'); e.fallback = true; throw e;
+    }
+    var reader = r.body.getReader();
+    var dec = new TextDecoder();
+    var buf = '', full = '';
+    function pump() {
+      return reader.read().then(function (chunk) {
+        if (chunk.done) return full;
+        buf += dec.decode(chunk.value, { stream: true });
+        var lines = buf.split('\n');
+        buf = lines.pop();
+        lines.forEach(function (line) {
+          line = line.trim();
+          if (line.indexOf('data:') !== 0) return;
+          var payload = line.slice(5).trim();
+          if (!payload || payload === '[DONE]') return;
+          try {
+            var j = JSON.parse(payload);
+            var d = j && j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+            if (d) { full += d; if (onDelta) onDelta(full); }
+          } catch (err) {}
+        });
+        return pump();
+      });
+    }
+    return pump().then(function (txt) {
+      if (!txt) { var e2 = new Error('empty-stream'); e2.fallback = true; throw e2; }
+      return txt;
+    });
+  });
+}
+
 /* ============================================================
    7) الحالة والهيكل
    ============================================================ */
@@ -5307,10 +5362,24 @@ function chatScreen(root, cfg) {
        الطابور بيتناقش معاها واحدة واحدة. */
     var upto = Math.max(1, conv.length - pending.length);
     var history = conv.slice(0, upto).slice(-12).map(function (m) { return { role: m.role, content: m.content }; });
-    ensureLevelCtx().then(function (ctx) { return askAI(cfg.mode, level, topic, history, ctx); })
+    var liveEl = null;
+    function onDelta(txt) {
+      var th0 = $('#thinking');
+      if (th0) th0.remove();
+      if (!liveEl) { box.insertAdjacentHTML('beforeend', bubble('assistant', txt)); liveEl = box.lastElementChild; }
+      else { var en = liveEl.querySelector('.en') || liveEl; en.textContent = txt; }
+      window.scrollTo(0, document.body.scrollHeight);
+    }
+    ensureLevelCtx().then(function (ctx) {
+      return askAIStream(cfg.mode, level, topic, history, ctx, onDelta).catch(function (e) {
+        if (e && e.fallback) return askAI(cfg.mode, level, topic, history, ctx);
+        throw e;
+      });
+    })
     .then(function (reply) {
       var th = $('#thinking');
       if (th) th.remove();
+      if (liveEl) { liveEl.remove(); liveEl = null; }
       add('assistant', reply);
       store.addMessage(S.user.id, chatKind, { role: 'assistant', content: reply }).catch(function () {});
       if (cfg.speakReplies && speakOn()) SPEAK.say(reply);
