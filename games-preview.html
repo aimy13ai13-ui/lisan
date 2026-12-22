@@ -8852,7 +8852,7 @@ store.getSession().then(function (u) {
    ونطق إنجليزي، والنتيجة بتتسجل في نفس نظام النقاط.
    ============================================================ */
 (function () {
-  if (!window.views || !views['/games']) return;
+  if (typeof views === 'undefined' || !views || !views['/games']) return;
   if (views['/games'].__g2) return;
 
   /* ستايل الحركة: نبضة صح، رجّة غلط */
