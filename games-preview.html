@@ -9356,6 +9356,571 @@ try {
 })();
 
 } catch (e) { try { window.__g2err = String(e && e.message || e); } catch (x) {} }
+
+try {
+
+/* ============================================================
+   ألغاز لسان (٦): كلمات متقاطعة، بحث عن الكلمات، فك الشفرة،
+   لغز الصورة، الكلمة المخفية، لغز الترتيب.
+   كلها من كلمات المستوى + صور assets/img، والتلميح عربي والكلمة إنجليزي.
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views || !views['/games']) return;
+
+  var SESS = 0;
+  var IMG = null;
+  function imgMap() {
+    if (IMG) return IMG;
+    IMG = {};
+    try {
+      var seeds = window.COURSE_SEEDS || {};
+      Object.keys(seeds).forEach(function (k) {
+        ((seeds[k] || {}).lessons || []).forEach(function (l) {
+          (l.steps || []).forEach(function (st) {
+            if (!st || st.kind !== 'teach') return;
+            (st.items || []).forEach(function (it) {
+              var en = String((it && it.en) || '').toLowerCase().trim();
+              if (en && it.image_key && !IMG[en]) IMG[en] = it.image_key;
+            });
+          });
+        });
+      });
+    } catch (e) {}
+    return IMG;
+  }
+
+  function words(cb) {
+    var who = (S.learner && S.learner.id) ? S.learner : (S.profile || {});
+    var lvl = levelIdForProfile(who);
+    COURSE.load(lvl).then(function (d) {
+      var map = imgMap(), out = [], seen = {};
+      var sents = [];
+      ((d && d.conversations) || []).forEach(function (c) {
+        (c.turns || []).forEach(function (tn) {
+          var en = String((tn && tn.en) || '').trim();
+          if (en.length > 8 && en.length < 90 && tn.ar) sents.push({ en: en, ar: String(tn.ar).trim() });
+        });
+      });
+      function take(it) {
+        var en = String((it && it.en) || '').toLowerCase().trim();
+        if (!en || seen[en] || !/^[a-z' -]+$/.test(en)) return;
+        seen[en] = 1;
+        out.push({
+          en: en,
+          ar: (it && it.ar) || '',
+          img: (it && it.image_key) || map[en] || '',
+          emoji: (typeof GAME_EMOJI !== 'undefined' && GAME_EMOJI[en]) || ''
+        });
+      }
+      ((d && d.lessons) || []).forEach(function (l) {
+        (l.steps || []).forEach(function (st) { if (st && st.kind === 'teach') (st.items || []).forEach(take); });
+      });
+      if (d && Array.isArray(d.glosses)) d.glosses.forEach(take);
+      cb({ all: out, sents: sents });
+    }).catch(function () { cb({ all: [], sents: [] }); });
+  }
+
+  function cap(w) { return String(w || '').charAt(0).toUpperCase() + String(w || '').slice(1); }
+  function pic(w, h) {
+    h = h || 110;
+    if (w.img) return kidImgBox(w.img, w.en, h);
+    if (w.emoji) return '<div style="height:' + h + 'px;display:flex;align-items:center;justify-content:center;font-size:' + Math.round(h * 0.6) + 'px;line-height:1">' + w.emoji + '</div>';
+    return '';
+  }
+  function say(w) { try { SPEAK.say(w); } catch (e) {} }
+  function flash(el, ok) {
+    if (!el) return;
+    el.classList.remove('g2ok', 'g2no'); void el.offsetWidth;
+    el.classList.add(ok ? 'g2ok' : 'g2no');
+  }
+
+  function frame(root, title) {
+    var my = ++SESS;
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="row between" style="margin:4px 0 10px">' +
+      '<span class="pill" id="g3-score">0/0</span>' +
+      '<button class="btn ghost small" id="g3-quit">' + t('Back', 'رجوع') + '</button></div>' +
+      '<div id="g3-body"></div></div>';
+    var q = root.querySelector('#g3-quit');
+    if (q) q.onclick = function () { go('/games'); route(); };
+    try {
+      var back = root.querySelector('.appbar a, a[href="#/games"]');
+      if (back) back.onclick = function (ev) { if (ev) ev.preventDefault(); go('/games'); route(); return false; };
+    } catch (e) {}
+    return {
+      body: root.querySelector('#g3-body'),
+      score: function (s, tt) { var el = root.querySelector('#g3-score'); if (el) el.textContent = s + '/' + tt; },
+      alive: function () { return my === SESS && document.body.contains(root); }
+    };
+  }
+
+  function finish(root, title, score, total, id) {
+    var pct = total ? Math.round(score * 100 / total) : 0;
+    var line = '';
+    try { line = castLine(pct >= 70 ? 'ok' : 'no'); } catch (e) {}
+    try {
+      if (G.remote && store.awardQuiz) {
+        store.awardQuiz(G.profileId, 'puzzle:' + id + ':' + dayKey(), score).then(function (r) { G.coins += (r && r.coins_awarded) || 0; }).catch(function () {});
+      }
+    } catch (e) {}
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="card" style="text-align:center"><h2>' + t('Solved!', 'حلّيتها!') + '</h2>' +
+      '<p class="muted">' + t('You got ', 'جبت ') + score + '/' + total + '</p>' +
+      (line ? '<p class="tiny">' + esc(line) + '</p>' : '') +
+      '<button class="btn teal" id="g3-again">' + t('Play again', 'العب تاني') + '</button>' +
+      '<button class="btn ghost" id="g3-other" style="margin-top:8px">' + t('Other games', 'ألعاب تانية') + '</button></div></div>';
+    var a = root.querySelector('#g3-again'); if (a) a.onclick = function () { start(id, root); };
+    var b = root.querySelector('#g3-other'); if (b) b.onclick = function () { go('/games'); route(); };
+  }
+
+  /* ---------- ١) كلمات متقاطعة ---------- */
+  function puzzleCrossword(root, data) {
+    var pool = data.all.filter(function (w) { return /^[a-z]{3,8}$/.test(w.en); });
+    if (pool.length < 6) return finish(root, t('Crossword', 'كلمات متقاطعة'), 0, 0, 'crossword');
+    var N = 9;
+    var grid = [], placed = [];
+    for (var r0 = 0; r0 < N; r0++) { grid.push(new Array(N).fill('')); }
+    function canPlace(word, r, c, dir) {
+      for (var i = 0; i < word.length; i++) {
+        var rr = r + (dir === 'v' ? i : 0), cc = c + (dir === 'h' ? i : 0);
+        if (rr < 0 || cc < 0 || rr >= N || cc >= N) return false;
+        if (grid[rr][cc] && grid[rr][cc] !== word[i]) return false;
+        if (dir === 'h') { if (!grid[rr][cc] && rr - 1 >= 0 && grid[rr - 1][cc]) return false; if (!grid[rr][cc] && rr + 1 < N && grid[rr + 1][cc]) return false; }
+        else { if (!grid[rr][cc] && cc - 1 >= 0 && grid[rr][cc - 1]) return false; if (!grid[rr][cc] && cc + 1 < N && grid[rr][cc + 1]) return false; }
+      }
+      return true;
+    }
+    function put(word, r, c, dir, item) {
+      for (var i = 0; i < word.length; i++) {
+        var rr = r + (dir === 'v' ? i : 0), cc = c + (dir === 'h' ? i : 0);
+        grid[rr][cc] = word[i];
+      }
+      placed.push({ word: word, r: r, c: c, dir: dir, ar: item.ar });
+    }
+    var first = shuffle(pool.filter(function (w) { return w.en.length <= 7; }))[0];
+    if (!first) return finish(root, t('Crossword', 'كلمات متقاطعة'), 0, 0, 'crossword');
+    put(first.en, 4, Math.max(0, Math.floor((N - first.en.length) / 2)), 'h', first);
+    var tries = 0;
+    while (placed.length < 5 && tries < 300) {
+      tries++;
+      var cand = shuffle(pool)[0];
+      if (!cand || placed.some(function (p) { return p.word === cand.en; })) continue;
+      var done = false;
+      for (var i2 = 0; i2 < cand.en.length && !done; i2++) {
+        for (var k = 0; k < placed.length && !done; k++) {
+          var p = placed[k];
+          for (var j = 0; j < p.word.length && !done; j++) {
+            if (p.word[j] !== cand.en[i2]) continue;
+            var r2 = p.r + (p.dir === 'v' ? j : 0), c2 = p.c + (p.dir === 'h' ? j : 0);
+            var dir = p.dir === 'h' ? 'v' : 'h';
+            var rr2 = dir === 'v' ? r2 - i2 : r2, cc2 = dir === 'h' ? c2 - i2 : c2;
+            if (canPlace(cand.en, rr2, cc2, dir)) { put(cand.en, rr2, cc2, dir, cand); done = true; }
+          }
+        }
+      }
+    }
+    var score = 0, filled = {}, totalCells = 0;
+    placed.forEach(function (p) {
+      for (var i = 0; i < p.word.length; i++) {
+        var rr = p.r + (p.dir === 'v' ? i : 0), cc = p.c + (p.dir === 'h' ? i : 0);
+        filled[rr + ',' + cc] = true;
+      }
+    });
+    totalCells = Object.keys(filled).length;
+    var solvedCells = {};
+    var f = frame(root, t('Crossword', 'كلمات متقاطعة'));
+    function draw() {
+      var html = '<div class="card"><p class="tiny" style="margin:0 0 8px">' + t('Fill the grid from the clues', 'املأ الشبكة من التلميحات') + '</p>' +
+        '<div style="display:grid;grid-template-columns:repeat(' + N + ',1fr);gap:2px;direction:ltr">';
+      for (var r = 0; r < N; r++) {
+        for (var c = 0; c < N; c++) {
+          if (!filled[r + ',' + c]) { html += '<div></div>'; continue; }
+          var k = r + ',' + c;
+          var val = solvedCells[k] || '';
+          var isClueStart = placed.some(function (p) { return p.r === r && p.c === c; });
+          html += '<input data-cell="' + k + '" maxlength="1" value="' + val + '" ' +
+            'style="width:100%;aspect-ratio:1;text-align:center;font-size:13px;padding:0;border:1px solid var(--hair2);border-radius:4px;direction:ltr;text-transform:lowercase;' +
+            (isClueStart ? 'background:var(--brand-soft,#eef)' : '') + '" />';
+        }
+      }
+      html += '</div><div style="margin-top:12px">' + placed.map(function (p, n) {
+        return '<p class="tiny" style="margin:3px 0"><b>' + (n + 1) + ')</b> ' + esc(p.ar || '') + ' — ' + p.word.length + ' ' + t('letters', 'حروف') + '</p>';
+      }).join('') + '</div><p class="tiny" id="g3-fb" style="margin:10px 0 0"></p></div>';
+      f.body.innerHTML = html;
+      f.body.querySelectorAll('[data-cell]').forEach(function (inp) {
+        inp.oninput = function () {
+          var v = inp.value.toLowerCase().replace(/[^a-z]/g, '');
+          inp.value = v.slice(0, 1);
+          var k = inp.getAttribute('data-cell');
+          if (inp.value) solvedCells[k] = inp.value; else delete solvedCells[k];
+          checkAll();
+        };
+      });
+    }
+    function checkAll() {
+      var okAll = true, got = 0;
+      placed.forEach(function (p) {
+        var ok = true;
+        for (var i = 0; i < p.word.length; i++) {
+          var rr = p.r + (p.dir === 'v' ? i : 0), cc = p.c + (p.dir === 'h' ? i : 0);
+          if ((solvedCells[rr + ',' + cc] || '') !== p.word[i]) ok = false;
+        }
+        if (ok) got++;
+        else okAll = false;
+      });
+      f.score(got, placed.length);
+      if (okAll) {
+        var fb = f.body.querySelector('#g3-fb');
+        if (fb) { fb.textContent = t('All words are right!', 'كل الكلمات صح!'); fb.style.color = 'var(--ok)'; }
+        setTimeout(function () { finish(root, t('Crossword', 'كلمات متقاطعة'), placed.length, placed.length, 'crossword'); }, 700);
+      }
+    }
+    draw();
+  }
+
+  /* ---------- ٢) بحث عن الكلمات ---------- */
+  function puzzleWordSearch(root, data) {
+    var pool = shuffle(data.all.filter(function (w) { return /^[a-z]{3,7}$/.test(w.en); })).slice(0, 5);
+    if (pool.length < 4) return finish(root, t('Word search', 'بحث عن الكلمات'), 0, 0, 'wordsearch');
+    var N = 8, grid = [], used = {};
+    for (var r = 0; r < N; r++) { grid.push(new Array(N).fill('')); }
+    var dirs = [[0, 1], [1, 0], [1, 1]];
+    pool.forEach(function (w) {
+      var ok = false;
+      for (var attempt = 0; attempt < 60 && !ok; attempt++) {
+        var dir = dirs[Math.floor(Math.random() * dirs.length)];
+        var r0 = Math.floor(Math.random() * N), c0 = Math.floor(Math.random() * N);
+        var fits = true;
+        for (var i = 0; i < w.en.length; i++) {
+          var rr = r0 + dir[0] * i, cc = c0 + dir[1] * i;
+          if (rr >= N || cc >= N || (grid[rr][cc] && grid[rr][cc] !== w.en[i])) { fits = false; break; }
+        }
+        if (!fits) continue;
+        for (var i2 = 0; i2 < w.en.length; i2++) {
+          var rr2 = r0 + dir[0] * i2, cc2 = c0 + dir[1] * i2;
+          grid[rr2][cc2] = w.en[i2];
+          used[rr2 + ',' + cc2] = w.en;
+        }
+        w.pos = []; for (var i3 = 0; i3 < w.en.length; i3++) w.pos.push((r0 + dir[0] * i3) + ',' + (c0 + dir[1] * i3));
+        ok = true;
+      }
+    });
+    var letters = 'abcdefghijklmnoprstuvwyz';
+    for (var r1 = 0; r1 < N; r1++) for (var c1 = 0; c1 < N; c1++) if (!grid[r1][c1]) grid[r1][c1] = letters[Math.floor(Math.random() * letters.length)];
+    var found = {}, sel = [];
+    var f = frame(root, t('Word search', 'بحث عن الكلمات'));
+    function draw() {
+      var html = '<div class="card"><p class="tiny" style="margin:0 0 8px">' + t('Tap the first letter, then the last one', 'دوس على أول حرف وبعدين آخر حرف') + '</p>' +
+        '<div style="display:grid;grid-template-columns:repeat(' + N + ',1fr);gap:3px;direction:ltr">';
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+        var k = r + ',' + c;
+        var on = sel.indexOf(k) >= 0 || found[k];
+        html += '<button data-l="' + k + '" style="aspect-ratio:1;padding:0;font-size:12px;border-radius:5px;border:1px solid var(--hair2);background:' + (on ? 'var(--brand-soft,#dfe6ff)' : 'transparent') + ';direction:ltr">' + grid[r][c] + '</button>';
+      }
+      html += '</div><div style="margin-top:12px">' + pool.map(function (w) {
+        var done = w.pos && w.pos.every(function (p) { return found[p]; });
+        return '<span class="pill" style="margin:2px 4px 2px 0;' + (done ? 'opacity:.5;text-decoration:line-through' : '') + '">' + esc(cap(w.en)) + '</span>';
+      }).join('') + '</div><p class="tiny" id="g3-fb" style="margin:10px 0 0"></p></div>';
+      f.body.innerHTML = html;
+      f.body.querySelectorAll('[data-l]').forEach(function (b) {
+        b.onclick = function () {
+          var k = b.getAttribute('data-l');
+          if (sel.length === 0) { sel = [k]; draw(); return; }
+          if (sel.length === 1) {
+            var a = sel[0].split(',').map(Number), z = k.split(',').map(Number);
+            var line = [];
+            var dr = Math.sign(z[0] - a[0]), dc = Math.sign(z[1] - a[1]);
+            var n = Math.max(Math.abs(z[0] - a[0]), Math.abs(z[1] - a[1]));
+            var straight = (dr === 0 || dc === 0 || Math.abs(z[0] - a[0]) === Math.abs(z[1] - a[1]));
+            if (straight) for (var i = 0; i <= n; i++) line.push((a[0] + dr * i) + ',' + (a[1] + dc * i));
+            var hit = pool.filter(function (w) {
+              if (!w.pos || w.pos.length !== line.length) return false;
+              var fwd = w.pos.every(function (p, i2) { return p === line[i2]; });
+              var bwd = w.pos.slice().reverse().every(function (p, i2) { return p === line[i2]; });
+              return fwd || bwd;
+            })[0];
+            sel = [];
+            if (hit) {
+              hit.pos.forEach(function (p) { found[p] = true; });
+              say(hit.en);
+              var fb = f.body.querySelector('#g3-fb');
+              if (fb) { fb.textContent = '✓ ' + cap(hit.en) + (hit.ar ? ' — ' + hit.ar : ''); fb.style.color = 'var(--ok)'; }
+              var cnt = pool.filter(function (w) { return w.pos && w.pos.every(function (p) { return found[p]; }); }).length;
+              f.score(cnt, pool.length);
+              draw();
+              if (cnt === pool.length) setTimeout(function () { finish(root, t('Word search', 'بحث عن الكلمات'), pool.length, pool.length, 'wordsearch'); }, 600);
+            } else { draw(); }
+            return;
+          }
+          sel = [k]; draw();
+        };
+      });
+    }
+    draw();
+  }
+
+  /* ---------- ٣) فك الشفرة ---------- */
+  function puzzleCipher(root, data) {
+    var pool = data.all.filter(function (w) { return /^[a-z]{4,7}$/.test(w.en); });
+    if (pool.length < 4) return finish(root, t('Decode it', 'فك الشفرة'), 0, 0, 'cipher');
+    var rounds = shuffle(pool).slice(0, 6), i = 0, score = 0;
+    var SYM = '◆▲●■★✦✚⬟⬢◈◉⊕⌘';
+    var f = frame(root, t('Decode it', 'فك الشفرة'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Decode it', 'فك الشفرة'), score, rounds.length, 'cipher');
+      var w = rounds[i];
+      var letters = w.en.split('');
+      var uniq = [];
+      letters.forEach(function (ch) { if (uniq.indexOf(ch) < 0) uniq.push(ch); });
+      var key = {};
+      uniq.forEach(function (ch, n) { key[ch] = SYM[n % SYM.length]; });
+      var reveal = uniq[Math.floor(Math.random() * uniq.length)];
+      var shown = letters.map(function (ch) {
+        return '<span style="display:inline-block;min-width:30px;text-align:center;font-size:22px">' + (ch === reveal ? '<b style="color:var(--brand)">' + ch + '</b>' : key[ch]) + '</span>';
+      }).join('');
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + pic(w, 110) +
+        (w.ar ? '<p style="margin:4px 0 0">' + esc(w.ar) + '</p>' : '') +
+        '<p class="tiny" style="margin:8px 0 6px">' + t('Break the code and write the word', 'فك الرموز واكتب الكلمة') + '</p>' +
+        '<div style="direction:ltr;margin:6px 0 12px">' + shown + '</div>' +
+        '<input id="g3-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + t('the word', 'الكلمة') + '" style="width:100%;max-width:260px;text-align:center;direction:ltr;font-size:18px;padding:10px;border:1px solid var(--hair2);border-radius:10px" />' +
+        '<div class="row" style="gap:8px;justify-content:center;margin-top:10px">' +
+        '<button class="btn teal" id="g3-go">' + t('Check', 'تحقّق') + '</button>' +
+        '<button class="btn ghost" id="g3-hint">' + t('Hint', 'تلميح') + '</button></div>' +
+        '<p class="tiny" id="g3-fb" style="margin:10px 0 0"></p></div>';
+      var inp = f.body.querySelector('#g3-in');
+      var tries = 0;
+      function check() {
+        var v = String(inp.value || '').toLowerCase().trim();
+        if (v === w.en) {
+          score++; say(w.en);
+          var fb = f.body.querySelector('#g3-fb');
+          if (fb) { fb.textContent = '✓ ' + cap(w.en); fb.style.color = 'var(--ok)'; }
+          f.score(score, rounds.length);
+          setTimeout(function () { i++; next(); }, 700);
+        } else {
+          tries++;
+          flash(inp, false);
+          var fb2 = f.body.querySelector('#g3-fb');
+          if (fb2) {
+            fb2.textContent = tries >= 3 ? (t('The word is ', 'الكلمة هي ') + cap(w.en)) : t('Not yet, try again', 'مش صح، جرّب تاني');
+            fb2.style.color = 'var(--red)';
+          }
+          if (tries >= 3) setTimeout(function () { i++; next(); }, 1400);
+        }
+      }
+      f.body.querySelector('#g3-go').onclick = check;
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter') check(); };
+      f.body.querySelector('#g3-hint').onclick = function () {
+        var fb = f.body.querySelector('#g3-fb');
+        if (fb) { fb.textContent = cap(w.en.charAt(0)) + '… (' + w.en.length + ' ' + t('letters', 'حروف') + ')'; fb.style.color = ''; }
+      };
+    }
+    next();
+  }
+
+  /* ---------- ٤) لغز الصورة ---------- */
+  function puzzlePicture(root, data) {
+    var pool = data.all.filter(function (w) { return w.img || w.emoji; });
+    if (pool.length < 4) return finish(root, t('Picture riddle', 'لغز الصورة'), 0, 0, 'picture');
+    var rounds = shuffle(pool).slice(0, 8), i = 0, score = 0;
+    var f = frame(root, t('Picture riddle', 'لغز الصورة'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Picture riddle', 'لغز الصورة'), score, rounds.length, 'picture');
+      var w = rounds[i];
+      var opts = shuffle([w].concat(pickN(pool.filter(function (x) { return x.en !== w.en; }), 3)));
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + pic(w, 150) +
+        '<p class="tiny" style="margin:8px 0 6px">' + t('What is this in English?', 'إيه ده بالإنجليزي؟') + '</p>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">' +
+        opts.map(function (o) {
+          return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="min-width:110px;direction:ltr">' + esc(cap(o.en)) + '</button>';
+        }).join('') + '</div><p class="tiny" id="g3-fb" style="margin:12px 0 0"></p></div>';
+      var card = f.body.querySelector('.card');
+      f.body.querySelectorAll('[data-pick]').forEach(function (b) {
+        b.onclick = function () {
+          var ok = b.getAttribute('data-pick') === w.en;
+          f.body.querySelectorAll('[data-pick]').forEach(function (x) { x.disabled = true; });
+          flash(ok ? b : card, ok);
+          if (ok) { score++; say(w.en); }
+          var fb = f.body.querySelector('#g3-fb');
+          if (fb) { fb.textContent = ok ? '✓ ' + cap(w.en) : (t('The right one is ', 'الصح هو ') + cap(w.en)); fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+          f.score(score, rounds.length);
+          setTimeout(function () { i++; next(); }, ok ? 700 : 1400);
+        };
+      });
+    }
+    next();
+  }
+
+  /* ---------- ٥) الكلمة المخفية ---------- */
+  function puzzleWordle(root, data) {
+    var pool = data.all.filter(function (w) { return /^[a-z]{5}$/.test(w.en); });
+    if (!pool.length) pool = data.all.filter(function (w) { return /^[a-z]{4,6}$/.test(w.en); });
+    if (!pool.length) return finish(root, t('Hidden word', 'الكلمة المخفية'), 0, 0, 'wordle');
+    var target = shuffle(pool)[0];
+    var LEN = target.en.length, tries = 0, MAX = 6;
+    var f = frame(root, t('Hidden word', 'الكلمة المخفية'));
+    function draw(guesses, msg) {
+      var html = '<div class="card"><p class="tiny" style="margin:0 0 8px">' +
+        t('Guess the word: green = right place, yellow = in the word', 'خمّن الكلمة: أخضر = مكانه صح، أصفر = موجود في مكان تاني') +
+        ' (' + LEN + ' ' + t('letters', 'حروف') + ')</p><div style="direction:ltr">';
+      for (var r = 0; r < MAX; r++) {
+        var g = guesses[r];
+        html += '<div style="display:flex;gap:6px;justify-content:center;margin-bottom:6px">';
+        for (var c = 0; c < LEN; c++) {
+          var ch = g ? g.word[c] : '';
+          var st = g ? g.mark[c] : '';
+          var bg = st === 'g' ? '#2f9e57' : st === 'y' ? '#d8a71a' : 'transparent';
+          var fg = st ? '#fff' : 'inherit';
+          html += '<span style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;border:1px solid var(--hair2);border-radius:6px;text-transform:lowercase;background:' + bg + ';color:' + fg + '">' + esc(ch) + '</span>';
+        }
+        html += '</div>';
+      }
+      html += '</div>' +
+        '<input id="g3-in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="' + LEN + '" placeholder="' + t('type the word', 'اكتب الكلمة') + '" style="width:100%;max-width:240px;text-align:center;direction:ltr;font-size:18px;padding:10px;border:1px solid var(--hair2);border-radius:10px;margin-top:8px" />' +
+        '<div class="row" style="gap:8px;justify-content:center;margin-top:10px"><button class="btn teal" id="g3-go">' + t('Try', 'جرّب') + '</button>' +
+        '<button class="btn ghost" id="g3-hint">' + t('Hint', 'تلميح') + '</button></div>' +
+        '<p class="tiny" id="g3-fb" style="margin:10px 0 0">' + esc(msg || '') + '</p></div>';
+      f.body.innerHTML = html;
+      var inp = f.body.querySelector('#g3-in');
+      f.body.querySelector('#g3-go').onclick = function () {
+        var v = String(inp.value || '').toLowerCase().trim();
+        if (v.length !== LEN) return;
+        var mark = [], rest = target.en.split('');
+        for (var i2 = 0; i2 < LEN; i2++) {
+          if (v[i2] === target.en[i2]) { mark[i2] = 'g'; rest[i2] = ''; } else mark[i2] = '';
+        }
+        for (var i3 = 0; i3 < LEN; i3++) {
+          if (mark[i3] === 'g') continue;
+          var at = rest.indexOf(v[i3]);
+          if (at >= 0) { mark[i3] = 'y'; rest[at] = ''; } else mark[i3] = 'x';
+        }
+        guesses.push({ word: v, mark: mark });
+        tries++;
+        if (v === target.en) {
+          say(target.en);
+          f.score(1, 1);
+          draw(guesses, '✓ ' + cap(target.en));
+          setTimeout(function () { finish(root, t('Hidden word', 'الكلمة المخفية'), MAX - tries + 1, MAX, 'wordle'); }, 900);
+          return;
+        }
+        if (tries >= MAX) { draw(guesses, t('The word was ', 'الكلمة كانت ') + cap(target.en)); setTimeout(function () { finish(root, t('Hidden word', 'الكلمة المخفية'), 0, MAX, 'wordle'); }, 1200); return; }
+        draw(guesses, '');
+      };
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter') f.body.querySelector('#g3-go').click(); };
+      f.body.querySelector('#g3-hint').onclick = function () {
+        var fb = f.body.querySelector('#g3-fb');
+        if (fb) fb.textContent = cap(target.en.charAt(0)) + '… — ' + (target.ar || '');
+      };
+    }
+    draw([], '');
+  }
+
+  /* ---------- ٦) لغز الترتيب ---------- */
+  function puzzleOrder(root, data) {
+    var pool = data.sents.filter(function (s) { return s.en.split(' ').length >= 3 && s.en.split(' ').length <= 9; });
+    if (pool.length < 3) return finish(root, t('Order the sentence', 'لغز الترتيب'), 0, 0, 'order');
+    var rounds = shuffle(pool).slice(0, 6), i = 0, score = 0;
+    var f = frame(root, t('Order the sentence', 'لغز الترتيب'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Order the sentence', 'لغز الترتيب'), score, rounds.length, 'order');
+      var s = rounds[i];
+      var words2 = s.en.replace(/\s+/g, ' ').trim().split(' ');
+      var order = shuffle(words2.map(function (w, n) { return n; }));
+      var picked = [];
+      function render() {
+        f.body.innerHTML = '<div class="card"><p class="tiny" style="margin:0 0 6px">' + t('Put the words in the right order', 'رتّب الكلمات بالترتيب الصح') + '</p>' +
+          '<p class="tiny" style="margin:0 0 10px">' + esc(s.ar || '') + '</p>' +
+          '<div id="g3-line" style="direction:ltr;min-height:44px;border-bottom:1px dashed var(--hair2);padding:6px 0;display:flex;flex-wrap:wrap;gap:6px">' +
+          picked.map(function (w, n) { return '<span class="pill" data-undo="' + n + '">' + esc(w) + '</span>'; }).join('') + '</div>' +
+          '<div style="direction:ltr;display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">' +
+          order.map(function (n) {
+            var used = picked.indexOf(words2[n]) >= 0;
+            return '<button class="btn ghost" data-w="' + n + '" style="' + (used ? 'opacity:.35' : '') + '">' + esc(words2[n]) + '</button>';
+          }).join('') + '</div><p class="tiny" id="g3-fb" style="margin:10px 0 0"></p></div>';
+        f.body.querySelectorAll('[data-w]').forEach(function (b) {
+          b.onclick = function () {
+            if (b.style.opacity) return;
+            picked.push(words2[Number(b.getAttribute('data-w'))]);
+            render();
+            if (picked.length === words2.length) {
+              var ok = picked.join(' ') === words2.join(' ');
+              var fb = f.body.querySelector('#g3-fb');
+              if (fb) { fb.textContent = ok ? '✓ ' + s.en : (t('Not quite', 'مش بالظبط')); fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+              flash(f.body.querySelector('#g3-line'), ok);
+              if (ok) { score++; say(s.en); }
+              setTimeout(function () { if (!ok) picked = []; i++; next(); }, ok ? 900 : 1400);
+            }
+          };
+        });
+        f.body.querySelectorAll('[data-undo]').forEach(function (el) {
+          el.onclick = function () { picked.splice(Number(el.getAttribute('data-undo')), 1); render(); };
+        });
+      }
+      render();
+    }
+    next();
+  }
+
+  var RUN = { crossword: puzzleCrossword, wordsearch: puzzleWordSearch, cipher: puzzleCipher, picture: puzzlePicture, wordle: puzzleWordle, order: puzzleOrder };
+
+  function start(id, root) {
+    var fn = RUN[id];
+    if (!fn) return;
+    root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+      '<div class="card" style="text-align:center"><p class="muted">' + t('Getting words...', 'بنجهّز الكلمات...') + '</p></div></div>';
+    words(function (data) {
+      if (!data.all.length) {
+        root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+          '<div class="card"><h2>' + t('Not enough words yet', 'الكلمات لسه مش كفاية') + '</h2></div></div>';
+        return;
+      }
+      fn(root, data);
+    });
+  }
+
+  function LIST() {
+    return [
+      { id: 'crossword', icon: '🧩', name: t('Crossword', 'كلمات متقاطعة'), note: t('7 minutes', '٧ دقايق') },
+      { id: 'wordsearch', icon: '🔍', name: t('Word search', 'بحث عن الكلمات'), note: t('6 minutes', '٦ دقايق') },
+      { id: 'cipher', icon: '🔐', name: t('Decode it', 'فك الشفرة'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'picture', icon: '🖼️', name: t('Picture riddle', 'لغز الصورة'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'wordle', icon: '🟩', name: t('Hidden word', 'الكلمة المخفية'), note: t('6 minutes', '٦ دقايق') },
+      { id: 'order', icon: '🔀', name: t('Order the sentence', 'لغز الترتيب'), note: t('5 minutes', '٥ دقايق') }
+    ];
+  }
+
+  try { window.addEventListener('hashchange', function () { SESS++; }); } catch (e) {}
+
+  var base = views['/games'];
+  views['/games'] = function (root) {
+    base(root);
+    var n = 0;
+    (function wait() {
+      var first = root.querySelector('[data-game],[data-g2]');
+      if (!first) { if (++n < 80) setTimeout(wait, 120); return; }
+      if (root.querySelector('#g3-list')) return;
+      var box = document.createElement('div');
+      box.id = 'g3-list';
+      box.innerHTML = '<h3 style="margin:18px 0 8px">' + t('Puzzles', 'ألغاز') + '</h3>' +
+        LIST().map(function (g) {
+          return '<button class="option" data-g3="' + g.id + '" style="text-align:start;margin-bottom:10px">' +
+            '<div class="row between"><span style="font-size:20px">' + g.icon + ' <b>' + esc(g.name) + '</b></span>' +
+            '<span class="pill">' + esc(g.note) + '</span></div></button>';
+        }).join('');
+      first.parentNode.appendChild(box);
+      box.querySelectorAll('[data-g3]').forEach(function (b) {
+        b.onclick = function () { start(b.getAttribute('data-g3'), root); };
+      });
+    })();
+  };
+  window.__g3ok = true;
+})();
+
+} catch (e) { try { window.__g3err = String(e && e.message || e); } catch (x) {} }
+
 })();
 </script>
 
