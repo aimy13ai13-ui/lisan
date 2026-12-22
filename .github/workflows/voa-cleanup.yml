@@ -1,0 +1,45 @@
+name: Remove a folder from the repo
+
+# Small maintenance workflow: deletes one folder and pushes, so the published
+# site stays under the GitHub Pages size limit. Use with care.
+
+on:
+  workflow_dispatch:
+    inputs:
+      path:
+        description: 'Folder to remove, e.g. videos/voa-lle2'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  remove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Remove and push
+        run: |
+          set -euo pipefail
+          git config user.name "lisan-video-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git rm -r --ignore-unmatch "${{ inputs.path }}"
+          if git diff --cached --quiet; then
+            echo "nothing to remove"
+            exit 0
+          fi
+          git commit -m "chore: remove ${{ inputs.path }}"
+          pushed=0
+          for attempt in 1 2 3 4 5 6; do
+            if git push origin main; then pushed=1; break; fi
+            git fetch origin main
+            git rebase --autostash origin/main || git rebase --abort
+            sleep 8
+          done
+          if [ "$pushed" != "1" ]; then echo "push failed"; exit 1; fi
