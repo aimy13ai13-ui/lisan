@@ -11274,15 +11274,16 @@ try {
 
   function injectCss() {
     try {
-      if (document.getElementById('inv-css')) return;
+      if (document.getElementById('inv-css')) { window.__invCss = injectCss; return; }
       var s = document.createElement('style');
       s.id = 'inv-css';
       s.textContent = CSS;
       document.head.appendChild(s);
+      window.__invCss = injectCss;
     } catch (e) {}
   }
 
-  try { window.addEventListener('hashchange', function () { if (!/\/(reset|link-error)/.test(location.hash)) { try { document.body.classList.remove('inv-mode'); } catch (e) {} } }); } catch (e) {}
+  try { window.addEventListener('hashchange', function () { if (!/\/(reset|link-error|install|account-password)/.test(location.hash)) { try { document.body.classList.remove('inv-mode'); } catch (e) {} } }); } catch (e) {}
 
   var LOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
@@ -11625,6 +11626,7 @@ try {
   /* ---------- الشاشة الكاملة (اختيارية، بتتفتح من البانر) ---------- */
   views['/install'] = function (root) {
     injectCss();
+    try { window.__invCss && window.__invCss(); document.body.classList.add('inv-mode'); } catch (e) {}
     var k = kind();
     root.innerHTML = '<div class="wrap">' +
       '<div class="inst-hero"><img src="./icon-192.png" alt=""><h1>ثبّت لسان على تليفونك</h1>' +
@@ -11738,7 +11740,7 @@ try {
 
   views['/account-password'] = function (root) {
     if (!S.user) { go('/login'); return; }
-    try { document.body.classList.add('inv-mode'); } catch (e) {}
+    try { window.__invCss && window.__invCss(); document.body.classList.add('inv-mode'); } catch (e) {}
     var email = emailNow();
     var svg = ''; try { svg = castSvg(castShowKey(currentPid()), 96); } catch (e) {}
     root.innerHTML = '<div class="wrap inv-wrap">' +
