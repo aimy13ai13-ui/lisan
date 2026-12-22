@@ -6766,6 +6766,7 @@ views['/settings'] = function (root) {
         invMsg.style.color = '#b26a00';
         invMsg.textContent = t('This email already has an account. They can sign in, or use "Forgot password".',
                                'الإيميل ده عنده حساب بالفعل. يدخل من شاشة الدخول، أو يستخدم «نسيت الباسورد».');
+        if (window.__invOfferReset) window.__invOfferReset(invMsg, email);
         return;
       }
       if (st === 403) {
@@ -11205,6 +11206,304 @@ try {
 })();
 
 } catch (e) { try { window.__g5err = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   شاشة استقبال الدعوة / تعيين الباسورد (تصميم كامل)
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views) return;
+  if (window.__invReady) return;
+  window.__invReady = 1;
+
+  var CSS = '' +
+    '.inv-wrap{max-width:440px;margin:0 auto;padding:18px 18px 22px;min-height:100dvh;display:flex;flex-direction:column;box-sizing:border-box}' +
+    '.inv-hero{display:flex;justify-content:center;margin:4px 0 0}' +
+    '.inv-face{width:112px;height:112px;border-radius:50%;background:var(--brand-soft,#e9f6f2);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px rgba(0,0,0,.08);animation:invPop .55s cubic-bezier(.2,.9,.3,1.15) both}' +
+    '.inv-title{font-size:24px;font-weight:800;text-align:center;margin:14px 0 6px;line-height:1.35;animation:invUp .45s .05s both}' +
+    '.inv-sub{text-align:center;font-size:13.5px;opacity:.72;margin:0 6px 14px;line-height:1.75;animation:invUp .45s .1s both}' +
+    '.inv-mail{display:flex;align-items:center;gap:8px;justify-content:center;background:rgba(0,0,0,.045);border:1px solid var(--hair,#e6e6e6);border-radius:14px;padding:11px 12px;font-size:14px;margin-bottom:14px;animation:invUp .45s .15s both}' +
+    '.inv-mail span{direction:ltr;font-weight:700}' +
+    '.inv-lbl{font-size:12.5px;font-weight:700;opacity:.62;margin:0 2px 6px;display:block}' +
+    '.inv-in{position:relative;margin-bottom:12px}' +
+    '.inv-in input{width:100%;box-sizing:border-box;padding:14px 48px 14px 14px;border-radius:14px;border:1.5px solid var(--hair,#e2e2e2);font-size:16px;background:#fff;direction:ltr;text-align:left;transition:border-color .2s,box-shadow .2s}' +
+    '.inv-in input:focus{outline:none;border-color:var(--brand,#0a9);box-shadow:0 0 0 4px rgba(0,150,130,.10)}' +
+    '.inv-in input.bad{border-color:#d9534f;box-shadow:0 0 0 4px rgba(217,83,79,.10)}' +
+    '.inv-eye{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:17px;padding:9px;cursor:pointer;opacity:.6;line-height:1}' +
+    '.inv-eye:active{opacity:1}' +
+    '.inv-bar{display:flex;gap:5px;margin:2px 0 6px}' +
+    '.inv-bar i{flex:1;height:6px;border-radius:99px;background:rgba(0,0,0,.09);transition:background .25s}' +
+    '.inv-bar[data-lv="1"] i:nth-child(1){background:#d9534f}' +
+    '.inv-bar[data-lv="2"] i:nth-child(-n+2){background:#e08b2c}' +
+    '.inv-bar[data-lv="3"] i:nth-child(-n+3){background:#d8b400}' +
+    '.inv-bar[data-lv="4"] i:nth-child(-n+4){background:#4caf50}' +
+    '.inv-bar[data-lv="5"] i{background:#0a8a63}' +
+    '.inv-lv{font-size:12px;font-weight:800;margin:0 2px 8px;min-height:16px}' +
+    '.inv-req{list-style:none;padding:0;margin:4px 0 2px;display:grid;gap:7px}' +
+    '.inv-req li{display:flex;gap:8px;align-items:center;font-size:12.5px;opacity:.55;transition:opacity .2s,color .2s}' +
+    '.inv-req li b{width:17px;height:17px;border-radius:50%;border:1.5px solid currentColor;display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;flex:0 0 auto}' +
+    '.inv-req li.ok{opacity:1;color:#0a8a63}' +
+    '.inv-req li.ok b{background:#0a8a63;color:#fff;border-color:#0a8a63}' +
+    '.inv-err{color:#c0392b;font-size:13px;min-height:20px;margin:10px 2px 0;font-weight:700;line-height:1.6}' +
+    '.inv-cta{margin-top:auto;padding-top:16px;position:sticky;bottom:0;background:linear-gradient(to top,var(--page,#fff) 72%,rgba(255,255,255,0))}' +
+    '.inv-cta .btn{width:100%;padding:15px;font-size:16px;font-weight:800;border-radius:16px;transition:opacity .2s,transform .1s}' +
+    '.inv-cta .btn:active{transform:scale(.99)}' +
+    '.inv-cta .btn[disabled]{opacity:.42}' +
+    '.inv-foot{font-size:11.5px;opacity:.55;text-align:center;margin:12px 0 0;line-height:1.8}' +
+    '.inv-pick{display:grid;gap:10px;margin-top:14px}' +
+    '.inv-pick .btn{width:100%;padding:14px;border-radius:15px;font-weight:700}' +
+    '.inv-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,150,130,.10);color:#0a7a5c;border-radius:99px;padding:5px 11px;font-size:11.5px;font-weight:800;margin:0 auto 8px}' +
+    '@keyframes invPop{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}' +
+    '@keyframes invUp{from{transform:translateY(9px);opacity:0}to{transform:none;opacity:1}}' +
+    '@media (prefers-reduced-motion: reduce){.inv-face,.inv-title,.inv-sub,.inv-mail{animation:none}}' +
+    '@media (max-height:700px){.inv-face{width:88px;height:88px}.inv-title{font-size:22px;margin-top:10px}.inv-req{gap:5px}}';
+
+  function injectCss() {
+    try {
+      if (document.getElementById('inv-css')) return;
+      var s = document.createElement('style');
+      s.id = 'inv-css';
+      s.textContent = CSS;
+      document.head.appendChild(s);
+    } catch (e) {}
+  }
+
+  var LOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+  function castKeySafe() {
+    try { return castShowKey(currentPid()); } catch (e) { return 'amira'; }
+  }
+  function heroHtml() {
+    var k = castKeySafe();
+    var svg = '';
+    try { svg = castSvg(k, 96); } catch (e) { svg = ''; }
+    return '<div class="inv-hero"><div class="inv-face">' + svg + '</div></div>';
+  }
+
+  function mailHtml(email) {
+    return '<div class="inv-mail">' + LOCK + '<span>' + esc(email || '') + '</span></div>';
+  }
+
+  /* ---------- شاشات ---------- */
+  function screenForm(root, email) {
+    injectCss();
+    root.innerHTML = '<div class="wrap inv-wrap">' + heroHtml() +
+      '<h1 class="inv-title">أهلاً بيك في لسان</h1>' +
+      '<p class="inv-sub">دعاك صاحب حساب لسان — خطوة واحدة وتكون جوه.<br>اختار باسوورد ليك وخلاص.</p>' +
+      mailHtml(email) +
+      '<label class="inv-lbl" for="inv-p1">الباسورد</label>' +
+      '<div class="inv-in"><input id="inv-p1" type="password" autocomplete="new-password" inputmode="text" placeholder="••••••••">' +
+      '<button class="inv-eye" id="inv-e1" type="button" aria-label="إظهار الباسورد">👁</button></div>' +
+      '<div class="inv-bar" id="inv-bar" data-lv="0"><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<p class="inv-lv" id="inv-lv"></p>' +
+      '<label class="inv-lbl" for="inv-p2">تاني مرة</label>' +
+      '<div class="inv-in"><input id="inv-p2" type="password" autocomplete="new-password" placeholder="••••••••">' +
+      '<button class="inv-eye" id="inv-e2" type="button" aria-label="إظهار الباسورد">👁</button></div>' +
+      '<ul class="inv-req" id="inv-req">' +
+      '<li data-k="len"><b>✓</b> ٨ حروف على الأقل</li>' +
+      '<li data-k="upper"><b>✓</b> حرف كبير (A-Z)</li>' +
+      '<li data-k="lower"><b>✓</b> حرف صغير (a-z)</li>' +
+      '<li data-k="num"><b>✓</b> رقم</li>' +
+      '<li data-k="sym"><b>✓</b> رمز زي ! أو @</li>' +
+      '<li data-k="same"><b>✓</b> الكتابتين زي بعض</li>' +
+      '</ul>' +
+      '<p class="inv-err" id="inv-err"></p>' +
+      '<div class="inv-cta"><button class="btn teal" id="inv-go" disabled>يلا نبدأ</button></div>' +
+      '<p class="inv-foot">الباسورد بيتحفظ مشفّر، ومحدش يقدر يشوفه — ولا إحنا.</p>' +
+      '</div>';
+
+    var p1 = root.querySelector('#inv-p1'), p2 = root.querySelector('#inv-p2');
+    var bar = root.querySelector('#inv-bar'), lv = root.querySelector('#inv-lv');
+    var err = root.querySelector('#inv-err'), btn = root.querySelector('#inv-go');
+
+    function eye(inp, b) {
+      if (!inp || !b) return;
+      b.onclick = function () {
+        var show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        b.textContent = show ? '🙈' : '👁';
+        b.setAttribute('aria-label', show ? 'إخفاء الباسورد' : 'إظهار الباسورد');
+      };
+    }
+    eye(p1, root.querySelector('#inv-e1'));
+    eye(p2, root.querySelector('#inv-e2'));
+
+    function upd() {
+      var v = String(p1.value || ''), v2 = String(p2.value || '');
+      var c = pwChecks(v), miss = pwMissing(v);
+      var sc = pwScore(v);
+      bar.setAttribute('data-lv', String(sc));
+      lv.textContent = v ? ('قوته: ' + pwLabel(sc)) : '';
+      lv.style.color = sc >= 4 ? '#0a8a63' : (sc >= 3 ? '#b8860b' : '#c0392b');
+      var same = v2.length > 0 && v === v2;
+      var okMap = { len: c.len, upper: c.upper, lower: c.lower, num: c.num, sym: c.sym, same: same };
+      root.querySelectorAll('#inv-req li').forEach(function (li) {
+        var k = li.getAttribute('data-k');
+        li.classList.toggle('ok', !!okMap[k]);
+      });
+      var ready = miss.length === 0 && same;
+      btn.disabled = !ready;
+      if (ready) err.textContent = '';
+      if (v2 && !same && p2 === document.activeElement) err.textContent = '';
+    }
+    p1.addEventListener('input', upd);
+    p2.addEventListener('input', upd);
+    [p1, p2].forEach(function (el) {
+      el.addEventListener('focus', function () {
+        setTimeout(function () { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }, 220);
+      });
+    });
+
+    btn.onclick = function () {
+      var v = String(p1.value || ''), v2 = String(p2.value || '');
+      var miss = pwMissing(v);
+      err.textContent = '';
+      if (miss.length) { err.textContent = 'الباسورد ناقص: ' + miss.join('، ') + '.'; p1.classList.add('bad'); return; }
+      if (v !== v2) { err.textContent = 'الكتابتين مش زي بعض. راجع تاني مرة.'; p2.classList.add('bad'); return; }
+      btn.disabled = true;
+      var old = btn.textContent;
+      btn.textContent = 'بنحفظ…';
+      store.updatePassword(v).then(function () {
+        try { toast('أهلاً بيك في لسان 👋'); } catch (e) {}
+        var target = (S.profile && S.profile.level) ? '/app' : '/placement';
+        go(target); route();
+      }).catch(function (e) {
+        btn.disabled = false; btn.textContent = old;
+        var msg = String((e && e.message) || '');
+        err.textContent = (typeof arError === 'function' && arError(msg)) || 'مش قادر أحفظ الباسورد دلوقتي. جرّب تاني.';
+      });
+    };
+    upd();
+    try { setTimeout(function () { if (p1 && p1.focus) p1.focus(); }, 350); } catch (e) {}
+  }
+
+  function screenExpired(root, kind) {
+    injectCss();
+    var hasAcc = kind === 'has';
+    var title = hasAcc ? 'الإيميل ده عنده حساب خلاص' : 'اللينك مش شغال';
+    var sub = hasAcc
+      ? 'الحساب اتعمل من الدعوة الأولى، اللي ناقص هو الباسورد بس. ابعت لنفسك لينك تعيين باسوورد وادخل.'
+      : 'اللينك ده انتهت صلاحيته أو اتفتح قبل كده. لينك الدعوة بيشتغل مرة واحدة وبعد يوم بينتهي.';
+    root.innerHTML = '<div class="wrap inv-wrap">' + heroHtml() +
+      '<div style="text-align:center"><span class="inv-badge">' + (hasAcc ? 'حساب موجود' : 'لينك منتهي') + '</span></div>' +
+      '<h1 class="inv-title">' + esc(title) + '</h1>' +
+      '<p class="inv-sub">' + esc(sub) + '</p>' +
+      '<div class="inv-pick">' +
+      '<button class="btn teal" id="inv-reset">' + (hasAcc ? 'ابعتلي لينك أعيّن باسوورد' : 'ابعتلي لينك جديد') + '</button>' +
+      '<button class="btn ghost" id="inv-login">' + (hasAcc ? 'أنا فاكر الباسوورد — دخول' : 'رجوع لتسجيل الدخول') + '</button>' +
+      '</div>' +
+      '<p class="inv-foot">لو اللينك مش راضي يفتح من تطبيق الإيميل، افتحه من المتصفح على طول.</p>' +
+      '</div>';
+    var r = root.querySelector('#inv-reset');
+    if (r) r.onclick = function () {
+      var em = (S.user && S.user.email) || '';
+      r.disabled = true;
+      r.textContent = 'بنبعت…';
+      if (!em) { go('/forgot'); return; }
+      var p = (typeof store.resetPassword === 'function')
+        ? store.resetPassword(em, pageUrl())
+        : Promise.reject(new Error('nope'));
+      p.then(function () {
+        r.textContent = 'اتبعت ✓';
+        r.disabled = true;
+        try { toast('بعتنا لينك تعيين الباسورد على إيميلك.'); } catch (e) {}
+      }).catch(function () {
+        r.disabled = false;
+        r.textContent = 'ابعتلي لينك جديد';
+        go('/forgot');
+      });
+    };
+    var l = root.querySelector('#inv-login');
+    if (l) l.onclick = function () { go('/login'); };
+  }
+
+  /* ---------- ربط الشاشات بالمسارات ---------- */
+  views['/reset'] = function (root) {
+    if (DEMO) {
+      injectCss();
+      root.innerHTML = '<div class="wrap inv-wrap">' + heroHtml() +
+        '<h1 class="inv-title">الشاشة دي محتاجة Supabase</h1>' +
+        '<p class="inv-sub">في وضع التجربة مفيش إيميلات، فمفيش لينك باسورد.</p>' +
+        '<div class="inv-pick"><button class="btn teal" id="inv-back">رجوع</button></div></div>';
+      var b = root.querySelector('#inv-back'); if (b) b.onclick = function () { go('/login'); };
+      return;
+    }
+    if (!S.user) {
+      injectCss();
+      root.innerHTML = '<div class="wrap inv-wrap">' + heroHtml() +
+        '<h1 class="inv-title">بنتأكد من اللينك…</h1>' +
+        '<p class="inv-sub">ثانية واحدة.</p>' +
+        '<div class="inv-cta"><button class="btn teal" disabled>بنجهّز</button></div></div>';
+      var tries = 0;
+      (function waitSession() {
+        tries++;
+        store.getSession().then(function (u) {
+          if (u) {
+            S.user = u;
+            loadUserData().catch(function () {}).then(function () {
+              if (location.hash.indexOf('/reset') > -1) screenForm(root, u.email);
+            });
+            return;
+          }
+          if (tries < 22) { setTimeout(waitSession, 400); return; }
+          if (location.hash.indexOf('/reset') > -1) screenExpired(root, window.__invHasAccount ? 'has' : 'expired');
+        }).catch(function () { if (tries < 22) setTimeout(waitSession, 400); });
+      })();
+      return;
+    }
+    screenForm(root, S.user.email);
+  };
+
+  views['/link-error'] = function (root) {
+    screenExpired(root, window.__invHasAccount ? 'has' : 'expired');
+  };
+
+
+  /* ---------- كارت الدعوة: لما الإيميل يكون عنده حساب ---------- */
+  window.__invOfferReset = function (msgEl, email) {
+    try {
+      var old = document.getElementById('inv-send-reset');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      if (!msgEl || !msgEl.parentNode) return;
+      var b = document.createElement('button');
+      b.id = 'inv-send-reset';
+      b.className = 'btn ghost small';
+      b.style.marginTop = '8px';
+      b.textContent = t('Send them a password link', 'ابعتلهم لينك تعيين باسوورد');
+      b.onclick = function () {
+        b.disabled = true;
+        b.textContent = t('Sending...', 'بنبعت...');
+        store.resetPassword(email, pageUrl()).then(function () {
+          b.textContent = t('Password link sent', 'لينك الباسوورد اتبعت ✓');
+          try { toast('بعتنا لينك تعيين الباسوورد على ' + email); } catch (e) {}
+        }).catch(function () {
+          b.disabled = false;
+          b.textContent = t('Send them a password link', 'ابعتلهم لينك تعيين باسوورد');
+          try { toast('مش قادر أبعت اللينك دلوقتي. جرّب تاني.'); } catch (e) {}
+        });
+      };
+      msgEl.parentNode.insertBefore(b, msgEl.nextSibling);
+    } catch (e) {}
+  };
+
+  /* ---------- هوك للتجربة والسكرين شوتس ---------- */
+  window.__inviteDemo = function (state, pw) {
+    var root = document.getElementById('app') || document.querySelector('#app, .wrap, body');
+    if (!root) return 'no-root';
+    injectCss();
+    if (state === 'has') return screenExpired(root, 'has'), 'ok';
+    if (state === 'expired') return screenExpired(root, 'expired'), 'ok';
+    screenForm(root, 'mostafa.owner@lisan.app');
+    if (pw) {
+      var a = root.querySelector('#inv-p1'), b = root.querySelector('#inv-p2');
+      if (a) { a.value = pw; a.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (b) { b.value = pw; b.dispatchEvent(new Event('input', { bubbles: true })); }
+    }
+    return 'ok';
+  };
+})();
+} catch (e) { try { window.__inverr = String(e && e.message || e); } catch (x) {} }
+
 
 
 
