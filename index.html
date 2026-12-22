@@ -7199,6 +7199,9 @@ views['/videos'] = function (root) {
     tabs('/videos') +
     kidTop +
     sourcesStripHtml() +
+    '<div class="card"><div class="row between"><h3 style="margin:0">اسمع</h3>' +
+    '<a class="btn small" href="#/listen">افتح</a></div>' +
+    '<p class="tiny" style="margin:6px 0 0">مكتبة صوت لكل مستوى — عيّنة درس كاملة بملف mp3 من عندنا.</p></div>' +
     (VSRC && VSRC !== 'USA Learns' ? '' : freeSourcesHtml()) +
     '<div class="card"><p class="muted" style="margin:0">كل فيديو درس، وبعده اختبار قصير على اللي سمعته. ' +
     'دروس A1–B2 من VOA Learning English (ملك عام)، ودروس C1 من BBC Learning English بتضمين يوتيوب الرسمي. ' +
@@ -7289,6 +7292,53 @@ function skillSplitHtml(v, answers, recDone) {
   }).join('');
   return '<div style="margin-top:10px"><p class="tiny" style="margin:0 0 4px">النتيجة بالمهارة</p>' + rows + '</div>';
 }
+/* ============================================================
+   قسم «اسمع»: مكتبة صوت لكل مستوى (بدأنا بعيّنة درس واحد).
+   الصوت من ملفاتنا، ملك عام من VOA Learning English.
+   ============================================================ */
+var AUDIO_LIB = {
+  A1: [
+    { t: "Lesson 1: Welcome!", src: "audio/voa-lle1-l01.mp3", dur: 300,
+      note: "المحادثة الكاملة لدرس ١ (نفس الدرس الموجود في الفيديوهات). ينفع تسمعه والتليفون مقفول.",
+      page: "https://learningenglish.voanews.com/a/lets-learn-english-lesson-one/3111026.html" }
+  ],
+  A2: [], B1: [], B2: [], C1: [], C2: []
+};
+function mmss(sec) {
+  if (!sec) return '';
+  var m = Math.floor(sec / 60), ss = Math.round(sec % 60);
+  if (ss === 60) { m++; ss = 0; }
+  return m + ':' + (ss < 10 ? '0' : '') + ss;
+}
+views['/listen'] = function (root) {
+  if (!S.user) return needLogin(root);
+  var mine = myLevel();
+  var levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  var blocks = levels.map(function (lv) {
+    var list = AUDIO_LIB[lv] || [];
+    var locked = lvRank(lv) > lvRank(mine);
+    var body = list.length
+      ? list.map(function (a) {
+          return '<div style="margin-top:12px">' +
+            '<strong style="display:block;font-size:15px">' + esc(a.t) + '</strong>' +
+            '<audio controls preload="none" src="' + esc(a.src) + '" style="width:100%;margin:8px 0 4px"></audio>' +
+            '<p class="tiny" style="margin:0">' + esc(a.note || '') + ' · ' + mmss(a.dur) + '</p></div>';
+        }).join('')
+      : '<p class="tiny" style="margin:8px 0 0">لسه مفيش صوت في المستوى ده — بدأنا بعيّنة واحدة في A1.</p>';
+    return '<div class="card"' + (locked ? ' data-lock="المستوى ' + esc(lv) + ' مقفول — عدّي اختبار مستوى ' + esc(LEVEL_ORDER[lvRank(lv) - 1] || 'A1') + ' الأول"' : '') +
+      ' style="' + (locked ? 'opacity:.55;' : '') + '">' +
+      '<div class="row between"><h3 style="margin:0">اسمع · مستوى ' + lv + (locked ? ' 🔒' : '') + '</h3>' +
+      '<span class="pill">' + list.length + ' مقطع</span></div>' +
+      (locked ? '<p class="tiny" style="margin:8px 0 0">مقفول لحد ما تعدّي المستوى اللي قبله</p>' : body) +
+      '</div>';
+  }).join('');
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><a href="#/videos" class="pill">رجوع</a><span class="muted">اسمع</span></div>' +
+    '<div class="card"><p class="muted" style="margin:0">مكتبة صوت لكل مستوى. الصوت من ملفاتنا (VOA Learning English — ملك عام)، ' +
+    'وبيشتغل من غير نت بعد أول تحميل.</p></div>' +
+    blocks + '</div>';
+};
+
 views['/video'] = function (root, arg) {
   if (!S.user) return needLogin(root);
   var v = videoById(arg);
