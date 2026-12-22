@@ -226,7 +226,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-o
 .pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--page2);
   color:var(--ink2);font-size:13px;border:1px solid var(--hair);white-space:nowrap;}
 .list li .pill,.row .pill{flex:none;}
-.option{display:block;width:100%;text-align:right;font:inherit;cursor:pointer;background:var(--field);
+.option{display:block;width:100%;text-align:start;font:inherit;cursor:pointer;background:var(--field);
   border:1px solid var(--hair2);border-radius:var(--r-sm);padding:14px 16px;min-height:54px;
   margin-bottom:8px;color:var(--ink);}
 .option.ltr{direction:ltr;text-align:left;}
@@ -5642,7 +5642,7 @@ views['/read'] = function (root) {
     var pid = (S.learner && S.learner.id) || S.user.id;
     var dnow = new Date();
     var dk = dnow.getFullYear() + '-' + (dnow.getMonth() + 1) + '-' + dnow.getDate();
-    var key = 'lisan.dailyread.' + pid + '.' + level + '.' + dk;
+    var key = 'lisan.dailyread2.' + pid + '.' + level + '.' + dk;
     var body = q('#daily-body', root);
     if (!body) return;
     function paint(obj) {
@@ -5650,8 +5650,8 @@ views['/read'] = function (root) {
         '<button class="btn ghost small" id="daily-hear" style="margin-top:8px">' + t('Listen', 'اسمع النص') + '</button>';
       if (obj.qs && obj.qs.length) {
         html += '<div style="margin-top:12px">' + obj.qs.map(function (q, qi) {
-          return '<div style="margin-top:10px" data-dq="' + qi + '"><p style="margin:0 0 6px"><strong>' + (qi + 1) + '. ' + esc(q.q) + '</strong></p>' +
-            q.opts.map(function (o, oi) { return '<button class="option" data-dq="' + qi + '" data-do="' + oi + '">' + esc(o) + '</button>'; }).join('') + '</div>';
+          return '<div style="margin-top:10px" data-dq="' + qi + '"><p style="margin:0 0 6px" dir="ltr" style="text-align:left"><strong>' + (qi + 1) + '. ' + esc(q.q) + '</strong></p>' +
+            q.opts.map(function (o, oi) { return '<button class="option" dir="ltr" style="text-align:left" data-dq="' + qi + '" data-do="' + oi + '">' + esc(o) + '</button>'; }).join('') + '</div>';
         }).join('') + '</div>';
       }
       body.innerHTML = html;
@@ -5682,15 +5682,76 @@ views['/read'] = function (root) {
       });
       return { text: text, qs: qs.slice(0, 3) };
     }
+    /* أسئلة الفهم: بنطلبها من الموديل كـJSON، ولو رفض أو رجّع شكل غلط
+       بنبنيها محليًا من نفس النص (ملء فراغ) — عشان الأسئلة تظهر دايمًا. */
+    var STOP = ('the a an and or but if then than that this these those is are was were be been being am i you he she it we they my your his her its our their me him them us of in on at to for from with about as by not no yes do does did have has had will would can could should may might must there here what who when where why how all any some more most very just also too so up down out over under again once only own same such both each few other into during before after above below between while because through against off').split(' ');
+    function dailyQsLocal(text) {
+      var sents = (String(text || '').replace(/\s+/g, ' ').match(/[^.!?]+[.!?]/g) || [])
+        .map(function (s) { return s.trim(); })
+        .filter(function (s) { return s.split(/\s+/).length >= 7; });
+      var pool = [];
+      (String(text || '').toLowerCase().match(/[a-z']{5,}/g) || []).forEach(function (w) {
+        if (STOP.indexOf(w) === -1 && pool.indexOf(w) === -1) pool.push(w);
+      });
+      var out = [], used = [];
+      for (var i = 0; i < sents.length && out.length < 3; i++) {
+        var raw = sents[i].match(/[A-Za-z']+/g) || [];
+        var pick = null;
+        for (var k = raw.length - 1; k >= 0; k--) {
+          var lw = raw[k].toLowerCase();
+          if (lw.length >= 5 && STOP.indexOf(lw) === -1) { pick = raw[k]; break; }
+        }
+        if (!pick) continue;
+        var low = pick.toLowerCase();
+        if (used.indexOf(low) !== -1) continue;
+        used.push(low);
+        var dist = pool.filter(function (w) { return w !== low; });
+        if (dist.length < 2) continue;
+        var ans = (sents[i].length + out.length) % 3;
+        var opts = [pick, dist[0], dist[1]];
+        opts.splice(ans, 0, opts.shift());
+        var blanked = sents[i].replace(new RegExp('\\b' + pick.replace(/[^A-Za-z']/g, '') + '\\b'), '_____');
+        if (blanked === sents[i]) continue;
+        out.push({ q: blanked, opts: opts, ans: ans });
+      }
+      return out;
+    }
+    function parseQs(txt) {
+      var t = String(txt || '');
+      var a = t.indexOf('['), b = t.lastIndexOf(']');
+      if (a === -1 || b <= a) return [];
+      var arr = null;
+      try { arr = JSON.parse(t.slice(a, b + 1)); } catch (e) { return []; }
+      if (!arr || !arr.length) return [];
+      var qs = [];
+      arr.forEach(function (it) {
+        if (qs.length >= 3 || !it || typeof it.q !== 'string') return;
+        var o = it.o || it.opts || it.options;
+        if (!o || o.length < 3) return;
+        var opts = o.slice(0, 3).map(function (x) { return String(x); });
+        var ans = Number(it.a != null ? it.a : it.ans);
+        if (!(ans >= 0 && ans < 3)) return;
+        qs.push({ q: it.q.trim(), opts: opts, ans: ans });
+      });
+      return qs;
+    }
+    function askQs(text) {
+      var msgs = [{ role: 'user', content: 'Here is a short English text:\n\n' + text + '\n\nWrite 3 multiple-choice comprehension questions about it. Reply with JSON only, an array of 3 objects like [{"q":"question","o":["option1","option2","option3"],"a":0}] where "a" is the index of the correct option. No other text.' }];
+      return askAI('read', level, 'reading questions', msgs, 'Comprehension questions for level ' + level + '.')
+        .then(function (r) { return parseQs(r); }).catch(function () { return []; });
+    }
     var cached = null;
     try { cached = JSON.parse(readLS(key, 'null')); } catch (e) { cached = null; }
-    if (cached && cached.text) { paint(cached); return; }
+    if (cached && cached.text && cached.qs && cached.qs.length) { paint(cached); return; }
     askAI('read', level, 'daily reading', [{ role: 'user', content: 'Write a short English reading text of 100-150 words for a ' + level + ' learner, about everyday life. Reply with the text only: no title, no questions, no explanation.' }], 'Daily reading for level ' + level + '.')
       .then(function (reply) {
         var obj = parse(reply);
         if (!obj.text) return;
-        try { writeLS(key, JSON.stringify(obj)); } catch (e) {}
-        paint(obj);
+        return askQs(obj.text).then(function (qs) {
+          obj.qs = (qs && qs.length) ? qs : dailyQsLocal(obj.text);
+          try { writeLS(key, JSON.stringify(obj)); } catch (e) {}
+          paint(obj);
+        });
       }).catch(function () {
         if (body) body.innerHTML = '<p class="tiny" style="margin:8px 0 0">' + t('Could not load today\'s text. The lesson text is below.', 'مش قادر أجيب نص النهارده. نص الدرس تحت.') + '</p>';
       });
