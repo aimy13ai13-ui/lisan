@@ -456,8 +456,11 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 .drill-row{border:1px solid var(--hair);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:8px;background:var(--page2);}
 .btn.rec{background:var(--red);color:#fff;border-color:var(--red);}
 .bubble.me{background:var(--brand-soft);border-color:var(--brand);color:var(--ink);}
-.install-banner{display:none;align-items:center;gap:8px;background:var(--brand-soft);border:1px solid var(--brand);
-  border-radius:var(--r-sm);padding:8px 10px;margin:8px 0;}
+.install-banner{display:none;flex-wrap:wrap;align-items:center;gap:8px;background:var(--brand-soft);border:1px solid var(--brand);
+  border-radius:var(--r-sm);padding:10px 12px;margin:8px 0;}
+.install-banner .ib-t{flex:1 1 100%;min-width:0;line-height:1.75;font-weight:700}
+.install-banner .ib-row{display:flex;gap:8px;flex:1 1 100%;align-items:center}
+.install-banner .btn{width:auto!important;flex:0 0 auto!important;min-width:0!important}
 .streak-top{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;
   background:var(--page2);border:1px solid var(--hair);color:var(--brand);}
 .streak-mark{display:inline-flex;align-items:center;justify-content:center;color:var(--brand);line-height:1;}
@@ -1704,8 +1707,19 @@ function demoReply(mode) {
   return "That's a good start! Tell me more about your day. What did you do this morning?";
 }
 
+var EN_ONLY_RULE = 'REPLY ONLY IN ENGLISH, always — even if the user writes Arabic, mixes languages, or asks for an Arabic reply. ' +
+  'Match the learner level: very short simple sentences for A0-A1, a bit richer for A2-B1, natural longer English for B2+. ' +
+  'If the user wrote in Arabic: understand it, answer in English, and when useful add one short line "You mean: <English version>". ' +
+  'If the user wrote English with a mistake: keep the conversation going in English and add one short gentle line starting with "Tip:" with the correction. ' +
+  'Never put Arabic inside the reply body; no Arabic translations unless the app itself shows a translate button.';
+
 function askAI(mode, level, topic, messages, ctx) {
   if (DEMO) return Promise.resolve(demoReply(mode));
+  /* الرد إنجليزي دايمًا — بنبلّغ الموديل بالقاعدة في السياق وفي أول رسالة */
+  ctx = EN_ONLY_RULE + (ctx ? (' | ' + ctx) : '');
+  try {
+    messages = [{ role: 'system', content: EN_ONLY_RULE }].concat(messages || []);
+  } catch (e) {}
   return loadSupabase().then(function (c) {
     return c.auth.getSession().then(function (res) {
       var se = res && res.data && res.data.session;
@@ -1867,9 +1881,11 @@ window.addEventListener('appinstalled', function () {
 function installBanner() {
   if (DEMO || isStandalone() || installDismissedThisVisit()) return '';
   return '<div id="install-banner" class="install-banner" style="display:flex">' +
-    '<span class="tiny" style="flex:1">' + t('Add Lisan to your home screen', 'ثبّت لسان على شاشة تليفونك') + '</span>' +
-    '<button class="btn teal" id="ib-go" style="min-height:38px;padding:6px 14px">' + t('Install', 'ثبّت') + '</button>' +
-    '<button class="btn ghost" id="ib-x" style="min-height:38px;padding:6px 10px" aria-label="dismiss">×</button></div>';
+    '<span class="ib-t">' + t('Add Lisan to your home screen', 'ثبّت لسان على شاشة تليفونك') + '</span>' +
+    '<div class="ib-row">' +
+    '<button class="btn teal" id="ib-go" style="min-height:40px;padding:8px 16px">' + t('Install', 'ثبّت') + '</button>' +
+    '<button class="btn ghost" id="ib-x" style="min-height:40px;padding:8px 12px" aria-label="dismiss">×</button>' +
+    '</div></div>';
 }
 
 function wireInstallBanner() {
@@ -12264,8 +12280,8 @@ try {
     shown = true;
     var d = document.createElement('div');
     d.id = 'upd-bar';
-    d.style.cssText = 'position:fixed;inset-inline:10px;bottom:10px;z-index:9999;background:#0a8a63;color:#fff;border-radius:14px;padding:11px 13px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 26px rgba(0,0,0,.22);font:600 13px system-ui';
-    d.innerHTML = '<span style="flex:1">فيه تحديث جديد للتطبيق</span>' +
+    d.style.cssText = 'position:fixed;inset-inline:10px;bottom:10px;z-index:9999;background:#0a8a63;color:#fff;border-radius:14px;padding:12px 13px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 10px 26px rgba(0,0,0,.22);font:600 13px system-ui';
+    d.innerHTML = '<span style="flex:1 1 100%;min-width:0;line-height:1.7">فيه تحديث جديد للتطبيق</span>' +
       '<button id="upd-go" style="background:#fff;color:#0a8a63;border:0;border-radius:10px;padding:8px 12px;font-weight:800">حدّث</button>' +
       '<button id="upd-x" style="background:transparent;border:0;color:#fff;font-size:16px;padding:4px">✕</button>';
     document.body.appendChild(d);
