@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-l';
+var LISAN_BUILD = '2026-12-23-m';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -2582,6 +2582,7 @@ var GAME = (function () {
       '</div>' +
       '<p class="tiny" style="margin:12px 0 4px">أنفاس الأسبوع</p>' +
       '<div class="week">' + weekDots() + '</div>' +
+      (function () { var rl = null; try { rl = window.__restLabel && window.__restLabel(); } catch (e) {} return rl ? '<p class="tiny rest-line' + (rl.used ? ' used' : '') + '" style="margin:8px 0 0">' + esc(rl.text) + '</p>' : ''; })() +
       '<div class="row between" style="gap:8px;align-items:center;margin-top:12px">' +
       '<span class="maqam-chip">' + t('station', esc(LISAN_W.maqam)) + ': ' + esc(maqamName(m)) + '</span>' +
       '<span class="tiny" style="text-align:left">' + t('Longest streak: ', 'أطول نَفَس: ') + G.longest + '</span>' +
@@ -12272,14 +12273,40 @@ try {
     if (a.indexOf(d) < 0) { a.push(d); save(a); }
     var n = run(a);
     paint(n);
+    try { window.__weekTouch && window.__weekTouch(); } catch (e) {}
     return n;
   }
+  /* يوم راحة واحد في الأسبوع: لو فوّتت يوم واحد، النَفَس مش بيكسر */
+  var REST_KEY = 'lisan.rest';
+  function weekStartKey(dstr) {
+    var d = dstr ? new Date(dstr + 'T12:00:00') : new Date();
+    var t = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    t.setDate(t.getDate() - t.getDay());
+    var m = t.getMonth() + 1, x = t.getDate();
+    return t.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (x < 10 ? '0' + x : x);
+  }
+  function restGet() { try { return JSON.parse(localStorage.getItem(REST_KEY) || 'null'); } catch (e) { return null; } }
+  function restSet(v) { try { localStorage.setItem(REST_KEY, JSON.stringify(v)); } catch (e) {} }
   function run(a) {
     a = a || load();
-    var n = 0;
-    for (var i = 0; i < 400; i++) { if (a.indexOf(shift(i)) > -1) n++; else break; }
+    var n = 0, used = false, cw = weekStartKey(), rest = restGet();
+    for (var i = 0; i < 400; i++) {
+      var d = shift(i);
+      if (a.indexOf(d) > -1) { n++; continue; }
+      if (i > 0 && !used && weekStartKey(d) === cw && (!rest || rest.week !== cw || rest.date === d)) {
+        if (!rest || rest.date !== d) restSet({ week: cw, date: d });
+        used = true; continue;
+      }
+      break;
+    }
     return n;
   }
+  window.__restWeek = weekStartKey;
+  window.__restLabel = function () {
+    var cw = weekStartKey(), rest = restGet();
+    if (rest && rest.week === cw) return { used: true, text: 'يوم راحة الأسبوع: مستخدم ✓ — يرجع أول الأسبوع الجاي' };
+    return { used: false, text: 'يوم راحة الأسبوع: متاح — لو فوّتت يوم، النَفَس مش هيكسر' };
+  };
 
   /* بنسجّل اليوم عند أي نشاط حقيقي */
   function wrap(name) {
@@ -12351,6 +12378,134 @@ try {
   });
 })();
 } catch (e) { try { window.__streakErr = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   جدول الأسبوع: مقارنة ودّية بين البروفايلين على نفس الجهاز
+   ============================================================ */
+(function () {
+  if (window.__weekReady) return;
+  window.__weekReady = 1;
+  var KEY = 'lisan.week';
+  function wk() {
+    try { return window.__restWeek(); } catch (e) {
+      var d = new Date(), t = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      t.setDate(t.getDate() - t.getDay());
+      var m = t.getMonth() + 1, x = t.getDate();
+      return t.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (x < 10 ? '0' + x : x);
+    }
+  }
+  function dayStr() {
+    var d = new Date(), m = d.getMonth() + 1, x = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (x < 10 ? '0' + x : x);
+  }
+  function pid() {
+    try {
+      var m = JSON.parse(localStorage.getItem('lisan.activeProfile') || '{}') || {};
+      return (S.user && m[S.user.id]) || (S.user && S.user.id) || 'me';
+    } catch (e) { return 'me'; }
+  }
+  function load() {
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    var w = wk();
+    if (!o || o.w !== w) o = { w: w, p: {} };
+    return o;
+  }
+  function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+  function bump(field) {
+    var o = load(), k = pid(), p = o.p[k] || (o.p[k] = { d: [], g: 0, w: 0 });
+    if (field === 'd') { var t = dayStr(); if (p.d.indexOf(t) < 0) p.d.push(t); }
+    else p[field] = (p[field] || 0) + 1;
+    save(o);
+  }
+  window.__weekTouch = function () { bump('d'); };
+  window.__weekGame = function () { bump('g'); };
+  window.__weekWord = function () { bump('w'); };
+
+  /* الألعاب: أي كارت لعبة */
+  try {
+    document.addEventListener('click', function (ev) {
+      var el = ev.target;
+      if (el && el.closest && el.closest('[data-game]')) { try { window.__weekGame(); } catch (e) {} }
+    }, true);
+  } catch (e) {}
+
+  /* الكلمات: أي إجابة على كلمة */
+  try {
+    if (window.store && typeof store.recordAnswer === 'function') {
+      var _ra = store.recordAnswer;
+      store.recordAnswer = function () {
+        try { window.__weekWord(); } catch (e) {}
+        return _ra.apply(store, arguments);
+      };
+    }
+  } catch (e) {}
+
+  var CSS = '.wk-row{padding:10px 0;border-bottom:1px solid var(--hair,#eee)}' +
+    '.wk-row:last-of-type{border-bottom:0}' +
+    '.wk-m{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12.5px}' +
+    '.wk-m>span:first-child{width:52px;opacity:.65;flex:none}' +
+    '.wk-m>b{width:26px;text-align:left;flex:none;font-variant-numeric:tabular-nums}' +
+    '.wk-bar{flex:1;height:8px;border-radius:99px;background:var(--brand-soft,#eef1f6);overflow:hidden;display:block}' +
+    '.wk-bar>i{display:block;height:100%;border-radius:99px;min-width:3px}' +
+    '.rest-line{color:var(--brand,#0a8a63);font-weight:600}' +
+    '.rest-line.used{opacity:.6;font-weight:500}';
+  try { var st = document.createElement('style'); st.id = 'wk-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); } catch (e) {}
+
+  window.__weekCard = function () {
+    return '<div class="card" id="wk-card"><h3>الأسبوع ده — انت وأخوك</h3>' +
+      '<p class="tiny" style="margin:0 0 4px">من الأحد للأحد، وبيتصفّر لوحده.</p>' +
+      '<div id="wk-rows"><p class="tiny">بنحسب…</p></div></div>';
+  };
+
+  window.__weekFill = function (root) {
+    var host = root.querySelector('#wk-rows');
+    if (!host) return;
+    var o = load();
+    var p = null;
+    try { p = store.learners(S.user); } catch (e) {}
+    if (!p || !p.then) p = Promise.resolve([]);
+    p.then(function (list) {
+      if (!document.body.contains(host)) return;
+      var rows = (list || []).map(function (pr) {
+        var s = o.p[pr.id] || { d: [], g: 0, w: 0 };
+        return { name: pr.display_name || '', days: (s.d || []).length, games: s.g || 0, words: s.w || 0 };
+      });
+      if (rows.length < 1) { host.innerHTML = '<p class="tiny">لسه مفيش بيانات الأسبوع ده.</p>'; return; }
+      var max = function (k) { var m = 1; rows.forEach(function (r) { if (r[k] > m) m = r[k]; }); return m; };
+      var md = max('days'), mg = max('games'), mw = max('words');
+      var bar = function (v, m, c) {
+        var pct = Math.max(4, Math.round(100 * v / m));
+        return '<span class="wk-bar"><i style="width:' + pct + '%;background:' + c + '"></i></span>';
+      };
+      host.innerHTML = rows.map(function (r) {
+        return '<div class="wk-row"><b>' + esc(r.name) + '</b>' +
+          '<div class="wk-m"><span>أنفاس</span>' + bar(r.days, md, 'var(--brand,#0a8a63)') + '<b>' + r.days + '</b></div>' +
+          '<div class="wk-m"><span>ألعاب</span>' + bar(r.games, mg, '#7c5cff') + '<b>' + r.games + '</b></div>' +
+          '<div class="wk-m"><span>كلمات</span>' + bar(r.words, mw, '#e0a100') + '<b>' + r.words + '</b></div></div>';
+      }).join('') +
+        '<p class="tiny" style="margin:10px 0 0">مفيش فايز وخاسر — اللي بيزيد أنفاسه هو اللي بيكمّل.</p>';
+    }).catch(function () {});
+  };
+
+  var base = views['/progress'];
+  if (base) {
+    views['/progress'] = function (root, arg) {
+      var r = base(root, arg);
+      try {
+        var wrap = root.querySelector('.wrap');
+        if (wrap && !root.querySelector('#wk-card')) {
+          wrap.insertAdjacentHTML('beforeend', window.__weekCard());
+          window.__weekFill(root);
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+})();
+} catch (e) { try { window.__weekErr = String(e && e.message || e); } catch (x) {} }
+
 
 try {
 /* ============================================================
