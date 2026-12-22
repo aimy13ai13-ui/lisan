@@ -2187,7 +2187,21 @@ var GAME = (function () {
     ALL_VOCAB.forEach(function (v) { if (out.length < limit && isDue(S.progress[v.itemId])) out.push(v.itemId); });
     return out;
   }
-  function cachedQuiz() { return readLS(GAME_QUIZ_PREFIX + key(), null); }
+  /* مفتاح الكاش مربوط بالبروفايل + اليوم المحلي، عشان «كويز النهارده» يتصفّر مع اليوم */
+  function quizCacheKey(dk) { return GAME_QUIZ_PREFIX + key() + '.' + (dk || dayKey()); }
+  function cachedQuiz() {
+    var dk = dayKey();
+    var today = readLS(quizCacheKey(dk), null);
+    if (today && today.done) return today;
+    /* مفتاح قديم من غير تاريخ (كان بيخلّي الكويز «متخلص» للأبد): بنقبله بس لو فعلاً النهارده */
+    var old = readLS(GAME_QUIZ_PREFIX + key(), null);
+    if (old && old.done) {
+      var od = '';
+      try { od = old.at ? dayKey(new Date(old.at)) : ''; } catch (e) { od = ''; }
+      if (od === dk) { try { writeLS(quizCacheKey(dk), old); } catch (e) {} return old; }
+    }
+    return null;
+  }
   function questsFromContent(quiz) {
     var lesson = todayLesson();
     var missed = (quiz && quiz.missed) || [];
@@ -2386,7 +2400,7 @@ var GAME = (function () {
     var qs = buildQuiz(), correct = 0, missed = [];
     qs.forEach(function (q, i) { if (answers[i] === q.ar) correct++; else missed.push(q.itemId); });
     var result = { done: true, correct: correct, total: qs.length, missed: missed, at: new Date().toISOString() };
-    try { writeLS(GAME_QUIZ_PREFIX + key(), result); } catch (e) {}
+    try { writeLS(quizCacheKey(), result); } catch (e) {}
     G.quiz = result;
     var p = !G.remote
       ? Promise.resolve({ coins_awarded: correct * 2 })
