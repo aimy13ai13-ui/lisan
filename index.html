@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-e';
+var LISAN_BUILD = '2026-12-23-f';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -12337,6 +12337,137 @@ try {
   });
 })();
 } catch (e) { try { window.__streakErr = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   سؤال النهارده: أول فتح في اليوم — سؤال واحد سريع بيعدّي الستريك
+   ============================================================ */
+(function () {
+  if (window.__dailyQReady) return;
+  window.__dailyQReady = 1;
+
+  function today() {
+    var d = new Date(), m = d.getMonth() + 1, x = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (x < 10 ? '0' + x : x);
+  }
+  function doneToday() {
+    try { return localStorage.getItem('lisan.dailyQ') === today(); } catch (e) { return true; }
+  }
+  function markDone() { try { localStorage.setItem('lisan.dailyQ', today()); } catch (e) {} }
+  function activeToday() {
+    try {
+      var a = JSON.parse(localStorage.getItem('lisan.activityDays') || '[]');
+      return Array.isArray(a) && a.indexOf(today()) > -1;
+    } catch (e) { return false; }
+  }
+
+  var CSS = '' +
+    '#dq-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9998;display:flex;align-items:flex-end;justify-content:center;padding:12px;animation:dqFade .25s ease both}' +
+    '#dq-card{width:100%;max-width:420px;background:var(--page2,#fff);color:var(--ink,#111);border-radius:20px;padding:16px 16px 14px;box-shadow:0 18px 48px rgba(0,0,0,.28);animation:dqUp .3s ease both}' +
+    '#dq-card .dq-h{display:flex;gap:10px;align-items:center;margin-bottom:6px}' +
+    '#dq-card .dq-face{width:44px;height:44px;border-radius:50%;background:var(--brand-soft,#e9f6f2);display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
+    '#dq-card .dq-t{font-weight:800;font-size:14px;margin:0}' +
+    '#dq-card .dq-s{font-size:11.5px;opacity:.65;margin:2px 0 0}' +
+    '#dq-card .dq-q{font-size:20px;font-weight:800;margin:12px 0 10px;text-align:center;direction:ltr}' +
+    '#dq-card .dq-o{display:block;width:100%;text-align:center;padding:13px;border-radius:14px;border:1.5px solid rgba(0,0,0,.12);background:transparent;font-size:15px;font-weight:700;margin-bottom:8px;cursor:pointer;min-height:46px}' +
+    '#dq-card .dq-o:active{transform:scale(.985)}' +
+    '#dq-card .dq-o.ok{border-color:#0a8a63;background:rgba(10,138,99,.14)}' +
+    '#dq-card .dq-o.no{border-color:#c0392b;background:rgba(192,57,43,.10)}' +
+    '#dq-card .dq-x{width:100%;border:0;background:transparent;font-size:12.5px;opacity:.6;padding:8px;cursor:pointer}' +
+    '@keyframes dqUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}' +
+    '@keyframes dqFade{from{opacity:0}to{opacity:1}}';
+  try {
+    var st = document.createElement('style');
+    st.id = 'dq-css'; st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
+
+  function pickWords() {
+    var out = [];
+    try {
+      var d = COURSE.data && COURSE.data();
+      ((d && d.lessons) || []).forEach(function (l) {
+        (l.steps || []).forEach(function (s) {
+          if (s && s.kind === 'teach') (s.items || []).forEach(function (it) {
+            if (it && it.en && it.ar) out.push({ en: String(it.en), ar: String(it.ar) });
+          });
+        });
+      });
+    } catch (e) {}
+    return out;
+  }
+
+  function show() {
+    if (document.getElementById('dq-bg')) return;
+    var words = pickWords();
+    if (words.length < 4) return;
+    var w = words[Math.floor(Math.random() * words.length)];
+    var others = [];
+    while (others.length < 2) {
+      var o = words[Math.floor(Math.random() * words.length)];
+      if (o.en !== w.en && others.every(function (x) { return x.en !== o.en; })) others.push(o);
+    }
+    var opts = [w].concat(others).sort(function () { return Math.random() - 0.5; });
+
+    var bg = document.createElement('div');
+    bg.id = 'dq-bg';
+    var face = '';
+    try { face = castSvg(castShowKey(currentPid()), 34); } catch (e) {}
+    bg.innerHTML = '<div id="dq-card">' +
+      '<div class="dq-h"><div class="dq-face">' + face + '</div>' +
+      '<div><p class="dq-t">سؤال النهارده</p><p class="dq-s">جاوب وخلّي نَفَسك يزيد</p></div></div>' +
+      '<div class="dq-q">' + esc(w.ar) + '</div>' +
+      '<div id="dq-opts">' + opts.map(function (o, i) {
+        return '<button class="dq-o" data-i="' + i + '">' + esc(o.en) + '</button>';
+      }).join('') + '</div>' +
+      '<button class="dq-x" id="dq-later">بعدين</button></div>';
+    document.body.appendChild(bg);
+
+    var answered = false;
+    bg.querySelectorAll('.dq-o').forEach(function (b) {
+      b.onclick = function () {
+        if (answered) return;
+        answered = true;
+        var chosen = opts[Number(b.getAttribute('data-i'))];
+        var ok = chosen.en === w.en;
+        b.classList.add(ok ? 'ok' : 'no');
+        bg.querySelectorAll('.dq-o').forEach(function (x) {
+          var o = opts[Number(x.getAttribute('data-i'))];
+          if (o.en === w.en) x.classList.add('ok');
+          x.disabled = true;
+        });
+        /* الستريك بيزيد سواء صح أو غلط — المهم إنه حاول */
+        try { window.__streakTouch && window.__streakTouch(); } catch (e) {}
+        markDone();
+        try { if (typeof toast === 'function') toast(ok ? 'برافو! نَفَس النهارده اتحسب ✓' : 'معلش — نَفَس النهارده اتحسب برضه ✓'); } catch (e) {}
+        setTimeout(function () {
+          bg.remove();
+          try { if (/^\s*$/.test(String(location.hash).replace('#', ''))) { go('/app'); } else { route(); } } catch (e) {}
+        }, 1100);
+      };
+    });
+    var later = bg.querySelector('#dq-later');
+    if (later) later.onclick = function () { markDone(); bg.remove(); };
+  }
+
+  var base = views['/app'];
+  views['/app'] = function (root) {
+    base(root);
+    try {
+      if (!S.user) return;
+      if (doneToday() || activeToday()) return;
+      setTimeout(function () {
+        try {
+          if (!document.body.contains(root)) return;
+          if (location.hash !== '#/app') return;
+          show();
+        } catch (e) {}
+      }, 1400);
+    } catch (e) {}
+  };
+})();
+} catch (e) { try { window.__dqErr = String(e && e.message || e); } catch (x) {} }
+
 
 
 
