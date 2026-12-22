@@ -4697,6 +4697,12 @@ function examResult(root, d, exam) {
   var badge = levelBadge(d.level || {});
   var isLevelExam = !exam.kind || exam.kind === 'level';
 
+  var haveSkills = {};
+  secs.forEach(function (s0) { if (s0 && s0.skill) haveSkills[s0.skill] = 1; });
+  var missSkills = ['speaking', 'listening', 'reading', 'writing'].filter(function (k) { return !haveSkills[k]; });
+  var missingSkillsHtml = missSkills.length
+    ? '<p class="tiny" style="margin:8px 0 0">مش متقيّم في الاختبار ده: ' + missSkills.map(skillLabel).join(' · ') + '</p>'
+    : '';
   var fixHtml = '', seen = {};
   if (!pass && failed.length) {
     failed.forEach(function (s) {
@@ -4719,7 +4725,7 @@ function examResult(root, d, exam) {
     '<p style="font-size:30px;font-weight:800;margin:6px 0 0">' + total + '/' + (exam.items_total || 0) + '</p>' +
     '<p class="tiny" style="margin:2px 0 0">النجاح ' + (exam.pass_mark || 0) + ' · وكل جزء لازم يوصل حده الأدنى</p>' +
     '<div data-award class="tiny" style="margin-top:10px"></div></div>' +
-    '<div class="card"><h3 style="margin:0 0 8px">الأجزاء</h3>' + rows + '</div>' +
+    '<div class="card"><h3 style="margin:0 0 8px">الأجزاء</h3>' + rows + missingSkillsHtml + '</div>' +
     (pass && isLevelExam
       ? '<div class="card" style="text-align:center"><p class="tiny" style="margin:0">شارة المستوى</p>' +
         '<h3 style="margin:4px 0 0">' + esc(badge.display) + '</h3>' +
@@ -7227,6 +7233,40 @@ document.addEventListener('input', function (ev) {
   }
 });
 
+/* تقسيمة المهارات في اختبار الفيديو: كل سؤال بيتنسب لمهارة، والمهارة اللي مش متقيّمة بتظهر "متقيّمش" */
+var SKILL_ORDER = ['Listening', 'Speaking', 'Reading', 'Writing', 'Grammar', 'Vocabulary'];
+function quizSkillOf(v, q) {
+  if (q && q.skill && SKILL_AR[q.skill]) return q.skill;
+  var t = String((q && q.q) || '').toLowerCase();
+  if (/يعني|معنى|كلمة|مفردات|إزاي تقول|تقول .*بالانجليزي|بالانجليزي|spell|means|mean\?/.test(t)) return 'Vocabulary';
+  if (/قاعدة|زمن|فعل|جمع|مضارع|ماضي|حرف جر|grammar/.test(t)) return 'Grammar';
+  if (/سمع|بيقول|بتقول|المحادثة|الفيديو|بيسأل|بتسأل|قبل ما|أول مرة|اتصل/.test(t)) return 'Listening';
+  if (/اقرا|تقرا|النص|read/.test(t)) return 'Reading';
+  /* الافتراضي: سؤال على اللي سمعته في الفيديو — والتحدث مالوش أسئلة، بيتقيّم بتسجيل */
+  return 'Listening';
+}
+function skillSplitHtml(v, answers, recDone) {
+  var split = {};
+  (v.quiz || []).forEach(function (q, i) {
+    var k = quizSkillOf(v, q);
+    if (!split[k]) split[k] = { c: 0, t: 0 };
+    split[k].t++;
+    if (answers[String(i)] === q.answer) split[k].c++;
+  });
+  var rows = SKILL_ORDER.map(function (k) {
+    var s = (k === 'Speaking') ? null : split[k];
+    if (!s) {
+      var why = k === 'Speaking' ? (recDone ? 'اتسجل — التقييم مش آلي' : 'متقيّمش — مفيش تسجيل') : 'متقيّمش في الدرس ده';
+      return '<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--hair)">' +
+        '<span>' + SKILL_AR[k] + '</span><span class="tiny">' + why + '</span></div>';
+    }
+    var pct = Math.round((s.c / s.t) * 100);
+    return '<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--hair)">' +
+      '<span>' + SKILL_AR[k] + '</span>' +
+      '<span class="' + (pct >= 50 ? 'ok' : 'err') + '">' + s.c + '/' + s.t + '</span></div>';
+  }).join('');
+  return '<div style="margin-top:10px"><p class="tiny" style="margin:0 0 4px">النتيجة بالمهارة</p>' + rows + '</div>';
+}
 views['/video'] = function (root, arg) {
   if (!S.user) return needLogin(root);
   var v = videoById(arg);
@@ -7289,6 +7329,11 @@ views['/video'] = function (root, arg) {
         }).join('') +
         '</div>';
     }).join('') +
+    '<div style="margin-top:16px;border-top:1px solid var(--hair);padding-top:12px">' +
+    '<strong style="font-size:15px">التحدث</strong>' +
+    '<p class="tiny" style="margin:4px 0 8px">سجّل نفسك بتقول جملة من الدرس بصوتك. التسجيل بيتقيّم بعدين، مش آليًا دلوقتي.</p>' +
+    '<button class="btn ghost small" id="b-rec">سجّل صوتك</button> ' +
+    '<span class="tiny" id="rec-state">متقيّمش — لسه مسجلتش</span></div>' +
     '<p class="err" id="q-err" style="margin-top:10px"></p>' +
     '<button class="btn teal" id="b-submit" style="margin-top:10px">' + (v.quiz.length ? 'صحّح الاختبار' : 'خلصت الفيديو') + '</button>' +
     '<div id="q-result"></div>' +
@@ -7310,6 +7355,38 @@ views['/video'] = function (root, arg) {
       btn.classList.add('correct');
     };
   });
+
+  var REC_DONE = false, recObj = null, recChunks = [];
+  var recBtn = $('#b-rec');
+  if (recBtn) {
+    recBtn.onclick = function () {
+      var state = $('#rec-state');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        state.textContent = 'متقيّمش — الجهاز مش بيدعم التسجيل';
+        return;
+      }
+      if (recObj && recObj.state === 'recording') {
+        recObj.stop();
+        recBtn.textContent = 'سجّل صوتك';
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        recChunks = [];
+        recObj = new MediaRecorder(stream);
+        recObj.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
+        recObj.onstop = function () {
+          REC_DONE = recChunks.length > 0;
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          state.textContent = REC_DONE ? 'اتسجل ✓ — التقييم مش آلي' : 'متقيّمش — التسجيل فاضي';
+        };
+        recObj.start();
+        recBtn.textContent = 'اقفل التسجيل';
+        state.textContent = 'بنسجل…';
+      }).catch(function () {
+        state.textContent = 'متقيّمش — مفيش مايك أو مرفوض';
+      });
+    };
+  }
 
   $('#b-submit').onclick = function () {
     if (!v.quiz.length) {
@@ -7350,7 +7427,8 @@ views['/video'] = function (root, arg) {
 
     $('#q-result').innerHTML = '<div class="card" style="margin:12px 0 0;background:var(--teal-soft)">' +
       '<p style="margin:0;font-weight:600">نتيجتك: ' + score + ' من ' + v.quiz.length + ' (' + pct + '%)</p>' +
-      '<p class="muted" style="margin:4px 0 0">' + msg + '</p></div>';
+      '<p class="muted" style="margin:4px 0 0">' + msg + '</p>' +
+      skillSplitHtml(v, answers, REC_DONE) + '</div>';
     $('#b-submit').textContent = 'خلصت';
     $('#b-submit').disabled = true;
     window.scrollTo(0, document.body.scrollHeight);
