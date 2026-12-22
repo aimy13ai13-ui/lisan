@@ -5140,12 +5140,13 @@ function currentPid() {
   return String((S.learner && S.learner.id) || (S.user && S.user.id) || '');
 }
 function profileCastKey(pid) {
+  /* كل بروفايل بشخصيته: المفتاح مربوط بالـprofile_id وبس.
+     مفيش أي رجوع لمفتاح مشترك ولا لـS.profile.cast، عشان اختيار بروفايل
+     ما يتسرّبش لبروفايل تاني (كان ده سبب إن شخصية الأب بتظهر للابن). */
   var id = String(pid || '');
-  try { if (id) { var v = localStorage.getItem('lisan.cast.' + id); if (v) return v; } } catch (e) {}
-  var cur = currentPid();
-  var mine = !id || id === cur;
-  try { if (mine) { var g = localStorage.getItem('lisan.cast'); if (g) return g; } } catch (e) {}
-  if (mine && S.profile && S.profile.cast) return S.profile.cast;
+  if (!id) id = currentPid();
+  if (!id) return '';
+  try { var v = localStorage.getItem('lisan.cast.' + id); if (v) return v; } catch (e) {}
   return '';
 }
 function castKey() { return profileCastKey(currentPid()); }
@@ -5155,7 +5156,8 @@ function castShowKey(pid) { return profileCastKey(pid) || castDefaultKey(); }
 function setCastKey(k) {
   var pid = currentPid();
   try { if (pid) localStorage.setItem('lisan.cast.' + pid, k); } catch (e) {}
-  try { localStorage.setItem('lisan.cast', k); } catch (e) {}
+  /* المفتاح المشترك القديم بيتشال: كان هو اللي بيوحّد الشخصية بين البروفايلات */
+  try { localStorage.removeItem('lisan.cast'); } catch (e) {}
   S.profile = Object.assign({}, S.profile || {}, { cast: k });
   /* الاختيار الجديد يبان فورًا: العائم والملاحظات بيعيدوا رسم نفسهم من نفس المصدر */
   try { mountCompanion(); } catch (e) {}
@@ -6608,6 +6610,9 @@ views['/settings'] = function (root) {
         activeId = id;
         for (var i = 0; i < list.length; i++) if (list[i].id === id) S.learner = list[i];
         if (S.learner && S.learner.level) S.profile = Object.assign({}, S.profile || {}, { level: S.learner.level, display_name: S.learner.display_name });
+        /* الشخصية بتتقرأ من جديد للبروفايل الجديد — العائم والكارت يتبدلوا فورًا */
+        S.profile = Object.assign({}, S.profile || {}, { cast: profileCastKey(id) });
+        try { mountCompanion(); } catch (e) {}
         /* التبديل لازم يعيد تحميل بيانات البروفايل، مش يغير الاسم بس */
         S.progress = {}; S.completions = [];
         loadUserData().then(function () { views['/settings'](root); }).catch(function () { views['/settings'](root); });
