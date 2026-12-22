@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-c';
+var LISAN_BUILD = '2026-12-23-d';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -12238,6 +12238,94 @@ try {
   };
 })();
 } catch (e) { try { window.__wirdErr = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   الستريك: بنحسبه محليًا من أيام النشاط الحقيقية ونعرض الأكبر
+   (السيرفر بيكتبه على finish_session بس، فمستخدم بيشتغل كل يوم
+   من غير ما يخلّص درس كامل كان بيفضل على صفر)
+   ============================================================ */
+(function () {
+  if (window.__streakReady) return;
+  window.__streakReady = 1;
+  var KEY = 'lisan.activityDays';
+
+  function today() {
+    var d = new Date(), m = d.getMonth() + 1, x = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (x < 10 ? '0' + x : x);
+  }
+  function shift(n) { var d = new Date(); d.setDate(d.getDate() - n); var m = d.getMonth() + 1, x = d.getDate(); return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (x < 10 ? '0' + x : x); }
+  function load() { try { var v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-120))); } catch (e) {} }
+
+  function touch() {
+    var a = load(), d = today();
+    if (a.indexOf(d) < 0) { a.push(d); save(a); }
+    return run(a);
+  }
+  function run(a) {
+    a = a || load();
+    var n = 0;
+    for (var i = 0; i < 400; i++) { if (a.indexOf(shift(i)) > -1) n++; else break; }
+    return n;
+  }
+
+  /* بنسجّل اليوم عند أي نشاط حقيقي */
+  function wrap(name) {
+    try {
+      if (!store || typeof store[name] !== 'function') return;
+      var orig = store[name];
+      store[name] = function () {
+        var p = orig.apply(store, arguments);
+        try {
+          if (p && typeof p.then === 'function') p.then(function () { touch(); }, function () {});
+          else touch();
+        } catch (e) {}
+        return p;
+      };
+    } catch (e) {}
+  }
+  ['finishSession', 'advanceQuest', 'awardQuiz'].forEach(wrap);
+
+  /* لو مفيش تاريخ محلي، بنزرعه من إتمامات المستخدم المحفوظة على الجهاز */
+  function seed() {
+    try {
+      var a = load();
+      if (a.length) return;
+      (S.completions || []).forEach(function (c) {
+        if (!c || !c.at) return;
+        var d = new Date(c.at), m = d.getMonth() + 1, x = d.getDate();
+        var k = d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (x < 10 ? '0' + x : x);
+        if (a.indexOf(k) < 0) a.push(k);
+      });
+      if (a.length) save(a);
+    } catch (e) {}
+  }
+  window.__streakSeed = seed;
+
+  function applyLocal() {
+    try {
+      seed();
+      var n = run();
+      if (n > (G.streak || 0)) { G.streak = n; if (n > (G.longest || 0)) G.longest = n; }
+    } catch (e) {}
+  }
+  window.__streakTouch = touch;
+
+  ['/app', '/progress'].forEach(function (path) {
+    var base = views[path];
+    if (!base) return;
+    views[path] = function (root, arg) {
+      applyLocal();
+      var r = base(root, arg);
+      /* لو الحساب لسه بيحمّل، بنعيد التطبيق بعد ما البيانات توصل */
+      setTimeout(function () { if (document.body.contains(root)) applyLocal(); }, 900);
+      return r;
+    };
+  });
+})();
+} catch (e) { try { window.__streakErr = String(e && e.message || e); } catch (x) {} }
+
 
 
 
