@@ -8553,18 +8553,14 @@ function sayCast(moment, ms) {
   } catch (e) {}
 }
 var CAST_NOTE_ROUTES = { '/course': 'start', '/lesson': 'hi', '/listen': 'hi', '/chat': 'hi', '/progress': 'ok', '/exam': 'hi', '/levels': 'hi' };
-function insertCastNote(routeKey, tries) {
-  tries = tries || 0;
+var CAST_NOTE_ROUTE = '';
+var _castObs = null;
+function insertCastNoteNow(routeKey) {
   try {
     var moment = CAST_NOTE_ROUTES[routeKey];
-    if (!moment) return;
-    if (!window.CAST || !document.querySelector('#app .card')) {
-      /* الشاشات اللي بتبني نفسها بعد تحميل الـseed: بنحاول تاني بدل ما نستسلم */
-      if (tries < 8) setTimeout(function () { insertCastNote(routeKey, tries + 1); }, 450);
-      return;
-    }
+    if (!moment || !window.CAST) return;
     var card = document.querySelector('#app .card');
-    if (card.querySelector('.cast-note')) return;
+    if (!card || card.querySelector('.cast-note')) return;
     var k = castShowKey(currentPid());
     var m = (window.CAST.meta && window.CAST.meta[k]) || {};
     var d = document.createElement('div');
@@ -8573,9 +8569,23 @@ function insertCastNote(routeKey, tries) {
       '<div style="flex:1;min-width:0"><div class="tiny" style="font-weight:700">' + esc(m.name_ar || '') + '</div>' +
       '<div class="tiny" style="opacity:.85;line-height:1.45">' + esc(castLine(moment)) + '</div></div>';
     card.insertBefore(d, card.firstChild);
-    if (tries < 8 && !document.querySelector('.cast-note')) {
-      setTimeout(function () { insertCastNote(routeKey, tries + 1); }, 600);
-    }
+  } catch (e) {}
+}
+function insertCastNote(routeKey) {
+  if (!CAST_NOTE_ROUTES[routeKey]) return;
+  CAST_NOTE_ROUTE = routeKey;
+  insertCastNoteNow(routeKey);
+  /* الشاشات اللي بتبني نفسها بعد تحميل الـseed بتمسح اللي قبله:
+     بنراقب #app ونرجّع السطر أول ما الشاشة تترسم من جديد. */
+  if (_castObs) return;
+  try {
+    var app = document.getElementById('app');
+    if (!app) return;
+    _castObs = new MutationObserver(function () {
+      clearTimeout(insertCastNote._t);
+      insertCastNote._t = setTimeout(function () { insertCastNoteNow(CAST_NOTE_ROUTE); }, 150);
+    });
+    _castObs.observe(app, { childList: true, subtree: true });
   } catch (e) {}
 }
 function mountCompanion() {
