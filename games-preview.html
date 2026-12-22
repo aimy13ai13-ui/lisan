@@ -10380,6 +10380,833 @@ try {
 
 } catch (e) { try { window.__g4err = String(e && e.message || e); } catch (x) {} }
 
+try {
+/* ============================================================
+   ألعاب الصوت والكلام (٥) + قعدة لسان + المصلحة
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views || !views['/games']) return;
+  if (views['/games'].__g5) return;
+
+  var SESS = 0;
+  try { window.addEventListener('hashchange', function () { SESS++; }); } catch (e) {}
+
+  function LIST5() {
+    return [
+      { id: 'hang', icon: '🪢', name: t('Hangman', 'المشنقة'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'syll', icon: '🥁', name: t('Count the beats', 'عدّ المقاطع'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'say', icon: '🎤', name: t('Say it', 'اتكلم'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'hearsame', icon: '👂', name: t('Listen and pick', 'اسمع واختار'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'dictation', icon: '⌨️', name: t('Write what you hear', 'اكتب اللي سمعت'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'party', icon: '🎉', name: t('Lisan gathering', 'قعدة لسان'), note: t('2-4 teams', '٢-٤ فرق') },
+      { id: 'maslaha', icon: '🗂️', name: t('The paperwork', 'المصلحة'), note: t('10 minutes', '١٠ دقايق') }
+    ];
+  }
+
+  var IMG5 = null;
+  function imgMap5() {
+    if (IMG5) return IMG5;
+    IMG5 = {};
+    try {
+      var seeds = (window.COURSE_SEEDS || {});
+      Object.keys(seeds).forEach(function (k) {
+        ((seeds[k] || {}).lessons || []).forEach(function (l) {
+          (l.steps || []).forEach(function (st) {
+            if (!st || st.kind !== 'teach') return;
+            (st.items || []).forEach(function (it) {
+              var en = String((it && it.en) || '').toLowerCase().trim();
+              if (en && it.image_key && !IMG5[en]) IMG5[en] = it.image_key;
+            });
+          });
+        });
+      });
+    } catch (e) {}
+    return IMG5;
+  }
+
+  var WORDCACHE = null;
+  function words5(cb) {
+    if (WORDCACHE) { cb(WORDCACHE); return; }
+    var who = (S.learner && S.learner.id) ? S.learner : (S.profile || {});
+    var lvl = levelIdForProfile(who);
+    COURSE.load(lvl).then(function (d) {
+      var im = imgMap5();
+      var sents = [];
+      ((d && d.conversations) || []).forEach(function (c) {
+        (c.turns || []).forEach(function (tn) {
+          var en = String((tn && tn.en) || '').trim();
+          if (en.length > 8 && en.length < 90 && tn.ar) sents.push({ en: en, ar: String(tn.ar).trim() });
+        });
+      });
+      var out = [], seen = {};
+      function take(it) {
+        var en = String((it && it.en) || '').toLowerCase().trim();
+        if (!en || seen[en]) return;
+        seen[en] = 1;
+        var sent = null;
+        var word = en.replace(/[^a-z' -]/g, '');
+        if (word && sents.length) {
+          var re = new RegExp('(^|[^a-z])' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z]|$)', 'i');
+          for (var si = 0; si < sents.length; si++) { if (re.test(sents[si].en)) { sent = sents[si]; break; } }
+        }
+        out.push({
+          en: en,
+          ar: (it && it.ar) || '',
+          img: (it && it.image_key) || (im[en] || ''),
+          emoji: (typeof GAME_EMOJI !== 'undefined' && GAME_EMOJI[en]) || '',
+          sent: sent ? sent.en : '',
+          sentAr: sent ? sent.ar : ''
+        });
+      }
+      ((d && d.lessons) || []).forEach(function (l) {
+        (l.steps || []).forEach(function (step) {
+          if (step && step.kind === 'teach') (step.items || []).forEach(take);
+        });
+      });
+      if (d && Array.isArray(d.glosses)) d.glosses.forEach(take);
+      if (d && Array.isArray(d.items)) d.items.forEach(take);
+      var one = out.filter(function (w) { return /^[a-z][a-z' -]{1,18}$/.test(w.en); });
+      var ar = out.filter(function (w) { return w.ar && String(w.ar).trim(); });
+      var pic = out.filter(function (w) { return !!(w.img || w.emoji); });
+      WORDCACHE = { all: out, one: one, ar: ar, pic: pic, sents: sents };
+      cb(WORDCACHE);
+    }).catch(function () { WORDCACHE = { all: [], one: [], ar: [], pic: [], sents: [] }; cb(WORDCACHE); });
+  }
+
+  function shuf(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; }
+    return a;
+  }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function cap5(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function pic5(w, h) {
+    h = h || 90;
+    if (w.img) return '<img alt="" src="' + esc(kidImgPath(w.img)) + '" style="max-width:100%;max-height:' + h + 'px;object-fit:contain">';
+    if (w.emoji) return '<span style="font-size:' + Math.round(h * 0.7) + 'px;line-height:1">' + w.emoji + '</span>';
+    return '<span style="opacity:.35">?</span>';
+  }
+  function say5(txt) { try { SPEAK.say(txt); } catch (e) {} }
+
+  /* إطار موحّد للألعاب الجديدة */
+  function frame5(root, title, sub) {
+    var my = ++SESS;
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="row between" style="margin:4px 0 10px">' +
+      '<span class="pill" id="g5-score">' + esc(sub || '') + '</span>' +
+      '<button class="btn ghost small" id="g5-quit">' + t('Back', 'رجوع') + '</button></div>' +
+      '<div id="g5-body"></div></div>';
+    var q = root.querySelector('#g5-quit');
+    if (q) q.onclick = function () { go('/games'); route(); };
+    try {
+      var back = root.querySelector('.appbar a, a[href="#/games"]');
+      if (back) back.onclick = function (ev) { if (ev) ev.preventDefault(); go('/games'); route(); return false; };
+    } catch (e) {}
+    return {
+      body: root.querySelector('#g5-body'),
+      score: function (s) { var el = root.querySelector('#g5-score'); if (el) el.textContent = s; },
+      alive: function () { return my === SESS && document.body.contains(root); }
+    };
+  }
+
+  function flash5(el, ok) {
+    if (!el) return;
+    el.style.transition = 'background .15s';
+    var old = el.style.background;
+    el.style.background = ok ? 'rgba(0,160,120,.22)' : 'rgba(200,40,40,.18)';
+    setTimeout(function () { el.style.background = old; }, 420);
+  }
+
+  function finish5(root, title, score, total, gameId) {
+    var pct = total ? Math.round(score * 100 / total) : 0;
+    var line = '';
+    try { line = castLine(pct >= 70 ? 'ok' : 'no'); } catch (e) {}
+    try {
+      if (G.remote && store.awardQuiz) {
+        store.awardQuiz(G.profileId, 'game:' + gameId + ':' + dayKey(), score).then(function (r) {
+          G.coins += (r && r.coins_awarded) || 0;
+        }).catch(function () {});
+      }
+    } catch (e) {}
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="card" style="text-align:center"><h2>' + t('Well played!', 'برافو!') + '</h2>' +
+      '<p class="muted">' + t('You got ', 'جبت ') + score + '/' + total + '</p>' +
+      (line ? '<p class="tiny">' + esc(line) + '</p>' : '') +
+      '<button class="btn teal" id="g5-again">' + t('Play again', 'العب تاني') + '</button>' +
+      '<button class="btn ghost" id="g5-other" style="margin-top:8px">' + t('Other games', 'ألعاب تانية') + '</button></div></div>';
+    var a = root.querySelector('#g5-again'); if (a) a.onclick = function () { start5(gameId, root); };
+    var b = root.querySelector('#g5-other'); if (b) b.onclick = function () { go('/games'); route(); };
+  }
+
+  function start5(id, root) {
+    var fn = RUN5[id];
+    if (!fn) return;
+    root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+      '<div class="card" style="text-align:center"><p class="muted">' + t('Getting words...', 'بنجهّز الكلمات...') + '</p></div></div>';
+    if (id === 'party' || id === 'maslaha') { fn(root, null); return; }
+    words5(function (data) {
+      if (!data.one.length) {
+        root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+          '<div class="card"><h2>' + t('Not enough words yet', 'الكلمات لسه مش كفاية') + '</h2>' +
+          '<p class="muted">' + t('Finish a lesson first, then come back.', 'خلّص درس الأول وارجع تاني.') + '</p></div></div>';
+        return;
+      }
+      fn(root, data);
+    });
+  }
+
+  var RUN5 = {};
+
+  /* ---------- ١) المشنقة ---------- */
+  RUN5.hang = function (root, data) {
+    var f = frame5(root, t('Hangman', 'المشنقة'), '');
+    var pool = data.one.filter(function (w) { return w.en.length >= 4 && w.en.length <= 11 && /^[a-z]+$/.test(w.en); });
+    if (pool.length < 5) pool = data.one.filter(function (w) { return /^[a-z]{3,12}$/.test(w.en); });
+    var word = '', guessed = {}, wrong = 0, score = 0, round = 0, MAX = 8, LIVES = 6;
+
+    function newRound() {
+      word = pick(pool).en.toLowerCase();
+      guessed = {}; wrong = 0;
+      draw();
+    }
+    function hintFor() {
+      var m = null;
+      for (var i = 0; i < data.one.length; i++) { if (data.one[i].en === word) { m = data.one[i]; break; } }
+      return m || { en: word, ar: '', img: '', emoji: '' };
+    }
+    function draw() {
+      if (!f.alive()) return;
+      var w = hintFor();
+      var shown = word.split('').map(function (c) { return guessed[c] ? c.toUpperCase() : '_'; }).join(' ');
+      var won = word.split('').every(function (c) { return guessed[c]; });
+      var letters = 'abcdefghijklmnopqrstuvwxyz'.split('').map(function (c) {
+        var used = guessed[c];
+        var good = used && word.indexOf(c) >= 0;
+        return '<button class="btn small ' + (used ? 'ghost' : 'teal') + '" data-l="' + c + '" ' +
+          (used ? 'disabled' : '') + ' style="min-width:34px;padding:6px 0;margin:0;font-weight:' + (good ? '700' : '400') + '">' +
+          c.toUpperCase() + '</button>';
+      }).join('');
+      f.body.innerHTML =
+        '<div class="card" style="text-align:center">' +
+        '<div class="tiny muted">' + t('Lives', 'المحاولات') + ': ' + (LIVES - wrong) + '</div>' +
+        '<div style="font-size:26px;letter-spacing:4px;margin:10px 0;direction:ltr">' + esc(shown) + '</div>' +
+        (w.ar ? '<p class="muted" style="margin:2px 0">' + esc(w.ar) + '</p>' : '') +
+        (w.img || w.emoji ? '<div style="margin:6px 0">' + pic5(w, 74) + '</div>' : '') +
+        (won ? '<p style="color:#0a8">✔ ' + esc(word.toUpperCase()) + '</p>' : '') +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px">' + letters + '</div>' +
+        '<button class="btn ghost small" id="g5-hint" style="margin-top:12px">' + t('Hear the word', 'اسمع الكلمة') + '</button>';
+      f.score(score + '/' + MAX);
+      var h = f.body.querySelector('#g5-hint'); if (h) h.onclick = function () { say5(word); };
+      f.body.querySelectorAll('[data-l]').forEach(function (b) {
+        b.onclick = function () {
+          if (!f.alive()) return;
+          var c = b.getAttribute('data-l');
+          guessed[c] = 1;
+          if (word.indexOf(c) < 0) wrong++;
+          var wonNow = word.split('').every(function (x) { return guessed[x]; });
+          if (wonNow) {
+            score++; say5(word);
+            round++;
+            if (round >= MAX) { setTimeout(function () { if (f.alive()) finish5(root, t('Hangman', 'المشنقة'), score, MAX, 'hang'); }, 900); return; }
+            setTimeout(function () { if (f.alive()) newRound(); }, 900);
+            draw(); return;
+          }
+          if (wrong >= LIVES) {
+            round++;
+            if (round >= MAX) { setTimeout(function () { if (f.alive()) finish5(root, t('Hangman', 'المشنقة'), score, MAX, 'hang'); }, 1400); return; }
+            f.body.querySelector('.card').insertAdjacentHTML('beforeend', '<p style="color:#c33">✖ ' + esc(word.toUpperCase()) + '</p>');
+            setTimeout(function () { if (f.alive()) newRound(); }, 1400);
+          }
+          draw();
+        };
+      });
+    }
+    newRound();
+  };
+
+  /* ---------- ٢) عدّ المقاطع ---------- */
+  function sylls(w) {
+    w = String(w || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!w) return 1;
+    if (w.length <= 3) return 1;
+    var s = w.replace(/(?:[^laeiouy])es$|ed$|[^laeiouy]e$/, '');
+    s = s.replace(/^y/, '');
+    var m = s.match(/[aeiouy]{1,2}/g);
+    return Math.max(1, m ? m.length : 1);
+  }
+  RUN5.syll = function (root, data) {
+    var f = frame5(root, t('Count the beats', 'عدّ المقاطع'), '');
+    var pool = data.one.filter(function (w) { return /^[a-z]{3,14}$/.test(w.en); });
+    var score = 0, round = 0, MAX = 8;
+    function next() {
+      if (!f.alive()) return;
+      if (round >= MAX) { finish5(root, t('Count the beats', 'عدّ المقاطع'), score, MAX, 'syll'); return; }
+      var w = pick(pool);
+      var n = sylls(w.en);
+      var opts = shuf([1, 2, 3, 4]).filter(function (x) { return x !== n; }).slice(0, 3);
+      opts.push(n); opts = shuf(opts);
+      f.body.innerHTML = '<div class="card" style="text-align:center">' +
+        '<div class="tiny muted">' + t('How many beats?', 'كام مقطع؟') + '</div>' +
+        '<div style="font-size:30px;font-weight:700;margin:12px 0;direction:ltr">' + esc(cap5(w.en)) + '</div>' +
+        (w.ar ? '<p class="muted" style="margin:0">' + esc(w.ar) + '</p>' : '') +
+        '<div id="g5-opts" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px">' +
+        opts.map(function (o) { return '<button class="btn teal" data-o="' + o + '">' + o + '</button>'; }).join('') +
+        '</div>' +
+        '<button class="btn ghost small" id="g5-hear" style="margin-top:12px">' + t('Hear it', 'اسمعها') + '</button></div>';
+      f.score(score + '/' + MAX);
+      var hh = f.body.querySelector('#g5-hear'); if (hh) hh.onclick = function () { say5(w.en); };
+      f.body.querySelectorAll('[data-o]').forEach(function (b) {
+        b.onclick = function () {
+          if (!f.alive()) return;
+          var ok = Number(b.getAttribute('data-o')) === n;
+          flash5(b, ok);
+          if (ok) score++;
+          round++;
+          var box = f.body.querySelector('#g5-opts');
+          if (box) box.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+          setTimeout(next, 520);
+        };
+      });
+    }
+    next();
+  };
+
+  /* ---------- ٣) اتكلم ---------- */
+  var SR = null;
+  try { SR = window.SpeechRecognition || window.webkitSpeechRecognition || null; } catch (e) { SR = null; }
+
+  RUN5.say = function (root, data) {
+    var f = frame5(root, t('Say it', 'اتكلم'), '');
+    var pool = data.one.filter(function (w) { return w.en.length >= 3 && w.en.length <= 14; });
+    var score = 0, round = 0, MAX = 8, rec = null;
+    function next() {
+      if (!f.alive()) return;
+      if (round >= MAX) { finish5(root, t('Say it', 'اتكلم'), score, MAX, 'say'); return; }
+      var w = pick(pool);
+      f.body.innerHTML = '<div class="card" style="text-align:center">' +
+        '<div class="tiny muted">' + t('Say this word', 'قول الكلمة دي') + '</div>' +
+        '<div style="font-size:30px;font-weight:700;margin:10px 0;direction:ltr">' + esc(cap5(w.en)) + '</div>' +
+        (w.ar ? '<p class="muted" style="margin:0">' + esc(w.ar) + '</p>' : '') +
+        (w.img || w.emoji ? '<div style="margin:8px 0">' + pic5(w, 70) + '</div>' : '') +
+        '<div id="g5-heard" class="tiny" style="min-height:18px;margin-top:6px"></div>' +
+        '<button class="btn teal" id="g5-mic" style="margin-top:12px">🎤 ' + t('Speak', 'اتكلم') + '</button>' +
+        '<button class="btn ghost small" id="g5-hear" style="margin-top:8px">🔊 ' + t('Hear it first', 'اسمعها الأول') + '</button>' +
+        (SR ? '' : '<p class="tiny muted" style="margin-top:10px">' + t('Your browser cannot listen. Say it out loud, then tap.', 'المتصفح مش بيسجّل. قولها بصوت عالي وبعدين دوس.') + '</p>') +
+        '<div id="g5-self" style="margin-top:10px;display:' + (SR ? 'none' : 'block') + '">' +
+        '<button class="btn ghost small" id="g5-yes">' + t('I said it', 'قلتها') + '</button> ' +
+        '<button class="btn ghost small" id="g5-no">' + t('Skip', 'تخطي') + '</button></div></div>';
+      f.score(score + '/' + MAX);
+      var hh = f.body.querySelector('#g5-hear'); if (hh) hh.onclick = function () { say5(w.en); };
+      function done(ok, heard) {
+        if (!f.alive()) return;
+        var hd = f.body.querySelector('#g5-heard');
+        if (hd) hd.textContent = heard ? ('«' + heard + '»') : '';
+        var b = f.body.querySelector('#g5-mic');
+        if (b) b.disabled = true;
+        if (ok) { score++; say5(w.en); }
+        round++;
+        setTimeout(next, ok ? 700 : 1400);
+      }
+      var yes = f.body.querySelector('#g5-yes'); if (yes) yes.onclick = function () { done(true, ''); };
+      var no = f.body.querySelector('#g5-no'); if (no) no.onclick = function () { done(false, ''); };
+      var mic = f.body.querySelector('#g5-mic');
+      if (mic) mic.onclick = function () {
+        if (!SR) { done(true, ''); return; }
+        try {
+          if (rec) { try { rec.abort(); } catch (e) {} }
+          rec = new SR();
+          rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 3;
+          var got = false;
+          rec.onresult = function (ev) {
+            got = true;
+            var alts = [];
+            try {
+              var rs = ev.results[0];
+              for (var i = 0; i < rs.length; i++) alts.push(String(rs[i].transcript || ''));
+            } catch (e) {}
+            var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z' ]/g, '').replace(/\s+/g, ' ').trim(); };
+            var target = norm(w.en);
+            var ok = alts.some(function (a) { var n = norm(a); return n === target || n.indexOf(target) >= 0 || target.indexOf(n) >= 0; });
+            done(ok, alts[0] || '');
+          };
+          rec.onerror = function () {
+            if (!f.alive()) return;
+            var self = f.body.querySelector('#g5-self'); if (self) self.style.display = 'block';
+            var b2 = f.body.querySelector('#g5-mic'); if (b2) b2.disabled = true;
+            var hd = f.body.querySelector('#g5-heard'); if (hd) hd.textContent = t('Mic not available here.', 'الميك مش متاح هنا.');
+          };
+          rec.onend = function () { if (!got) rec.onerror && rec.onerror(); };
+          rec.start();
+          if (mic) mic.textContent = '🎙 ' + t('Listening...', 'بسمعك...');
+        } catch (e) {
+          var self2 = f.body.querySelector('#g5-self'); if (self2) self2.style.display = 'block';
+        }
+      };
+    }
+    next();
+  };
+
+  /* ---------- ٤) اسمع واختار ---------- */
+  RUN5.hearsame = function (root, data) {
+    var f = frame5(root, t('Listen and pick', 'اسمع واختار'), '');
+    var pool = data.one.filter(function (w) { return w.en.length >= 3 && w.en.length <= 12; });
+    var score = 0, round = 0, MAX = 8;
+    function next() {
+      if (!f.alive()) return;
+      if (round >= MAX) { finish5(root, t('Listen and pick', 'اسمع واختار'), score, MAX, 'hearsame'); return; }
+      var w = pick(pool);
+      var others = shuf(pool.filter(function (x) { return x.en !== w.en && Math.abs(x.en.length - w.en.length) <= 3; })).slice(0, 3);
+      if (others.length < 3) others = shuf(pool.filter(function (x) { return x.en !== w.en; })).slice(0, 3);
+      var opts = shuf(others.concat([w]));
+      f.body.innerHTML = '<div class="card" style="text-align:center">' +
+        '<div class="tiny muted">' + t('Which word did you hear?', 'سمعت أنهي كلمة؟') + '</div>' +
+        '<button class="btn teal" id="g5-play" style="margin:14px auto;display:block;font-size:22px">🔊</button>' +
+        '<div id="g5-opts" style="display:grid;gap:8px;margin-top:6px">' +
+        opts.map(function (o, i) { return '<button class="btn ghost" data-i="' + i + '" style="direction:ltr">' + esc(o.en) + '</button>'; }).join('') +
+        '</div><div id="g5-fb" class="tiny" style="min-height:18px;margin-top:8px"></div></div>';
+      f.score(score + '/' + MAX);
+      var play = f.body.querySelector('#g5-play'); if (play) play.onclick = function () { say5(w.en); };
+      say5(w.en);
+      f.body.querySelectorAll('[data-i]').forEach(function (b) {
+        b.onclick = function () {
+          if (!f.alive() || b.disabled) return;
+          var o = opts[Number(b.getAttribute('data-i'))];
+          var ok = o.en === w.en;
+          flash5(b, ok);
+          if (ok) score++;
+          round++;
+          var fb = f.body.querySelector('#g5-fb');
+          if (fb) fb.innerHTML = ok ? '✔ ' + esc(w.en) + (w.ar ? ' — ' + esc(w.ar) : '') : '✖ ' + esc(w.en) + (w.ar ? ' — ' + esc(w.ar) : '');
+          f.body.querySelectorAll('[data-i]').forEach(function (x) { x.disabled = true; });
+          setTimeout(next, ok ? 800 : 1500);
+        };
+      });
+    }
+    next();
+  };
+
+  /* ---------- ٥) اكتب اللي سمعت ---------- */
+  RUN5.dictation = function (root, data) {
+    var f = frame5(root, t('Write what you hear', 'اكتب اللي سمعت'), '');
+    var pool = data.one.filter(function (w) { return /^[a-z]{3,13}$/.test(w.en); });
+    var score = 0, round = 0, MAX = 8;
+    function next() {
+      if (!f.alive()) return;
+      if (round >= MAX) { finish5(root, t('Write what you hear', 'اكتب اللي سمعت'), score, MAX, 'dictation'); return; }
+      var w = pick(pool);
+      f.body.innerHTML = '<div class="card" style="text-align:center">' +
+        '<div class="tiny muted">' + t('Listen, then write the word', 'اسمع واكتب الكلمة') + '</div>' +
+        '<button class="btn teal" id="g5-play" style="margin:14px auto;display:block;font-size:22px">🔊</button>' +
+        '<input id="g5-in" class="input" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
+        'style="direction:ltr;text-align:center;font-size:20px;margin:6px 0" placeholder="...">' +
+        '<button class="btn teal" id="g5-ok" style="margin-top:6px">' + t('Check', 'تحقق') + '</button>' +
+        '<div id="g5-fb" class="tiny" style="min-height:18px;margin-top:8px"></div></div>';
+      f.score(score + '/' + MAX);
+      var play = f.body.querySelector('#g5-play'); if (play) play.onclick = function () { say5(w.en); };
+      say5(w.en);
+      var inp = f.body.querySelector('#g5-in');
+      function check() {
+        if (!f.alive() || !inp) return;
+        var v = String(inp.value || '').toLowerCase().replace(/[^a-z' ]/g, '').trim();
+        var ok = v === w.en.toLowerCase();
+        var fb = f.body.querySelector('#g5-fb');
+        if (fb) fb.innerHTML = ok ? '✔ ' + esc(cap5(w.en)) : '✖ ' + esc(cap5(w.en)) + (w.ar ? ' — ' + esc(w.ar) : '');
+        if (ok) score++;
+        round++;
+        inp.disabled = true;
+        var b = f.body.querySelector('#g5-ok'); if (b) b.disabled = true;
+        setTimeout(next, ok ? 800 : 1500);
+      }
+      var okb = f.body.querySelector('#g5-ok'); if (okb) okb.onclick = check;
+      if (inp) inp.onkeydown = function (ev) { if (ev && ev.key === 'Enter') check(); };
+      try { if (inp && inp.focus) inp.focus(); } catch (e) {}
+    }
+    next();
+  };
+
+  /* ---------- ٦) قعدة لسان (لعبة فرق على موبايل واحد) ---------- */
+  var STAGES = [
+    { key: 'ar2en', name: 'ترجم للإنجليزي', hint: 'الفريق يقول الكلمة بالإنجليزي' },
+    { key: 'pic', name: 'من الصورة', hint: 'الفريق يقول اللي في الصورة بالإنجليزي' },
+    { key: 'blank', name: 'كمّل الجملة', hint: 'الفريق يقول الكلمة الناقصة' },
+    { key: 'mix', name: 'رتّب الحروف', hint: 'الفريق يقول الكلمة من الحروف المبعترة' },
+    { key: 'ear', name: 'بالإذن', hint: 'اسمع الكلمة والفريق يقول معناها بالعربي' }
+  ];
+  var TURN_SEC = 30;
+
+  RUN5.party = function (root) {
+    words5(function (data) {
+      if (!data.one.length) {
+        root.innerHTML = '<div class="wrap">' + appbar(t('Lisan gathering', 'قعدة لسان'), '/games') +
+          '<div class="card"><h2>' + t('Not enough words yet', 'الكلمات لسه مش كفاية') + '</h2></div></div>';
+        return;
+      }
+      setup(data);
+    });
+
+    function setup(data) {
+      var count = 2;
+      function drawSetup() {
+        var rows = '';
+        for (var i = 0; i < count; i++) {
+          rows += '<input class="input" id="g5-tn' + i + '" value="' + esc(t('Team ', 'فريق ') + (i + 1)) + '" style="margin-bottom:8px">';
+        }
+        root.innerHTML = '<div class="wrap">' + appbar(t('Lisan gathering', 'قعدة لسان'), '/games') +
+          '<div class="card"><h2 style="margin-top:0">' + t('Lisan gathering', 'قعدة لسان') + '</h2>' +
+          '<p class="muted tiny">' + t('One phone, teams take turns. 5 rounds, 30 seconds each turn.',
+            'موبايل واحد، الفرق بتتبادل. ٥ مراحل، ٣٠ ثانية لكل دور.') + '</p>' +
+          '<div class="row" style="gap:6px;margin:10px 0">' +
+          [2, 3, 4].map(function (n) {
+            return '<button class="btn ' + (n === count ? 'teal' : 'ghost') + ' small" data-n="' + n + '">' + n + ' ' + t('teams', 'فرق') + '</button>';
+          }).join('') + '</div>' +
+          '<div id="g5-names">' + rows + '</div>' +
+          '<button class="btn teal" id="g5-go" style="margin-top:6px">' + t('Start', 'ابدأ') + '</button>' +
+          '</div></div>';
+        root.querySelectorAll('[data-n]').forEach(function (b) {
+          b.onclick = function () { count = Number(b.getAttribute('data-n')); drawSetup(); };
+        });
+        var gob = root.querySelector('#g5-go');
+        if (gob) gob.onclick = function () {
+          var teams = [];
+          for (var i = 0; i < count; i++) {
+            var el = root.querySelector('#g5-tn' + i);
+            teams.push({ name: (el && el.value.trim()) || (t('Team ', 'فريق ') + (i + 1)), p: 0 });
+          }
+          play(data, teams);
+        };
+      }
+      drawSetup();
+    }
+
+    function play(data, teams) {
+      var stage = 0, ti = 0, left = TURN_SEC, timer = null, cur = null, gained = 0, my = ++SESS;
+      var alive = function () { return my === SESS && document.body.contains(root); };
+
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+      function board() {
+        return '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
+          teams.map(function (tm, i) {
+            var on = i === ti;
+            return '<span class="pill" style="' + (on ? 'background:rgba(0,150,130,.18);font-weight:700' : '') + '">' +
+              esc(tm.name) + ' ' + tm.p + '</span>';
+          }).join('') + '</div>';
+      }
+
+      function prompt() {
+        var st = STAGES[stage].key;
+        var w;
+        if (st === 'pic') { w = pick(data.pic.length ? data.pic : data.one); }
+        else if (st === 'blank') { w = pick(data.one.filter(function (x) { return x.sent && x.sent.split(' ').length > 3; }).length ? data.one.filter(function (x) { return x.sent && x.sent.split(' ').length > 3; }) : data.one); }
+        else if (st === 'ear') { w = pick(data.ar.length ? data.ar : data.one); }
+        else { w = pick(data.ar.length ? data.ar : data.one); }
+        if (!w) w = pick(data.one);
+
+        if (st === 'ar2en') {
+          return { html: '<div style="font-size:26px;font-weight:700;margin:10px 0">' + esc(w.ar || w.en) + '</div>', answer: w.en, say: w.en };
+        }
+        if (st === 'pic') {
+          return { html: '<div style="margin:8px 0">' + pic5(w, 130) + '</div>' + (w.ar ? '<p class="muted tiny">' + esc(w.ar) + '</p>' : ''), answer: w.en, say: w.en };
+        }
+        if (st === 'blank') {
+          var en = w.sent || w.en;
+          var re = new RegExp('(^|[^a-zA-Z])(' + w.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')([^a-zA-Z]|$)', 'i');
+          var masked = en.replace(re, function (m, a, b, c) { return a + '______' + c; });
+          return { html: '<div style="font-size:20px;direction:ltr;margin:10px 0">' + esc(masked) + '</div>' + (w.sentAr ? '<p class="muted tiny" style="direction:rtl">' + esc(w.sentAr) + '</p>' : ''), answer: w.en, say: en };
+        }
+        if (st === 'mix') {
+          var letters = w.en.replace(/[^a-z]/gi, '').toUpperCase().split('');
+          var mixed = shuf(letters).join(' ');
+          if (mixed.replace(/ /g, '') === letters.join('')) mixed = letters.reverse().join(' ');
+          return { html: '<div style="font-size:22px;letter-spacing:5px;direction:ltr;margin:10px 0">' + esc(mixed) + '</div>' + (w.ar ? '<p class="muted tiny">' + esc(w.ar) + '</p>' : ''), answer: w.en, say: w.en };
+        }
+        return { html: '<button class="btn teal" id="g5-pp" style="margin:12px auto;display:block;font-size:22px">🔊</button>', answer: w.ar || w.en, say: w.en, hideAnswer: true };
+      }
+
+      function drawTurn() {
+        if (!alive()) return;
+        cur = prompt();
+        root.innerHTML = '<div class="wrap">' + appbar(t('Lisan gathering', 'قعدة لسان'), '/games') +
+          '<div class="row between" style="margin:2px 0 6px"><span class="pill">' + t('Round', 'مرحلة') + ' ' + (stage + 1) + '/' + STAGES.length + '</span>' +
+          '<span class="pill" id="g5-timer">' + left + 's</span></div>' +
+          '<div class="tiny muted" style="margin-bottom:6px">' + esc(t(STAGES[stage].name, STAGES[stage].name)) + ' — ' + esc(STAGES[stage].hint) + '</div>' +
+          board() +
+          '<div class="card" style="text-align:center">' +
+          '<div class="tiny muted">' + t('Now playing', 'الدور على') + ': <b>' + esc(teams[ti].name) + '</b></div>' +
+          cur.html +
+          '<div class="row" style="gap:8px;margin-top:12px">' +
+          '<button class="btn teal" id="g5-ok" style="flex:1">✔ ' + t('Correct', 'صح') + '</button>' +
+          '<button class="btn ghost" id="g5-skip" style="flex:1">✖ ' + t('Skip', 'تخطي') + '</button></div>' +
+          '<div class="tiny muted" style="margin-top:8px">' + t('Answer', 'الإجابة') + ': <span id="g5-rev" style="display:none;direction:ltr">' + esc(cur.answer) + '</span></div>' +
+          '</div></div>';
+        var pp = root.querySelector('#g5-pp');
+        if (pp) { pp.onclick = function () { say5(cur.say); }; say5(cur.say); }
+        var rev = root.querySelector('#g5-rev');
+        function reveal() { if (rev) rev.style.display = 'inline'; }
+        var okb = root.querySelector('#g5-ok');
+        if (okb) okb.onclick = function () { if (!alive()) return; teams[ti].p++; gained++; reveal(); drawTurn(); };
+        var skb = root.querySelector('#g5-skip');
+        if (skb) skb.onclick = function () { if (!alive()) return; reveal(); drawTurn(); };
+      }
+
+      function tick() {
+        if (!alive()) { stop(); return; }
+        var el = root.querySelector('#g5-timer');
+        if (el) el.textContent = left + 's';
+        if (left <= 0) {
+          stop();
+          try { SPEAK.stop && SPEAK.stop(); } catch (e) {}
+          nextTurn();
+          return;
+        }
+        left--;
+      }
+
+      function nextTurn() {
+        if (!alive()) { stop(); return; }
+        ti++;
+        if (ti >= teams.length) { ti = 0; stage++; }
+        if (stage >= STAGES.length) { results(); return; }
+        left = TURN_SEC;
+        drawTurn();
+        stop();
+        timer = setInterval(tick, 1000);
+      }
+
+      function results() {
+        stop();
+        var best = teams.slice().sort(function (a, b) { return b.p - a.p; });
+        var win = best[0];
+        var tie = best.filter(function (x) { return x.p === win.p; });
+        root.innerHTML = '<div class="wrap">' + appbar(t('Lisan gathering', 'قعدة لسان'), '/games') +
+          '<div class="card" style="text-align:center">' +
+          '<h2 style="margin-top:0">' + (tie.length > 1 ? t('A tie!', 'تعادل!') : t('Winner', 'الفايز') + ': ' + esc(win.name)) + '</h2>' +
+          teams.map(function (tm) {
+            return '<div class="row between" style="padding:8px 0;border-bottom:1px solid rgba(0,0,0,.06)">' +
+              '<span>' + esc(tm.name) + '</span><b>' + tm.p + '</b></div>';
+          }).join('') +
+          '<button class="btn teal" id="g5-again2" style="margin-top:14px">' + t('Play again', 'العب تاني') + '</button>' +
+          '<button class="btn ghost" id="g5-other2" style="margin-top:8px">' + t('Other games', 'ألعاب تانية') + '</button>' +
+          '</div></div>';
+        var a = root.querySelector('#g5-again2'); if (a) a.onclick = function () { start5('party', root); };
+        var b = root.querySelector('#g5-other2'); if (b) b.onclick = function () { go('/games'); route(); };
+      }
+
+      drawTurn();
+      timer = setInterval(tick, 1000);
+    }
+  };
+
+  /* ---------- ٧) المصلحة (ملف وأختام وطوابير) ---------- */
+  var DESKS = [
+    { name: 'الاستقبال', kind: 'ar2en', note: 'قول الكلمة بالإنجليزي' },
+    { name: 'شباك الصور', kind: 'pic', note: 'اختار الصورة الصح' },
+    { name: 'شباك الترجمة', kind: 'blank', note: 'كمّل الجملة' },
+    { name: 'شباك السماع', kind: 'ear', note: 'اسمع واختار الكلمة' },
+    { name: 'الشباك الأخير', kind: 'mix', note: 'رتّب الحروف' }
+  ];
+
+  RUN5.maslaha = function (root) {
+    words5(function (data) {
+      if (!data.one.length) {
+        root.innerHTML = '<div class="wrap">' + appbar(t('The paperwork', 'المصلحة'), '/games') +
+          '<div class="card"><h2>' + t('Not enough words yet', 'الكلمات لسه مش كفاية') + '</h2></div></div>';
+        return;
+      }
+      run(data);
+    });
+
+    function run(data) {
+      var my = ++SESS;
+      var alive = function () { return my === SESS && document.body.contains(root); };
+      var points = 0, stamps = 0, desk = 0, qi = 0, rightInDesk = 0;
+      var QPER = 3;
+
+      function head() {
+        var bars = DESKS.map(function (d, i) {
+          var cls = i < desk ? '✔' : (i === desk ? '⏳' : '·');
+          return '<span class="pill" style="' + (i === desk ? 'background:rgba(0,150,130,.18)' : '') + '">' + cls + ' ' + esc(d.name) + '</span>';
+        }).join('');
+        return '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">' + bars + '</div>' +
+          '<div class="row between" style="margin-bottom:8px"><span class="pill">🖋 ' + stamps + '/' + DESKS.length + '</span>' +
+          '<span class="pill">' + points + ' ' + t('points', 'نقطة') + '</span></div>';
+      }
+
+      function ask() {
+        if (!alive()) return;
+        if (desk >= DESKS.length) { done(); return; }
+        var d = DESKS[desk];
+        var w = pick(d.kind === 'pic' ? (data.pic.length ? data.pic : data.one) : (data.ar.length ? data.ar : data.one));
+        var body = '', opts = null, ans = '';
+
+        if (d.kind === 'ar2en' || d.kind === 'blank') {
+          var others = shuf(data.one.filter(function (x) { return x.en !== w.en; })).slice(0, 3);
+          opts = shuf(others.concat([w])).map(function (o) { return { label: cap5(o.en), val: o.en }; });
+          ans = w.en;
+          if (d.kind === 'ar2en') {
+            body = '<div style="font-size:24px;font-weight:700;margin:10px 0">' + esc(w.ar || w.en) + '</div>' +
+              '<div class="tiny muted">' + t('In English?', 'بالإنجليزي؟') + '</div>';
+          } else {
+            var en = w.sent || w.en;
+            var re = new RegExp('(^|[^a-zA-Z])(' + w.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')([^a-zA-Z]|$)', 'i');
+            var masked = en.replace(re, function (m, a, b, c) { return a + '______' + c; });
+            body = '<div style="font-size:19px;direction:ltr;margin:10px 0">' + esc(masked) + '</div>' +
+              (w.sentAr ? '<div class="tiny muted">' + esc(w.sentAr) + '</div>' : '');
+          }
+        } else if (d.kind === 'pic') {
+          var wrong = shuf(data.pic.filter(function (x) { return x.en !== w.en; })).slice(0, 3);
+          opts = shuf(wrong.concat([w])).map(function (o) { return { label: cap5(o.en), val: o.en, img: o }; });
+          ans = w.en;
+          body = '<div class="tiny muted">' + t('Which word is this?', 'دي أنهي كلمة؟') + '</div>';
+        } else if (d.kind === 'ear') {
+          var w2 = pick(data.one);
+          var wrong2 = shuf(data.one.filter(function (x) { return x.en !== w2.en; })).slice(0, 3);
+          opts = shuf(wrong2.concat([w2])).map(function (o) { return { label: o.en, val: o.en }; });
+          ans = w2.en;
+          body = '<button class="btn teal" id="g5-pp" style="margin:8px auto;display:block;font-size:22px">🔊</button>';
+          w = w2;
+        } else {
+          var letters = w.en.replace(/[^a-z]/gi, '').toUpperCase().split('');
+          var mixed = shuf(letters).join(' ');
+          body = '<div style="font-size:20px;letter-spacing:5px;direction:ltr;margin:8px 0">' + esc(mixed) + '</div>' +
+            (w.ar ? '<div class="tiny muted">' + esc(w.ar) + '</div>' : '');
+          ans = w.en;
+        }
+
+        var optHtml = opts ? '<div style="display:grid;gap:8px;margin-top:10px">' + opts.map(function (o, i) {
+          return '<button class="btn ghost" data-o="' + i + '" style="direction:ltr">' +
+            (o.img ? pic5(o.img, 44) + ' ' : '') + esc(o.label) + '</button>';
+        }).join('') + '</div>'
+          : '<input class="input" id="g5-in" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
+          'style="direction:ltr;text-align:center;font-size:20px;margin:8px 0" placeholder="...">' +
+          '<button class="btn teal" id="g5-ok" style="margin-top:4px">' + t('Hand it in', 'سلّم') + '</button>';
+
+        root.innerHTML = '<div class="wrap">' + appbar(t('The paperwork', 'المصلحة'), '/games') + head() +
+          '<div class="card" style="text-align:center">' +
+          '<div class="tiny muted">' + esc(d.name) + ' — ' + esc(d.note) + ' (' + (qi + 1) + '/' + QPER + ')</div>' +
+          body + optHtml +
+          '<div id="g5-fb" class="tiny" style="min-height:18px;margin-top:8px"></div></div></div>';
+
+        var pp = root.querySelector('#g5-pp');
+        if (pp) { pp.onclick = function () { say5(w.en); }; say5(w.en); }
+
+        function verdict(ok, el) {
+          if (!alive()) return;
+          var fb = root.querySelector('#g5-fb');
+          if (ok) {
+            points += 10; rightInDesk++;
+            if (fb) fb.innerHTML = '✔ ' + esc(cap5(ans)) + (w.ar ? ' — ' + esc(w.ar) : '');
+            if (el) flash5(el, true);
+            qi++;
+            setTimeout(function () {
+              if (!alive()) return;
+              if (qi >= QPER) { stampNow(); } else { ask(); }
+            }, 650);
+          } else {
+            if (fb) fb.innerHTML = '✖ ' + t('Try again', 'جرّب تاني');
+            if (el) { flash5(el, false); el.disabled = true; }
+          }
+        }
+
+        if (opts) {
+          root.querySelectorAll('[data-o]').forEach(function (b) {
+            b.onclick = function () { verdict(opts[Number(b.getAttribute('data-o'))].val === ans, b); };
+          });
+        } else {
+          var inp = root.querySelector('#g5-in');
+          var okb = root.querySelector('#g5-ok');
+          function check() {
+            if (!inp) return;
+            var v = String(inp.value || '').toLowerCase().replace(/[^a-z' ]/g, '').trim();
+            verdict(v === String(ans).toLowerCase(), okb);
+          }
+          if (okb) okb.onclick = check;
+          if (inp) inp.onkeydown = function (ev) { if (ev && ev.key === 'Enter') check(); };
+          try { if (inp && inp.focus) inp.focus(); } catch (e) {}
+        }
+      }
+
+      function stampNow() {
+        if (!alive()) return;
+        if (rightInDesk >= QPER) { points += 25; }
+        stamps++; desk++; qi = 0;
+        var d = DESKS[desk - 1];
+        root.innerHTML = '<div class="wrap">' + appbar(t('The paperwork', 'المصلحة'), '/games') + head() +
+          '<div class="card" style="text-align:center">' +
+          '<div style="font-size:46px">🖋</div>' +
+          '<h2 style="margin:6px 0">' + t('Stamped!', 'اتختمت!') + '</h2>' +
+          '<p class="muted tiny">' + esc(d ? d.name : '') + ' ✔</p>' +
+          (rightInDesk >= QPER ? '<p class="tiny">+25 ' + t('bonus', 'بونص') + '</p>' : '') +
+          '<button class="btn teal" id="g5-next" style="margin-top:10px">' + t('Next window', 'الشباك اللي بعده') + '</button>' +
+          '</div></div>';
+        rightInDesk = 0;
+        var b = root.querySelector('#g5-next');
+        if (b) b.onclick = function () { if (alive()) ask(); };
+      }
+
+      function done() {
+        if (!alive()) return;
+        var rank = points >= 175 ? t('Paperwork master', 'باشا المصلحة') : (points >= 120 ? t('Out in one go', 'خلصتها في لفة') : t('You need another round', 'محتاج لفة تانية'));
+        root.innerHTML = '<div class="wrap">' + appbar(t('The paperwork', 'المصلحة'), '/games') +
+          '<div class="card" style="text-align:center">' +
+          '<div style="font-size:42px">🗂️</div>' +
+          '<h2 style="margin:6px 0">' + t('File complete', 'الملف خلص') + '</h2>' +
+          '<p class="muted">' + stamps + '/' + DESKS.length + ' ' + t('stamps', 'أختام') + ' — <b>' + points + '</b> ' + t('points', 'نقطة') + '</p>' +
+          '<p class="tiny">' + esc(rank) + '</p>' +
+          '<button class="btn teal" id="g5-again3" style="margin-top:10px">' + t('Go again', 'لفة تانية') + '</button>' +
+          '<button class="btn ghost" id="g5-other3" style="margin-top:8px">' + t('Other games', 'ألعاب تانية') + '</button>' +
+          '</div></div>';
+        try {
+          if (G.remote && store.awardQuiz) {
+            store.awardQuiz(G.profileId, 'game:maslaha:' + dayKey(), Math.round(points / 10)).then(function (r) {
+              G.coins += (r && r.coins_awarded) || 0;
+            }).catch(function () {});
+          }
+        } catch (e) {}
+        var a = root.querySelector('#g5-again3'); if (a) a.onclick = function () { start5('maslaha', root); };
+        var b = root.querySelector('#g5-other3'); if (b) b.onclick = function () { go('/games'); route(); };
+      }
+
+      ask();
+    }
+  };
+
+  /* ---------- نضيف الكروت لصفحة الألعاب ---------- */
+  var base5 = views['/games'];
+  views['/games'] = function (root) {
+    base5(root);
+    var n = 0;
+    (function wait() {
+      if (!document.body.contains(root)) return;
+      var first = root.querySelector('[data-game],[data-g2],[data-g3],[data-g4]');
+      if (!first) { if (++n < 90) setTimeout(wait, 120); return; }
+      if (root.querySelector('#g5-list')) return;
+      var box = document.createElement('div');
+      box.id = 'g5-list';
+      var A = LIST5().slice(0, 5), B = LIST5().slice(5);
+      function cards(arr, attr) {
+        return arr.map(function (g) {
+          return '<button class="option" data-' + attr + '="' + g.id + '" style="text-align:start;margin-bottom:10px">' +
+            '<div class="row between"><span style="font-size:20px">' + g.icon + ' <b>' + esc(g.name) + '</b></span>' +
+            '<span class="pill">' + esc(g.note) + '</span></div></button>';
+        }).join('');
+      }
+      box.innerHTML = '<h3 style="margin:18px 0 8px">' + t('Listening and speaking', 'سمع وكلام') + '</h3>' + cards(A, 'g5') +
+        '<h3 style="margin:18px 0 8px">' + t('Party games', 'ألعاب القعدة') + '</h3>' + cards(B, 'g5');
+      first.parentNode.appendChild(box);
+      box.querySelectorAll('[data-g5]').forEach(function (b) {
+        b.onclick = function () { start5(b.getAttribute('data-g5'), root); };
+      });
+    })();
+  };
+  views['/games'].__g5 = 1;
+  window.__g5ok = true;
+})();
+
+} catch (e) { try { window.__g5err = String(e && e.message || e); } catch (x) {} }
+
+
 
 })();
 </script>
