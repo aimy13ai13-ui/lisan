@@ -8784,7 +8784,7 @@ function route() {
   var parts = hash.split('/').filter(Boolean);
   var key = parts.length ? '/' + parts[0] : '/';
   var arg = parts.length > 1 ? parts[1] : '';
-  if (S.user && needsInstall() && key !== '/install') {
+  if (S.user && needsInstall() && key !== '/install' && key !== '/reset' && key !== '/link-error') {
     if (location.hash !== '#/install') { location.hash = '#/install'; return; }
   }
   var fn = views[key] || views['/'];
