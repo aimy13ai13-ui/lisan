@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-n';
+var LISAN_BUILD = '2026-12-23-o';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -12420,7 +12420,18 @@ try {
     else p[field] = (p[field] || 0) + 1;
     save(o);
   }
-  window.__weekTouch = function () { bump('d'); };
+  function weekOf(dstr) { try { return window.__restWeek(dstr); } catch (e) { return ''; } }
+  /* أول مرة: بنزرع أيام الأسبوع الحالية للبروفايل الشغال من نشاطه الحقيقي */
+  function seedMine() {
+    var o = load(), k = pid();
+    if (o.p[k]) return;
+    var days = [];
+    try { days = JSON.parse(localStorage.getItem('lisan.activityDays') || '[]'); } catch (e) {}
+    o.p[k] = { d: (days || []).filter(function (d) { return weekOf(d) === o.w; }), g: 0, w: 0 };
+    save(o);
+  }
+  try { seedMine(); } catch (e) {}
+  window.__weekTouch = function () { seedMine(); bump('d'); };
   window.__weekGame = function () { bump('g'); };
   window.__weekWord = function () { bump('w'); };
 
@@ -12474,6 +12485,11 @@ try {
         return { name: pr.display_name || '', days: (s.d || []).length, games: s.g || 0, words: s.w || 0 };
       });
       if (rows.length < 1) { host.innerHTML = '<p class="tiny">لسه مفيش بيانات الأسبوع ده.</p>'; return; }
+      /* لو البروفايل الشغال محفوظ بمفتاح الحساب (قبل ما يختار شخصية) */
+      if (S.user && o.p[S.user.id] && rows.every(function (r) { return !r.days && !r.games && !r.words; })) {
+        var s0 = o.p[S.user.id];
+        rows[0].days = (s0.d || []).length; rows[0].games = s0.g || 0; rows[0].words = s0.w || 0;
+      }
       var max = function (k) { var m = 1; rows.forEach(function (r) { if (r[k] > m) m = r[k]; }); return m; };
       var md = max('days'), mg = max('games'), mw = max('words');
       var bar = function (v, m, c) {
