@@ -12043,6 +12043,61 @@ try {
 })();
 } catch (e) { try { window.__otperr = String(e && e.message || e); } catch (x) {} }
 
+try {
+/* ============================================================
+   تفرقة واضحة: إيه اللي بيتداس وإيه اللي نص ثابت
+   ============================================================ */
+(function () {
+  if (window.__affordReady) return;
+  window.__affordReady = 1;
+  var CSS = '' +
+    /* النص الثابت: هادي، من غير إطار ولا خلفية ولا شكل زرار */
+    'h1,h2,h3,h4,p,li,label,span.muted,.muted,.tiny,.inv-sub,.inv-foot{text-underline-offset:2px}' +
+    '.card p,.card h1,.card h2,.card h3,.card li{color:inherit}' +
+    'p.muted,.muted{color:color-mix(in srgb,currentColor 62%,transparent)!important}' +
+    '.tiny{color:color-mix(in srgb,currentColor 55%,transparent)}' +
+    /* الزراير: مساحة لمس ٤٤px + حالة مضغوط + معطّل */
+    'button.btn,.btn{min-height:44px!important;border-radius:14px!important;transition:transform .08s ease,filter .15s ease,opacity .15s ease!important}' +
+    'button.btn:active,.btn:active{transform:scale(.975)!important;filter:brightness(.93)!important}' +
+    'button.btn:disabled,.btn:disabled,.btn[disabled]{opacity:.42!important;filter:grayscale(.35)!important;box-shadow:none!important}' +
+    'button.option,.option{min-height:48px!important;border-radius:14px!important;transition:transform .08s ease,filter .15s ease!important}' +
+    'button.option:active,.option:active{transform:scale(.985)!important;filter:brightness(.95)!important}' +
+    /* كل عنصر بيتداس: مؤشر واضح */
+    'button,[role="button"],a,.option,.lv-chip,.pill[role="button"]{cursor:pointer}' +
+    'button:focus-visible,a:focus-visible,.option:focus-visible{outline:2.5px solid var(--brand,#0a9)!important;outline-offset:2px!important}' +
+    /* اللينكات: لون التطبيق + خط تحت */
+    'a:not(.btn):not(.option){color:var(--brand,#0a8a63)!important;text-decoration:underline!important;text-decoration-thickness:1.5px!important;text-underline-offset:3px!important}' +
+    'a:not(.btn):not(.option):active{opacity:.7}' +
+    /* أيقونات بتتداس: دايرة بخلفية مختلفة */
+    '#cast-mate .cast-face{box-shadow:0 0 0 2px rgba(0,150,130,.28),0 6px 16px rgba(0,0,0,.10)!important}' +
+    '.appbar a,.appbar button{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px!important;background:rgba(0,0,0,.045)!important}' +
+    '.appbar a:active,.appbar button:active{background:rgba(0,0,0,.10)!important}' +
+    /* الكروت اللي بتتداس لازم تبان كارت، واللي مش بتتداس تبان نص */
+    '.card{box-shadow:0 1px 2px rgba(0,0,0,.04)}' +
+    'button.card,.card[role="button"]{border:1.5px solid rgba(0,150,130,.35)!important;box-shadow:0 4px 14px rgba(0,0,0,.06)!important}' +
+    /* الشيبس والتابات */
+    '.lv-chip{min-height:36px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;border-radius:99px}' +
+    '.lv-chip.now{background:rgba(0,150,130,.16)!important;box-shadow:inset 0 0 0 1.5px rgba(0,150,130,.5)}' +
+    /* الوضع الغامق */
+    '@media (prefers-color-scheme: dark){' +
+    '.appbar a,.appbar button{background:rgba(255,255,255,.09)!important}' +
+    '.appbar a:active,.appbar button:active{background:rgba(255,255,255,.18)!important}' +
+    'button.card,.card[role="button"]{border-color:rgba(120,230,200,.4)!important}' +
+    '}' +
+    'html[data-theme="dark"] .appbar a,html[data-theme="dark"] .appbar button{background:rgba(255,255,255,.09)!important}' +
+    'html[data-theme="dark"] p.muted,html[data-theme="dark"] .muted{color:rgba(255,255,255,.62)!important}' +
+    'html[data-theme="dark"] .tiny{color:rgba(255,255,255,.55)!important}' +
+    'html[data-theme="dark"] a:not(.btn):not(.option){color:#5fd3b0!important}';
+  try {
+    var s = document.createElement('style');
+    s.id = 'afford-css';
+    s.textContent = CSS;
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();
+} catch (e) { try { window.__afforderr = String(e && e.message || e); } catch (x) {} }
+
+
 
 
 })();
