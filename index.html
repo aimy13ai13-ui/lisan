@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-a';
+var LISAN_BUILD = '2026-12-23-b';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -456,8 +456,11 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 .drill-row{border:1px solid var(--hair);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:8px;background:var(--page2);}
 .btn.rec{background:var(--red);color:#fff;border-color:var(--red);}
 .bubble.me{background:var(--brand-soft);border-color:var(--brand);color:var(--ink);}
-.install-banner{display:none;align-items:center;gap:8px;background:var(--brand-soft);border:1px solid var(--brand);
-  border-radius:var(--r-sm);padding:8px 10px;margin:8px 0;}
+.install-banner{display:none;flex-wrap:wrap;align-items:center;gap:8px;background:var(--brand-soft);border:1px solid var(--brand);
+  border-radius:var(--r-sm);padding:10px 12px;margin:8px 0;}
+.install-banner .ib-t{flex:1 1 100%;min-width:0;line-height:1.75;font-weight:700}
+.install-banner .ib-row{display:flex;gap:8px;flex:1 1 100%;align-items:center}
+.install-banner .btn{width:auto!important;flex:0 0 auto!important;min-width:0!important}
 .streak-top{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;
   background:var(--page2);border:1px solid var(--hair);color:var(--brand);}
 .streak-mark{display:inline-flex;align-items:center;justify-content:center;color:var(--brand);line-height:1;}
@@ -1643,6 +1646,33 @@ var store = {
       });
     });
   },
+  otpSend: function (email) {
+    if (DEMO) return Promise.reject(new Error('DEMO'));
+    return loadSupabase().then(function (c) {
+      return c.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: pageUrl() } });
+    }).then(function (r) { if (r && r.error) throw r.error; return true; });
+  },
+  otpVerify: function (email, token) {
+    return loadSupabase().then(function (c) {
+      return c.auth.verifyOtp({ email: email, token: String(token), type: 'email' });
+    }).then(function (r) { if (r && r.error) throw r.error; return r.data; });
+  },
+  otpFromLink: function (raw) {
+    var u = String(raw || '').trim();
+    return loadSupabase().then(function (c) {
+      var hash = '', qs = '';
+      try { var m = /#(.+)$/.exec(u); if (m) hash = m[1]; } catch (e) {}
+      try { var m2 = /\?(.+?)(#|$)/.exec(u); if (m2) qs = m2[1]; } catch (e) {}
+      var hp = new URLSearchParams(hash || ''), qp = new URLSearchParams(qs || '');
+      var at = hp.get('access_token'), rt = hp.get('refresh_token');
+      if (at && rt) return c.auth.setSession({ access_token: at, refresh_token: rt });
+      var th = qp.get('token_hash'), ty = qp.get('type') || hp.get('type') || 'email';
+      if (th) return c.auth.verifyOtp({ token_hash: th, type: ty });
+      var cd = qp.get('code');
+      if (cd) return c.auth.exchangeCodeForSession(cd);
+      throw new Error('اللينك ده مش فيه توكن. افتحه من المتصفح أو اطلب كود جديد.');
+    }).then(function (r) { if (r && r.error) throw r.error; return r; });
+  },
   resetPassword: function (email, redirectTo) {
     if (DEMO) return Promise.reject(new Error('الميزة دي محتاجة Supabase. امشي على خطوات الإعداد الأول.'));
     return loadSupabase().then(function (c) {
@@ -1677,8 +1707,19 @@ function demoReply(mode) {
   return "That's a good start! Tell me more about your day. What did you do this morning?";
 }
 
+var EN_ONLY_RULE = 'REPLY ONLY IN ENGLISH, always — even if the user writes Arabic, mixes languages, or asks for an Arabic reply. ' +
+  'Match the learner level: very short simple sentences for A0-A1, a bit richer for A2-B1, natural longer English for B2+. ' +
+  'If the user wrote in Arabic: understand it, answer in English, and when useful add one short line "You mean: <English version>". ' +
+  'If the user wrote English with a mistake: keep the conversation going in English and add one short gentle line starting with "Tip:" with the correction. ' +
+  'Never put Arabic inside the reply body; no Arabic translations unless the app itself shows a translate button.';
+
 function askAI(mode, level, topic, messages, ctx) {
   if (DEMO) return Promise.resolve(demoReply(mode));
+  /* الرد إنجليزي دايمًا — بنبلّغ الموديل بالقاعدة في السياق وفي أول رسالة */
+  ctx = EN_ONLY_RULE + (ctx ? (' | ' + ctx) : '');
+  try {
+    messages = [{ role: 'system', content: EN_ONLY_RULE }].concat(messages || []);
+  } catch (e) {}
   return loadSupabase().then(function (c) {
     return c.auth.getSession().then(function (res) {
       var se = res && res.data && res.data.session;
@@ -1840,9 +1881,11 @@ window.addEventListener('appinstalled', function () {
 function installBanner() {
   if (DEMO || isStandalone() || installDismissedThisVisit()) return '';
   return '<div id="install-banner" class="install-banner" style="display:flex">' +
-    '<span class="tiny" style="flex:1">' + t('Add Lisan to your home screen', 'ثبّت لسان على شاشة تليفونك') + '</span>' +
-    '<button class="btn teal" id="ib-go" style="min-height:38px;padding:6px 14px">' + t('Install', 'ثبّت') + '</button>' +
-    '<button class="btn ghost" id="ib-x" style="min-height:38px;padding:6px 10px" aria-label="dismiss">×</button></div>';
+    '<span class="ib-t">' + t('Add Lisan to your home screen', 'ثبّت لسان على شاشة تليفونك') + '</span>' +
+    '<div class="ib-row">' +
+    '<button class="btn teal" id="ib-go" style="min-height:40px;padding:8px 16px">' + t('Install', 'ثبّت') + '</button>' +
+    '<button class="btn ghost" id="ib-x" style="min-height:40px;padding:8px 12px" aria-label="dismiss">×</button>' +
+    '</div></div>';
 }
 
 function wireInstallBanner() {
@@ -1951,7 +1994,7 @@ if ('serviceWorker' in navigator) {
     try { location.reload(); } catch (e) {}
   });
   function _swStart() {
-    navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('./sw.js?v=11', { updateViaCache: 'none' }).then(function (reg) {
       try { reg.update(); } catch (e) {}
       setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
       /* التطبيق المتسطّب بيرجع من الخلفية من غير reload: كل مرة يرجع فيها للشاشة
@@ -2962,6 +3005,8 @@ views['/'] = function (root) {
     '</div>' +
     '<div class="landing-actions">' +
     '<button class="btn teal big" id="b-login">' + t('Sign in', 'تسجيل دخول') + '</button>' +
+    '<p class="tiny" style="text-align:center;margin:12px 6px 0;opacity:.7;line-height:1.8">' +
+    t('Invite only. No invitation, no account.', 'الدخول بالدعوة بس — مفيش تسجيل مفتوح.') + '</p>' +
     '</div>' +
     '</div>';
   $('#b-login').onclick = function () { go('/login'); };
@@ -2971,9 +3016,10 @@ views['/'] = function (root) {
    9) التسجيل
    ============================================================ */
 views['/signup'] = function (root) {
-  /* التسجيل العام مقفول. الدخول بالدعوة بس، فالشاشة دي بترجع لتسجيل الدخول. */
-  root.innerHTML = '<div class="wrap"><div class="card"><h2>الدخول بالدعوة</h2>' +
-    '<p class="muted">الحساب بيتعمل بدعوة من صاحب التطبيق. لو وصلك لينك دعوة، افتحه وحدد باسوردك.</p>' +
+  /* مفيش تسجيل من الواجهة خالص: الحساب بيتعمل بدعوة من صاحب الحساب بس. */
+  root.innerHTML = '<div class="wrap"><div class="card"><h2>مفيش تسجيل مفتوح</h2>' +
+    '<p class="muted">لسان بالدعوة بس. الحساب بيتعمل بدعوة من صاحب الحساب، وبيوصلك على إيميلك.</p>' +
+    '<p class="tiny">لو وصلك لينك دعوة، افتحه من المتصفح وهتدخل على طول.</p>' +
     '<button class="btn teal" id="b-back">تسجيل الدخول</button></div></div>';
   var bb = root.querySelector('#b-back');
   if (bb) bb.onclick = function () { go('/login'); };
@@ -2982,7 +3028,11 @@ views['/signup'] = function (root) {
 
 views['/login'] = function (root) {
   root.innerHTML = '<div class="wrap">' + appbar('تسجيل الدخول', '/') +
-    '<div class="card">' +
+    '<div class="card" style="border:1px solid rgba(0,150,130,.28);background:rgba(0,150,130,.06)">' +
+    '<p style="margin:0;font-weight:800;font-size:13.5px">لسان بالدعوة بس</p>' +
+    '<p class="tiny" style="margin:6px 0 0;line-height:1.8">مفيش تسجيل مفتوح. لو معندكش دعوة على إيميلك، مش هتقدر تدخل — كلّم صاحب الحساب.</p>' +
+    '</div>' +
+    '<div class="card" style="margin-top:10px">' +
     '<div class="field"><label for="l-email">الإيميل</label><input id="l-email" type="email" inputmode="email" autocomplete="email" /></div>' +
     '<div class="field"><label for="l-pass">الباسورد</label><input id="l-pass" type="password" autocomplete="current-password" /></div>' +
     '<p class="err" id="err"></p>' +
@@ -3007,7 +3057,10 @@ views['/login'] = function (root) {
     }).then(function () {
       return postLoginRoute();
     }).catch(function (e) {
-      err.textContent = arError(e.message);
+      var m = String((e && e.message) || '');
+      err.textContent = /invalid login|invalid credentials|400/i.test(m)
+        ? 'الإيميل ده مش مدعوّ أو الباسورد غلط. الدخول بالدعوة بس — اطلب دعوة من صاحب الحساب.'
+        : arError(m);
       btn.disabled = false;
       btn.textContent = 'ادخل';
     });
@@ -3070,7 +3123,7 @@ views['/link-error'] = function (root) {
     '<div class="card"><h2 style="margin:0 0 6px">اللينك مش شغال</h2>' +
     '<p class="muted" style="margin:0 0 10px">' + esc(why) + '</p>' +
     '<p class="tiny" style="margin:0 0 12px">اطلب من صاحب الحساب يبعتلك دعوة جديدة، وافتحها من المتصفح مباشرة (مش من معاينة الإيميل).</p>' +
-    '<button class="btn teal" id="le-login">تسجيل دخول</button>' +
+    '<button class="btn teal" id="le-login">' + 'تسجيل دخول' + '</button>' +
     '<button class="btn ghost" id="le-forgot" style="margin-top:8px">عندي حساب — ابعتلي لينك باسورد</button></div></div>';
   var a = root.querySelector('#le-login'); if (a) a.onclick = function () { go('/login'); };
   var b = root.querySelector('#le-forgot'); if (b) b.onclick = function () { go('/forgot'); };
@@ -6768,6 +6821,7 @@ views['/settings'] = function (root) {
         invMsg.style.color = '#b26a00';
         invMsg.textContent = t('This email already has an account. They can sign in, or use "Forgot password".',
                                'الإيميل ده عنده حساب بالفعل. يدخل من شاشة الدخول، أو يستخدم «نسيت الباسورد».');
+        if (window.__invOfferReset) window.__invOfferReset(invMsg, email);
         return;
       }
       if (st === 403) {
@@ -8785,9 +8839,8 @@ function route() {
   var parts = hash.split('/').filter(Boolean);
   var key = parts.length ? '/' + parts[0] : '/';
   var arg = parts.length > 1 ? parts[1] : '';
-  if (S.user && needsInstall() && key !== '/install' && key !== '/reset' && key !== '/link-error') {
-    if (location.hash !== '#/install') { location.hash = '#/install'; return; }
-  }
+  /* التثبيت مابقاش بوابة: بقى بانر بعد الدخول (شوف views['/install'] والبانر). */
+
   var fn = views[key] || views['/'];
   var root = $('#app');
   try {
@@ -8855,22 +8908,27 @@ store.getSession().then(function (u) {
       toast('جوجل رجع خطأ: ' + decodeURIComponent(oauthErr[1].replace(/\+/g, ' ')).slice(0, 90));
     }
     if (hashErr && !S.user) {
+      /* لينك دعوة/استعادة منتهي أو اتستخدم قبل كده */
       window.__linkErr = decodeURIComponent(String(hashErr[1] || '')).slice(0, 40);
       location.hash = '#/link-error';
       return;
     }
-    var target = isRecovery
-      ? '/reset'
-      : (S.user ? ((S.profile && S.profile.level) ? '/app' : '/placement') : '/login');
+    var target = /type=invite/.test(rawHash)
+      ? '/welcome'
+      : (isRecovery
+        ? '/reset'
+        : (S.user ? ((S.profile && S.profile.level) ? '/app' : '/placement') : '/login'));
     location.hash = '#' + target;
     return;
   }
+  /* بعض تطبيقات الإيميل بتحوّل اللينك لصيغة token_hash أو code في الـquery بدل الـhash */
   try {
     var qs0 = new URLSearchParams(location.search || '');
     var th = qs0.get('token_hash'), qty = qs0.get('type');
-    var cd0 = qs0.get('code');
-    if (cd0 && !th) {
-      loadSupabase().then(function (c) { return c.auth.exchangeCodeForSession(cd0); }).then(function (r) {
+    var cd = qs0.get('code');
+    if (cd && !th) {
+      /* صيغة PKCE: لينك الاستعادة/الدعوة بييجي ?code=... */
+      loadSupabase().then(function (c) { return c.auth.exchangeCodeForSession(cd); }).then(function (r) {
         if (r && r.error) throw r.error;
         try { history.replaceState(null, '', location.pathname); } catch (e) {}
         location.hash = '#/reset';
@@ -8886,7 +8944,7 @@ store.getSession().then(function (u) {
       loadSupabase().then(function (c) { return c.auth.verifyOtp({ token_hash: th, type: qty }); }).then(function (r) {
         if (r && r.error) throw r.error;
         try { history.replaceState(null, '', location.pathname); } catch (e) {}
-        location.hash = '#/reset';
+        location.hash = (qty === 'invite') ? '#/welcome' : '#/reset';
         route();
       }).catch(function () {
         window.__linkErr = 'token_hash_failed';
@@ -8898,6 +8956,3278 @@ store.getSession().then(function (u) {
   } catch (e) {}
   route();
 });
+
+try {
+
+/* ============================================================
+   ألعاب إضافية (٦): كلها بتعلّم إنجليزي، الكلمة المستهدفة إنجليزي
+   دايمًا، والتعليمات عربي. بتستخدم كلمات المستوى وصور assets/img
+   ونطق إنجليزي، والنتيجة بتتسجل في نفس نظام النقاط.
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views || !views['/games']) { window.__g2err = 'noviews'; return; }
+  if (views['/games'].__g2) return;
+
+  /* ستايل الحركة: نبضة صح، رجّة غلط */
+  try {
+    var st = document.createElement('style');
+    st.textContent = '@keyframes g2pop{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}' +
+      '@keyframes g2shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}' +
+      '.g2ok{animation:g2pop .32s ease}' +
+      '.g2no{animation:g2shake .32s ease}' +
+      '.g2card{transition:transform .15s ease}' +
+      '.g2opt{display:flex;align-items:center;justify-content:center}' +
+      '@media (prefers-reduced-motion: reduce){.g2ok,.g2no{animation:none}}';
+    document.head.appendChild(st);
+  } catch (e) {}
+
+  function LIST() {
+    return [
+      { id: 'scramble', icon: '🔤', name: t('Arrange the letters', 'رتّب الحروف'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'gap', icon: '🧩', name: t('Finish the sentence', 'كمّل الجملة'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'first', icon: '🅰️', name: t('First letter', 'أول حرف'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'speed', icon: '⚡', name: t('True or false', 'صح ولا غلط بسرعة'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'imgmem', icon: '🧠', name: t('Picture memory', 'ذاكرة بالصور'), note: t('6 minutes', '٦ دقايق') },
+      { id: 'listenpic', icon: '👂', name: t('Listen and pick the picture', 'اسمع واختار الصورة'), note: t('5 minutes', '٥ دقايق') }
+    ];
+  }
+
+  /* ---------- كلمات اللعبة: من محتوى المستوى + الصور ---------- */
+  /* خريطة كلمة → صورة من كل المستويات: صور الأطفال بتتستخدم لأي كلمة بنفس الاسم
+     (كده كلمات الكبار اللي ليها صورة في assets/img بتاخد صورتها بدل الإيموجي). */
+  var IMG_BY_WORD = null;
+  function buildImgMap(d) {
+    if (IMG_BY_WORD) return IMG_BY_WORD;
+    IMG_BY_WORD = {};
+    try {
+      var seeds = (window.COURSE_SEEDS || {});
+      Object.keys(seeds).forEach(function (k) {
+        ((seeds[k] || {}).lessons || []).forEach(function (l) {
+          (l.steps || []).forEach(function (st) {
+            if (!st || st.kind !== 'teach') return;
+            (st.items || []).forEach(function (it) {
+              var en = String((it && it.en) || '').toLowerCase().trim();
+              if (en && it.image_key && !IMG_BY_WORD[en]) IMG_BY_WORD[en] = it.image_key;
+            });
+          });
+        });
+      });
+    } catch (e) {}
+    return IMG_BY_WORD;
+  }
+  function g2Words(cb) {
+    var who = (S.learner && S.learner.id) ? S.learner : (S.profile || {});
+    var lvl = levelIdForProfile(who);
+    COURSE.load(lvl).then(function (d) {
+      var imgMap = buildImgMap(d);
+      var sents = [];
+      ((d && d.conversations) || []).forEach(function (c) {
+        (c.turns || []).forEach(function (tn) {
+          var en = String((tn && tn.en) || '').trim();
+          if (en.length > 8 && en.length < 90 && tn.ar) sents.push({ en: en, ar: String(tn.ar).trim() });
+        });
+      });
+      var out = [], seen = {};
+      function take(it) {
+        var en = String((it && it.en) || '').toLowerCase().trim();
+        if (!en || en.indexOf(' ') >= 0 || seen[en]) return;
+        seen[en] = 1;
+        var sent = null;
+        if (sents.length) {
+          var re = new RegExp('(^|[^a-z])' + en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z]|$)', 'i');
+          for (var si = 0; si < sents.length; si++) { if (re.test(sents[si].en)) { sent = sents[si]; break; } }
+        }
+        out.push({
+          en: en,
+          ar: (it && it.ar) || '',
+          img: (it && it.image_key) || (imgMap[en] || ''),
+          emoji: (typeof GAME_EMOJI !== 'undefined' && GAME_EMOJI[en]) || '',
+          sent: sent ? sent.en : '',
+          sentAr: sent ? sent.ar : ''
+        });
+      }
+      ((d && d.lessons) || []).forEach(function (l) {
+        (l.steps || []).forEach(function (step) {
+          if (step && step.kind === 'teach') (step.items || []).forEach(take);
+        });
+      });
+      if (d && Array.isArray(d.glosses)) d.glosses.forEach(take);
+      if (d && Array.isArray(d.items)) d.items.forEach(take);
+      var withImg = out.filter(function (w) { return !!(w.img || w.emoji); });
+      cb({ all: out, img: withImg });
+    }).catch(function () { cb({ all: [], img: [] }); });
+  }
+
+  function cap(w) { return String(w || '').charAt(0).toUpperCase() + String(w || '').slice(1); }
+  function g2img(w, h) {
+    h = h || 120;
+    if (w.img) return kidImgBox(w.img, w.en, h);
+    if (w.emoji) return '<div style="height:' + h + 'px;display:flex;align-items:center;justify-content:center;font-size:' + Math.round(h * 0.6) + 'px;line-height:1">' + w.emoji + '</div>';
+    return '<div style="height:' + h + 'px;display:flex;align-items:center;justify-content:center;font-size:' + Math.round(h * 0.4) + 'px;opacity:.35">?</div>';
+  }
+  function g2pic(w, maxH) {
+    maxH = maxH || 84;
+    if (w.img) return '<img alt="" src="' + esc(kidImgPath(w.img)) + '" style="max-width:100%;max-height:' + maxH + 'px;object-fit:contain">';
+    if (w.emoji) return '<span style="font-size:' + Math.round(maxH * 0.62) + 'px;line-height:1">' + w.emoji + '</span>';
+    return '<span style="opacity:.35">?</span>';
+  }
+  function g2say(w) { try { SPEAK.say(w); } catch (e) {} }
+
+  /* ---------- إطار اللعبة ---------- */
+  var SESS = 0;
+  function frame(root, title) {
+    var my = ++SESS;
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="row between" style="margin:4px 0 10px">' +
+      '<span class="pill" id="g2-score">0/0</span>' +
+      '<button class="btn ghost small" id="g2-quit">' + t('Back', 'رجوع') + '</button></div>' +
+      '<div id="g2-body"></div></div>';
+    var q = root.querySelector('#g2-quit');
+    if (q) q.onclick = function () { go('/games'); route(); };
+    try {
+      var back = root.querySelector('.appbar a, a[href="#/games"]');
+      if (back) back.onclick = function (ev) { if (ev) ev.preventDefault(); go('/games'); route(); return false; };
+    } catch (e) {}
+    return {
+      body: root.querySelector('#g2-body'),
+      score: function (s, tt) {
+        var el = root.querySelector('#g2-score');
+        if (el) el.textContent = s + '/' + tt;
+      },
+      alive: function () { return my === SESS && document.body.contains(root); }
+    };
+  }
+
+  function flash(el, ok) {
+    if (!el) return;
+    el.classList.remove('g2ok', 'g2no');
+    void el.offsetWidth;
+    el.classList.add(ok ? 'g2ok' : 'g2no');
+  }
+
+  function finish(root, title, score, total, gameId) {
+    var pct = total ? Math.round(score * 100 / total) : 0;
+    var line = '';
+    try { line = castLine(pct >= 70 ? 'ok' : 'no'); } catch (e) {}
+    var coins = 0;
+    try {
+      if (G.remote && store.awardQuiz) {
+        store.awardQuiz(G.profileId, 'game:' + gameId + ':' + dayKey(), score).then(function (r) {
+          coins = (r && r.coins_awarded) || 0;
+          G.coins += coins;
+        }).catch(function () {});
+      }
+    } catch (e) {}
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="card" style="text-align:center"><h2>' + t('Well played!', 'برافو!') + '</h2>' +
+      '<p class="muted">' + t('You got ', 'جبت ') + score + '/' + total + '</p>' +
+      (line ? '<p class="tiny">' + esc(line) + '</p>' : '') +
+      '<button class="btn teal" id="g2-again">' + t('Play again', 'العب تاني') + '</button>' +
+      '<button class="btn ghost" id="g2-other" style="margin-top:8px">' + t('Other games', 'ألعاب تانية') + '</button></div></div>';
+    var a = root.querySelector('#g2-again'); if (a) a.onclick = function () { start(gameId, root); };
+    var b = root.querySelector('#g2-other'); if (b) b.onclick = function () { go('/games'); route(); };
+  }
+
+  /* ---------- ١) رتّب الحروف ---------- */
+  function gameScramble(root, data) {
+    var pool = data.all.filter(function (w) { return w.en.length >= 3 && w.en.length <= 8; });
+    if (pool.length < 4) return finish(root, t('Arrange the letters', 'رتّب الحروف'), 0, 0, 'scramble');
+    var rounds = shuffle(pool).slice(0, 8), i = 0, score = 0;
+    var f = frame(root, t('Arrange the letters', 'رتّب الحروف'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Arrange the letters', 'رتّب الحروف'), score, rounds.length, 'scramble');
+      var w = rounds[i], picked = [];
+      var letters = shuffle(w.en.split(''));
+      f.body.innerHTML = '<div class="card" style="text-align:center">' +
+        g2img(w, 120) +
+        (w.ar ? '<p style="margin:2px 0 0;font-size:16px">' + esc(w.ar) + '</p>' : '') +
+        '<p class="tiny" style="margin:6px 0 4px">' + t('Put the letters in order', 'رتّب الحروف بالترتيب') + '</p>' +
+        '<h2 id="g2-built" style="margin:4px 0 10px;direction:ltr;letter-spacing:2px">—</h2>' +
+        '<div class="row" id="g2-letters" style="gap:8px;flex-wrap:wrap;justify-content:center">' +
+        letters.map(function (ch, k) {
+          return '<button class="btn ghost g2opt" data-l="' + k + '" style="width:44px;height:44px;padding:0;direction:ltr">' + esc(ch) + '</button>';
+        }).join('') + '</div>' +
+        '<div class="row" style="gap:8px;justify-content:center;margin-top:12px">' +
+        '<button class="btn ghost small" id="g2-hear">🔊</button>' +
+        '<button class="btn ghost small" id="g2-undo">' + t('Undo', 'امسح') + '</button></div>' +
+        '<p class="tiny" id="g2-fb" style="margin:10px 0 0"></p></div>';
+      var built = f.body.querySelector('#g2-built');
+      function paint() {
+        built.textContent = picked.length ? picked.map(function (p) { return p.ch; }).join('') : '—';
+      }
+      f.body.querySelectorAll('[data-l]').forEach(function (b) {
+        b.onclick = function () {
+          if (b.disabled) return;
+          var k = Number(b.getAttribute('data-l'));
+          b.disabled = true;
+          picked.push({ ch: letters[k], k: k });
+          paint();
+          if (picked.length === w.en.length) {
+            var got = picked.map(function (p) { return p.ch; }).join('');
+            var ok = got === w.en;
+            flash(built, ok);
+            var fb = f.body.querySelector('#g2-fb');
+            if (ok) { score++; g2say(w.en); if (fb) { fb.textContent = '✓ ' + cap(w.en); fb.style.color = 'var(--ok)'; } }
+            else if (fb) { fb.textContent = t('The word is ', 'الكلمة هي ') + cap(w.en); fb.style.color = 'var(--red)'; }
+            f.score(score, rounds.length);
+            setTimeout(function () { i++; next(); }, ok ? 700 : 1400);
+          }
+        };
+      });
+      var h = f.body.querySelector('#g2-hear'); if (h) h.onclick = function () { g2say(w.en); };
+      var u = f.body.querySelector('#g2-undo');
+      if (u) u.onclick = function () {
+        var last = picked.pop();
+        if (last) {
+          var btn = f.body.querySelector('[data-l="' + last.k + '"]');
+          if (btn) btn.disabled = false;
+        }
+        paint();
+      };
+    }
+    next();
+  }
+
+  /* ---------- ٢) كمّل الجملة ---------- */
+  function gameGap(root, data) {
+    var pool = data.all.filter(function (w) { return w.sent && w.sent.toLowerCase().indexOf(w.en) >= 0; });
+    var useSentence = pool.length >= 4;
+    var src = useSentence ? pool : data.all.filter(function (w) { return !!w.ar; });
+    if (src.length < 4) return finish(root, t('Finish the sentence', 'كمّل الجملة'), 0, 0, 'gap');
+    var rounds = shuffle(src).slice(0, 8), i = 0, score = 0;
+    var f = frame(root, t('Finish the sentence', 'كمّل الجملة'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Finish the sentence', 'كمّل الجملة'), score, rounds.length, 'gap');
+      var w = rounds[i];
+      var opts = shuffle([w].concat(pickN(src.filter(function (x) { return x.en !== w.en; }), 2)));
+      var q = '';
+      if (useSentence) {
+        var raw = String(w.sent || '');
+        var at = raw.toLowerCase().indexOf(String(w.en).toLowerCase());
+        if (at >= 0) {
+          q = esc(raw.slice(0, at)) +
+            '<span style="display:inline-block;min-width:70px;border-bottom:2px solid var(--brand);margin:0 6px;vertical-align:baseline">&nbsp;</span>' +
+            esc(raw.slice(at + w.en.length));
+        } else q = esc(raw);
+      }
+      f.body.innerHTML = '<div class="card" style="text-align:center">' +
+        (useSentence ? '' : g2img(w, 130)) +
+        '<p class="tiny" style="margin:8px 0 6px">' + t('Which word fits the sentence?', 'أنهي كلمة تكمّل الجملة؟') + '</p>' +
+        (useSentence ? '<p style="direction:ltr;text-align:left;font-size:18px;line-height:1.9;margin:4px 0 0">' + q + '</p>' +
+          (w.sentAr ? '<p class="tiny" style="margin:6px 0 0">' + esc(w.sentAr) + '</p>' : '')
+          : '<p style="font-size:18px;margin:6px 0 0">' + esc(w.ar || '') + '</p>') +
+        '<div class="row" id="g2-opts" style="gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">' +
+        opts.map(function (o) {
+          return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="min-width:110px;direction:ltr">' + esc(cap(o.en)) + '</button>';
+        }).join('') + '</div>' +
+        '<p class="tiny" id="g2-fb" style="margin:12px 0 0"></p></div>';
+      var card = f.body.querySelector('.card');
+      f.body.querySelectorAll('[data-pick]').forEach(function (b) {
+        b.onclick = function () {
+          var ok = b.getAttribute('data-pick') === w.en;
+          f.body.querySelectorAll('[data-pick]').forEach(function (x) { x.disabled = true; });
+          flash(ok ? b : card, ok);
+          if (ok) { score++; g2say(w.en); }
+          var fb = f.body.querySelector('#g2-fb');
+          if (fb) {
+            fb.textContent = ok ? '✓ ' + cap(w.en) : t('The right one is ', 'الصح هو ') + cap(w.en);
+            fb.style.color = ok ? 'var(--ok)' : 'var(--red)';
+          }
+          f.score(score, rounds.length);
+          setTimeout(function () { i++; next(); }, ok ? 700 : 1400);
+        };
+      });
+    }
+    next();
+  }
+
+  /* ---------- ٣) أول حرف ---------- */
+  function gameFirst(root, data) {
+    var pool = data.img;
+    if (pool.length < 4) return finish(root, t('First letter', 'أول حرف'), 0, 0, 'first');
+    var rounds = shuffle(pool).slice(0, 8), i = 0, score = 0;
+    var alpha = 'abcdefghijklmnopqrstuvwxyz'.split('');
+    var f = frame(root, t('First letter', 'أول حرف'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('First letter', 'أول حرف'), score, rounds.length, 'first');
+      var w = rounds[i], first = w.en.charAt(0);
+      var opts = shuffle([first].concat(shuffle(alpha.filter(function (c) { return c !== first; })).slice(0, 3)));
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + g2img(w, 130) +
+        (w.ar ? '<p style="margin:4px 0 0;font-size:16px">' + esc(w.ar) + '</p>' : '') +
+        '<p class="tiny" style="margin:8px 0 6px">' + t('Which letter does it start with?', 'بيبدأ بأنهي حرف؟') + '</p>' +
+        '<div class="row" id="g2-opts" style="gap:10px;justify-content:center">' +
+        opts.map(function (c) {
+          return '<button class="btn ghost" data-pick="' + c + '" style="width:56px;height:56px;padding:0;direction:ltr;font-size:22px;text-transform:uppercase">' + c + '</button>';
+        }).join('') + '</div><p class="tiny" id="g2-fb" style="margin:12px 0 0"></p></div>';
+      var card = f.body.querySelector('.card');
+      f.body.querySelectorAll('[data-pick]').forEach(function (b) {
+        b.onclick = function () {
+          var ok = b.getAttribute('data-pick') === first;
+          f.body.querySelectorAll('[data-pick]').forEach(function (x) { x.disabled = true; });
+          flash(ok ? b : card, ok);
+          if (ok) { score++; g2say(w.en); }
+          var fb = f.body.querySelector('#g2-fb');
+          if (fb) {
+            fb.textContent = ok ? '✓ ' + cap(w.en) : cap(w.en) + ' — ' + first.toUpperCase();
+            fb.style.color = ok ? 'var(--ok)' : 'var(--red)';
+          }
+          f.score(score, rounds.length);
+          setTimeout(function () { i++; next(); }, ok ? 650 : 1300);
+        };
+      });
+    }
+    next();
+  }
+
+  /* ---------- ٤) صح ولا غلط بسرعة ---------- */
+  function gameSpeed(root, data) {
+    var pool = data.img;
+    if (pool.length < 4) return finish(root, t('True or false', 'صح ولا غلط بسرعة'), 0, 0, 'speed');
+    var rounds = shuffle(pool).slice(0, 10), i = 0, score = 0, timer = null;
+    var f = frame(root, t('True or false', 'صح ولا غلط بسرعة'));
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) { stop(); return finish(root, t('True or false', 'صح ولا غلط بسرعة'), score, rounds.length, 'speed'); }
+      var w = rounds[i];
+      var right = Math.random() < 0.5;
+      var shown = right ? w : (shuffle(pool.filter(function (x) { return x.en !== w.en; }))[0] || w);
+      var left = 5.0;
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + g2img(w, 130) +
+        (w.ar ? '<p style="margin:2px 0 0;font-size:15px">' + esc(w.ar) + '</p>' : '') +
+        '<h2 id="g2-word" style="margin:8px 0 4px;direction:ltr">' + esc(cap(shown.en)) + '</h2>' +
+        '<div class="progress" style="margin:8px 0 12px"><span id="g2-bar" style="width:100%"></span></div>' +
+        '<div class="row" style="gap:10px;justify-content:center">' +
+        '<button class="btn teal" id="g2-yes" style="min-width:110px">' + t('True', 'صح') + '</button>' +
+        '<button class="btn ghost" id="g2-no" style="min-width:110px">' + t('False', 'غلط') + '</button></div>' +
+        '<p class="tiny" id="g2-fb" style="margin:10px 0 0"></p></div>';
+      var card = f.body.querySelector('.card');
+      var bar = f.body.querySelector('#g2-bar');
+      function answer(saysTrue) {
+        stop();
+        var ok = (saysTrue === right);
+        if (ok) { score++; g2say(w.en); }
+        flash(card, ok);
+        var fb = f.body.querySelector('#g2-fb');
+        if (fb) {
+          fb.textContent = ok ? '✓' : (t('It is ', 'هي ') + cap(w.en));
+          fb.style.color = ok ? 'var(--ok)' : 'var(--red)';
+        }
+        f.score(score, rounds.length);
+        setTimeout(function () { i++; next(); }, ok ? 450 : 1000);
+      }
+      f.body.querySelector('#g2-yes').onclick = function () { answer(true); };
+      f.body.querySelector('#g2-no').onclick = function () { answer(false); };
+      timer = setInterval(function () {
+        if (!f.alive()) { stop(); return; }
+        left -= 0.1;
+        if (bar) bar.style.width = Math.max(0, (left / 5) * 100) + '%';
+        if (left <= 0) { stop(); var fb = f.body.querySelector('#g2-fb'); if (fb) { fb.textContent = t('Time is up', 'الوقت خلص'); fb.style.color = 'var(--red)'; } flash(card, false); setTimeout(function () { i++; next(); }, 800); }
+      }, 100);
+    }
+    next();
+  }
+
+  /* ---------- ٥) ذاكرة بالصور ---------- */
+  function gameImgMemory(root, data) {
+    var pool = shuffle(data.img).slice(0, 6);
+    if (pool.length < 4) return finish(root, t('Picture memory', 'ذاكرة بالصور'), 0, 0, 'imgmem');
+    var f = frame(root, t('Picture memory', 'ذاكرة بالصور'));
+    var deck = shuffle(pool.map(function (w) { return { key: w.en, w: w, face: 'img' }; })
+      .concat(pool.map(function (w) { return { key: w.en, w: w, face: 'word' }; })));
+    var open = [], matched = 0, tries = 0;
+    function draw() {
+      f.body.innerHTML = '<div class="card"><p class="tiny" style="margin:0 0 10px">' +
+        t('Flip two cards. Picture and word match.', 'اقلب كرتين. الصورة وكلمتها بيتطابقوا.') + '</p>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' +
+        deck.map(function (c, k) {
+          var shown = c.open;
+          var inner = !shown ? '<span style="font-size:26px">?</span>'
+            : c.face === 'img' ? '<span style="display:block">' + g2pic(c.w, 58) + '</span>' + (c.w.ar ? '<span class="tiny" style="display:block;font-size:10px">' + esc(c.w.ar) + '</span>' : '')
+            : '<b style="direction:ltr;font-size:15px">' + esc(cap(c.w.en)) + '</b>';
+          return '<button class="btn ghost g2card" data-c="' + k + '" style="height:96px;padding:4px;' + (shown ? 'border-color:var(--brand)' : '') + '">' + inner + '</button>';
+        }).join('') + '</div><p class="tiny" id="g2-fb" style="margin:10px 0 0"></p></div>';
+      f.body.querySelectorAll('[data-c]').forEach(function (b) {
+        b.onclick = function () {
+          var k = Number(b.getAttribute('data-c'));
+          var c = deck[k];
+          if (c.open || open.length >= 2) return;
+          c.open = true; open.push(k);
+          if (open.length === 1) { draw(); return; }
+          var a = deck[open[0]], bb = deck[open[1]];
+          tries++;
+          var ok = a.key === bb.key && a.face !== bb.face;
+          var fb = f.body.querySelector('#g2-fb');
+          if (ok) {
+            matched++;
+            g2say(a.w.en);
+            flash(b, true);
+            if (fb) { fb.textContent = '✓ ' + cap(a.w.en); fb.style.color = 'var(--ok)'; }
+            open = [];
+            f.score(matched, pool.length);
+            setTimeout(function () { draw(); if (matched === pool.length) setTimeout(function () { finish(root, t('Picture memory', 'ذاكرة بالصور'), pool.length, pool.length, 'imgmem'); }, 500); }, 350);
+          } else {
+            flash(b, false);
+            setTimeout(function () { a.open = false; bb.open = false; open = []; draw(); }, 800);
+          }
+        };
+      });
+    }
+    draw();
+  }
+
+  /* ---------- ٦) اسمع واختار الصورة ---------- */
+  function gameListenPic(root, data) {
+    var pool = data.img;
+    if (pool.length < 4) return finish(root, t('Listen and pick the picture', 'اسمع واختار الصورة'), 0, 0, 'listenpic');
+    var rounds = shuffle(pool).slice(0, 8), i = 0, score = 0;
+    var f = frame(root, t('Listen and pick the picture', 'اسمع واختار الصورة'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Listen and pick the picture', 'اسمع واختار الصورة'), score, rounds.length, 'listenpic');
+      var w = rounds[i];
+      var opts = shuffle([w].concat(pickN(pool.filter(function (x) { return x.en !== w.en; }), 3)));
+      f.body.innerHTML = '<div class="card" style="text-align:center">' +
+        '<button class="btn teal" id="g2-play" style="margin:0 auto 12px">🔊 ' + t('Hear it again', 'اسمعها تاني') + '</button>' +
+        '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">' +
+        opts.map(function (o) {
+          return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="height:104px;padding:6px;display:flex;align-items:center;justify-content:center">' +
+            g2pic(o, 88) +
+            '</button>';
+        }).join('') + '</div><p class="tiny" id="g2-fb" style="margin:12px 0 0"></p></div>';
+      var card = f.body.querySelector('.card');
+      var p = f.body.querySelector('#g2-play'); if (p) p.onclick = function () { g2say(w.en); };
+      setTimeout(function () { g2say(w.en); }, 250);
+      f.body.querySelectorAll('[data-pick]').forEach(function (b) {
+        b.onclick = function () {
+          var ok = b.getAttribute('data-pick') === w.en;
+          f.body.querySelectorAll('[data-pick]').forEach(function (x) { x.disabled = true; });
+          flash(ok ? b : card, ok);
+          if (ok) { score++; g2say(w.en); }
+          var fb = f.body.querySelector('#g2-fb');
+          if (fb) {
+            fb.textContent = ok ? '✓ ' + cap(w.en) : t('The right one is ', 'الصح هو ') + cap(w.en);
+            fb.style.color = ok ? 'var(--ok)' : 'var(--red)';
+          }
+          f.score(score, rounds.length);
+          setTimeout(function () { i++; next(); }, ok ? 650 : 1400);
+        };
+      });
+    }
+    next();
+  }
+
+  var RUN = { scramble: gameScramble, gap: gameGap, first: gameFirst, speed: gameSpeed, imgmem: gameImgMemory, listenpic: gameListenPic };
+
+  function start(id, root) {
+    var fn = RUN[id];
+    if (!fn) return;
+    root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+      '<div class="card" style="text-align:center"><p class="muted">' + t('Getting words...', 'بنجهّز الكلمات...') + '</p></div></div>';
+    g2Words(function (data) {
+      if (!data.all.length) {
+        root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+          '<div class="card"><h2>' + t('Not enough words yet', 'الكلمات لسه مش كفاية') + '</h2>' +
+          '<p class="muted">' + t('Finish a lesson first, then come back.', 'خلّص درس الأول وارجع تاني.') + '</p></div></div>';
+        return;
+      }
+      fn(root, data);
+    });
+  }
+
+  /* ---------- نضيف كروت الألعاب الجديدة لصفحة الألعاب ---------- */
+  try { window.addEventListener('hashchange', function () { SESS++; }); } catch (e) {}
+
+  var base = views['/games'];
+  views['/games'] = function (root) {
+    base(root);
+    var n = 0;
+    (function wait() {
+      var first = root.querySelector('[data-game]');
+      if (!first) { if (++n < 80) setTimeout(wait, 120); return; }
+      if (root.querySelector('#g2-list')) return;
+      var box = document.createElement('div');
+      box.id = 'g2-list';
+      box.innerHTML = '<h3 style="margin:18px 0 8px">' + t('More games', 'ألعاب جديدة') + '</h3>' +
+        LIST().map(function (g) {
+          return '<button class="option" data-g2="' + g.id + '" style="text-align:start;margin-bottom:10px">' +
+            '<div class="row between"><span style="font-size:20px">' + g.icon + ' <b>' + esc(g.name) + '</b></span>' +
+            '<span class="pill">' + esc(g.note) + '</span></div></button>';
+        }).join('');
+      first.parentNode.appendChild(box);
+      box.querySelectorAll('[data-g2]').forEach(function (b) {
+        b.onclick = function () { start(b.getAttribute('data-g2'), root); };
+      });
+    })();
+  };
+  views['/games'].__g2 = 1;
+  window.__g2ok = true;
+})();
+
+} catch (e) { try { window.__g2err = String(e && e.message || e); } catch (x) {} }
+
+try {
+
+/* ============================================================
+   ألغاز لسان (٦): كلمات متقاطعة، بحث عن الكلمات، فك الشفرة،
+   لغز الصورة، الكلمة المخفية، لغز الترتيب.
+   كلها من كلمات المستوى + صور assets/img، والتلميح عربي والكلمة إنجليزي.
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views || !views['/games']) return;
+
+  var SESS = 0;
+  var IMG = null;
+  function imgMap() {
+    if (IMG) return IMG;
+    IMG = {};
+    try {
+      var seeds = window.COURSE_SEEDS || {};
+      Object.keys(seeds).forEach(function (k) {
+        ((seeds[k] || {}).lessons || []).forEach(function (l) {
+          (l.steps || []).forEach(function (st) {
+            if (!st || st.kind !== 'teach') return;
+            (st.items || []).forEach(function (it) {
+              var en = String((it && it.en) || '').toLowerCase().trim();
+              if (en && it.image_key && !IMG[en]) IMG[en] = it.image_key;
+            });
+          });
+        });
+      });
+    } catch (e) {}
+    return IMG;
+  }
+
+  function words(cb) {
+    var who = (S.learner && S.learner.id) ? S.learner : (S.profile || {});
+    var lvl = levelIdForProfile(who);
+    COURSE.load(lvl).then(function (d) {
+      var map = imgMap(), out = [], seen = {};
+      var sents = [];
+      ((d && d.conversations) || []).forEach(function (c) {
+        (c.turns || []).forEach(function (tn) {
+          var en = String((tn && tn.en) || '').trim();
+          if (en.length > 8 && en.length < 90 && tn.ar) sents.push({ en: en, ar: String(tn.ar).trim() });
+        });
+      });
+      function take(it) {
+        var en = String((it && it.en) || '').toLowerCase().trim();
+        if (!en || seen[en] || !/^[a-z' -]+$/.test(en)) return;
+        seen[en] = 1;
+        out.push({
+          en: en,
+          ar: (it && it.ar) || '',
+          img: (it && it.image_key) || map[en] || '',
+          emoji: (typeof GAME_EMOJI !== 'undefined' && GAME_EMOJI[en]) || ''
+        });
+      }
+      ((d && d.lessons) || []).forEach(function (l) {
+        (l.steps || []).forEach(function (st) { if (st && st.kind === 'teach') (st.items || []).forEach(take); });
+      });
+      if (d && Array.isArray(d.glosses)) d.glosses.forEach(take);
+      cb({ all: out, sents: sents });
+    }).catch(function () { cb({ all: [], sents: [] }); });
+  }
+
+  function cap(w) { return String(w || '').charAt(0).toUpperCase() + String(w || '').slice(1); }
+  function pic(w, h) {
+    h = h || 110;
+    if (w.img) return kidImgBox(w.img, w.en, h);
+    if (w.emoji) return '<div style="height:' + h + 'px;display:flex;align-items:center;justify-content:center;font-size:' + Math.round(h * 0.6) + 'px;line-height:1">' + w.emoji + '</div>';
+    return '';
+  }
+  function say(w) { try { SPEAK.say(w); } catch (e) {} }
+  function flash(el, ok) {
+    if (!el) return;
+    el.classList.remove('g2ok', 'g2no'); void el.offsetWidth;
+    el.classList.add(ok ? 'g2ok' : 'g2no');
+  }
+
+  function frame(root, title) {
+    var my = ++SESS;
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="row between" style="margin:4px 0 10px">' +
+      '<span class="pill" id="g3-score">0/0</span>' +
+      '<button class="btn ghost small" id="g3-quit">' + t('Back', 'رجوع') + '</button></div>' +
+      '<div id="g3-body"></div></div>';
+    var q = root.querySelector('#g3-quit');
+    if (q) q.onclick = function () { go('/games'); route(); };
+    try {
+      var back = root.querySelector('.appbar a, a[href="#/games"]');
+      if (back) back.onclick = function (ev) { if (ev) ev.preventDefault(); go('/games'); route(); return false; };
+    } catch (e) {}
+    return {
+      body: root.querySelector('#g3-body'),
+      score: function (s, tt) { var el = root.querySelector('#g3-score'); if (el) el.textContent = s + '/' + tt; },
+      alive: function () { return my === SESS && document.body.contains(root); }
+    };
+  }
+
+  function finish(root, title, score, total, id) {
+    var pct = total ? Math.round(score * 100 / total) : 0;
+    var line = '';
+    try { line = castLine(pct >= 70 ? 'ok' : 'no'); } catch (e) {}
+    try {
+      if (G.remote && store.awardQuiz) {
+        store.awardQuiz(G.profileId, 'puzzle:' + id + ':' + dayKey(), score).then(function (r) { G.coins += (r && r.coins_awarded) || 0; }).catch(function () {});
+      }
+    } catch (e) {}
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="card" style="text-align:center"><h2>' + t('Solved!', 'حلّيتها!') + '</h2>' +
+      '<p class="muted">' + t('You got ', 'جبت ') + score + '/' + total + '</p>' +
+      (line ? '<p class="tiny">' + esc(line) + '</p>' : '') +
+      '<button class="btn teal" id="g3-again">' + t('Play again', 'العب تاني') + '</button>' +
+      '<button class="btn ghost" id="g3-other" style="margin-top:8px">' + t('Other games', 'ألعاب تانية') + '</button></div></div>';
+    var a = root.querySelector('#g3-again'); if (a) a.onclick = function () { start(id, root); };
+    var b = root.querySelector('#g3-other'); if (b) b.onclick = function () { go('/games'); route(); };
+  }
+
+  /* ---------- ١) كلمات متقاطعة ---------- */
+  function puzzleCrossword(root, data) {
+    var pool = data.all.filter(function (w) { return /^[a-z]{3,8}$/.test(w.en); });
+    if (pool.length < 6) return finish(root, t('Crossword', 'كلمات متقاطعة'), 0, 0, 'crossword');
+    var N = 9;
+    var grid = [], placed = [];
+    for (var r0 = 0; r0 < N; r0++) { grid.push(new Array(N).fill('')); }
+    function canPlace(word, r, c, dir) {
+      for (var i = 0; i < word.length; i++) {
+        var rr = r + (dir === 'v' ? i : 0), cc = c + (dir === 'h' ? i : 0);
+        if (rr < 0 || cc < 0 || rr >= N || cc >= N) return false;
+        if (grid[rr][cc] && grid[rr][cc] !== word[i]) return false;
+        if (dir === 'h') { if (!grid[rr][cc] && rr - 1 >= 0 && grid[rr - 1][cc]) return false; if (!grid[rr][cc] && rr + 1 < N && grid[rr + 1][cc]) return false; }
+        else { if (!grid[rr][cc] && cc - 1 >= 0 && grid[rr][cc - 1]) return false; if (!grid[rr][cc] && cc + 1 < N && grid[rr][cc + 1]) return false; }
+      }
+      return true;
+    }
+    function put(word, r, c, dir, item) {
+      for (var i = 0; i < word.length; i++) {
+        var rr = r + (dir === 'v' ? i : 0), cc = c + (dir === 'h' ? i : 0);
+        grid[rr][cc] = word[i];
+      }
+      placed.push({ word: word, r: r, c: c, dir: dir, ar: item.ar });
+    }
+    var first = shuffle(pool.filter(function (w) { return w.en.length <= 7; }))[0];
+    if (!first) return finish(root, t('Crossword', 'كلمات متقاطعة'), 0, 0, 'crossword');
+    put(first.en, 4, Math.max(0, Math.floor((N - first.en.length) / 2)), 'h', first);
+    var tries = 0;
+    while (placed.length < 5 && tries < 300) {
+      tries++;
+      var cand = shuffle(pool)[0];
+      if (!cand || placed.some(function (p) { return p.word === cand.en; })) continue;
+      var done = false;
+      for (var i2 = 0; i2 < cand.en.length && !done; i2++) {
+        for (var k = 0; k < placed.length && !done; k++) {
+          var p = placed[k];
+          for (var j = 0; j < p.word.length && !done; j++) {
+            if (p.word[j] !== cand.en[i2]) continue;
+            var r2 = p.r + (p.dir === 'v' ? j : 0), c2 = p.c + (p.dir === 'h' ? j : 0);
+            var dir = p.dir === 'h' ? 'v' : 'h';
+            var rr2 = dir === 'v' ? r2 - i2 : r2, cc2 = dir === 'h' ? c2 - i2 : c2;
+            if (canPlace(cand.en, rr2, cc2, dir)) { put(cand.en, rr2, cc2, dir, cand); done = true; }
+          }
+        }
+      }
+    }
+    var score = 0, filled = {}, totalCells = 0;
+    placed.forEach(function (p) {
+      for (var i = 0; i < p.word.length; i++) {
+        var rr = p.r + (p.dir === 'v' ? i : 0), cc = p.c + (p.dir === 'h' ? i : 0);
+        filled[rr + ',' + cc] = true;
+      }
+    });
+    totalCells = Object.keys(filled).length;
+    var solvedCells = {};
+    var f = frame(root, t('Crossword', 'كلمات متقاطعة'));
+    function draw() {
+      var html = '<div class="card"><p class="tiny" style="margin:0 0 8px">' + t('Fill the grid from the clues', 'املأ الشبكة من التلميحات') + '</p>' +
+        '<div style="display:grid;grid-template-columns:repeat(' + N + ',1fr);gap:2px;direction:ltr">';
+      for (var r = 0; r < N; r++) {
+        for (var c = 0; c < N; c++) {
+          if (!filled[r + ',' + c]) { html += '<div></div>'; continue; }
+          var k = r + ',' + c;
+          var val = solvedCells[k] || '';
+          var isClueStart = placed.some(function (p) { return p.r === r && p.c === c; });
+          html += '<input data-cell="' + k + '" maxlength="1" value="' + val + '" ' +
+            'style="width:100%;aspect-ratio:1;text-align:center;font-size:13px;padding:0;border:1px solid var(--hair2);border-radius:4px;direction:ltr;text-transform:lowercase;' +
+            (isClueStart ? 'background:var(--brand-soft,#eef)' : '') + '" />';
+        }
+      }
+      html += '</div><div style="margin-top:12px">' + placed.map(function (p, n) {
+        return '<p class="tiny" style="margin:3px 0"><b>' + (n + 1) + ')</b> ' + esc(p.ar || '') + ' — ' + p.word.length + ' ' + t('letters', 'حروف') + '</p>';
+      }).join('') + '</div><p class="tiny" id="g3-fb" style="margin:10px 0 0"></p></div>';
+      f.body.innerHTML = html;
+      f.body.querySelectorAll('[data-cell]').forEach(function (inp) {
+        inp.oninput = function () {
+          var v = inp.value.toLowerCase().replace(/[^a-z]/g, '');
+          inp.value = v.slice(0, 1);
+          var k = inp.getAttribute('data-cell');
+          if (inp.value) solvedCells[k] = inp.value; else delete solvedCells[k];
+          checkAll();
+        };
+      });
+    }
+    function checkAll() {
+      var okAll = true, got = 0;
+      placed.forEach(function (p) {
+        var ok = true;
+        for (var i = 0; i < p.word.length; i++) {
+          var rr = p.r + (p.dir === 'v' ? i : 0), cc = p.c + (p.dir === 'h' ? i : 0);
+          if ((solvedCells[rr + ',' + cc] || '') !== p.word[i]) ok = false;
+        }
+        if (ok) got++;
+        else okAll = false;
+      });
+      f.score(got, placed.length);
+      if (okAll) {
+        var fb = f.body.querySelector('#g3-fb');
+        if (fb) { fb.textContent = t('All words are right!', 'كل الكلمات صح!'); fb.style.color = 'var(--ok)'; }
+        setTimeout(function () { finish(root, t('Crossword', 'كلمات متقاطعة'), placed.length, placed.length, 'crossword'); }, 700);
+      }
+    }
+    draw();
+  }
+
+  /* ---------- ٢) بحث عن الكلمات ---------- */
+  function puzzleWordSearch(root, data) {
+    var pool = shuffle(data.all.filter(function (w) { return /^[a-z]{3,7}$/.test(w.en); })).slice(0, 5);
+    if (pool.length < 4) return finish(root, t('Word search', 'بحث عن الكلمات'), 0, 0, 'wordsearch');
+    var N = 8, grid = [], used = {};
+    for (var r = 0; r < N; r++) { grid.push(new Array(N).fill('')); }
+    var dirs = [[0, 1], [1, 0], [1, 1]];
+    pool.forEach(function (w) {
+      var ok = false;
+      for (var attempt = 0; attempt < 60 && !ok; attempt++) {
+        var dir = dirs[Math.floor(Math.random() * dirs.length)];
+        var r0 = Math.floor(Math.random() * N), c0 = Math.floor(Math.random() * N);
+        var fits = true;
+        for (var i = 0; i < w.en.length; i++) {
+          var rr = r0 + dir[0] * i, cc = c0 + dir[1] * i;
+          if (rr >= N || cc >= N || (grid[rr][cc] && grid[rr][cc] !== w.en[i])) { fits = false; break; }
+        }
+        if (!fits) continue;
+        for (var i2 = 0; i2 < w.en.length; i2++) {
+          var rr2 = r0 + dir[0] * i2, cc2 = c0 + dir[1] * i2;
+          grid[rr2][cc2] = w.en[i2];
+          used[rr2 + ',' + cc2] = w.en;
+        }
+        w.pos = []; for (var i3 = 0; i3 < w.en.length; i3++) w.pos.push((r0 + dir[0] * i3) + ',' + (c0 + dir[1] * i3));
+        ok = true;
+      }
+    });
+    var letters = 'abcdefghijklmnoprstuvwyz';
+    for (var r1 = 0; r1 < N; r1++) for (var c1 = 0; c1 < N; c1++) if (!grid[r1][c1]) grid[r1][c1] = letters[Math.floor(Math.random() * letters.length)];
+    var found = {}, sel = [];
+    var f = frame(root, t('Word search', 'بحث عن الكلمات'));
+    function draw() {
+      var html = '<div class="card"><p class="tiny" style="margin:0 0 8px">' + t('Tap the first letter, then the last one', 'دوس على أول حرف وبعدين آخر حرف') + '</p>' +
+        '<div style="display:grid;grid-template-columns:repeat(' + N + ',1fr);gap:3px;direction:ltr">';
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) {
+        var k = r + ',' + c;
+        var on = sel.indexOf(k) >= 0 || found[k];
+        html += '<button data-l="' + k + '" style="aspect-ratio:1;padding:0;font-size:12px;border-radius:5px;border:1px solid var(--hair2);background:' + (on ? 'var(--brand-soft,#dfe6ff)' : 'transparent') + ';direction:ltr">' + grid[r][c] + '</button>';
+      }
+      html += '</div><div style="margin-top:12px">' + pool.map(function (w) {
+        var done = w.pos && w.pos.every(function (p) { return found[p]; });
+        return '<span class="pill" style="margin:2px 4px 2px 0;' + (done ? 'opacity:.5;text-decoration:line-through' : '') + '">' + esc(cap(w.en)) + '</span>';
+      }).join('') + '</div><p class="tiny" id="g3-fb" style="margin:10px 0 0"></p></div>';
+      f.body.innerHTML = html;
+      f.body.querySelectorAll('[data-l]').forEach(function (b) {
+        b.onclick = function () {
+          var k = b.getAttribute('data-l');
+          if (sel.length === 0) { sel = [k]; draw(); return; }
+          if (sel.length === 1) {
+            var a = sel[0].split(',').map(Number), z = k.split(',').map(Number);
+            var line = [];
+            var dr = Math.sign(z[0] - a[0]), dc = Math.sign(z[1] - a[1]);
+            var n = Math.max(Math.abs(z[0] - a[0]), Math.abs(z[1] - a[1]));
+            var straight = (dr === 0 || dc === 0 || Math.abs(z[0] - a[0]) === Math.abs(z[1] - a[1]));
+            if (straight) for (var i = 0; i <= n; i++) line.push((a[0] + dr * i) + ',' + (a[1] + dc * i));
+            var hit = pool.filter(function (w) {
+              if (!w.pos || w.pos.length !== line.length) return false;
+              var fwd = w.pos.every(function (p, i2) { return p === line[i2]; });
+              var bwd = w.pos.slice().reverse().every(function (p, i2) { return p === line[i2]; });
+              return fwd || bwd;
+            })[0];
+            sel = [];
+            if (hit) {
+              hit.pos.forEach(function (p) { found[p] = true; });
+              say(hit.en);
+              var fb = f.body.querySelector('#g3-fb');
+              if (fb) { fb.textContent = '✓ ' + cap(hit.en) + (hit.ar ? ' — ' + hit.ar : ''); fb.style.color = 'var(--ok)'; }
+              var cnt = pool.filter(function (w) { return w.pos && w.pos.every(function (p) { return found[p]; }); }).length;
+              f.score(cnt, pool.length);
+              draw();
+              if (cnt === pool.length) setTimeout(function () { finish(root, t('Word search', 'بحث عن الكلمات'), pool.length, pool.length, 'wordsearch'); }, 600);
+            } else { draw(); }
+            return;
+          }
+          sel = [k]; draw();
+        };
+      });
+    }
+    draw();
+  }
+
+  /* ---------- ٣) فك الشفرة ---------- */
+  function puzzleCipher(root, data) {
+    var pool = data.all.filter(function (w) { return /^[a-z]{4,7}$/.test(w.en); });
+    if (pool.length < 4) return finish(root, t('Decode it', 'فك الشفرة'), 0, 0, 'cipher');
+    var rounds = shuffle(pool).slice(0, 6), i = 0, score = 0;
+    var SYM = '◆▲●■★✦✚⬟⬢◈◉⊕⌘';
+    var f = frame(root, t('Decode it', 'فك الشفرة'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Decode it', 'فك الشفرة'), score, rounds.length, 'cipher');
+      var w = rounds[i];
+      var letters = w.en.split('');
+      var uniq = [];
+      letters.forEach(function (ch) { if (uniq.indexOf(ch) < 0) uniq.push(ch); });
+      var key = {};
+      uniq.forEach(function (ch, n) { key[ch] = SYM[n % SYM.length]; });
+      var reveal = uniq[Math.floor(Math.random() * uniq.length)];
+      var shown = letters.map(function (ch) {
+        return '<span style="display:inline-block;min-width:30px;text-align:center;font-size:22px">' + (ch === reveal ? '<b style="color:var(--brand)">' + ch + '</b>' : key[ch]) + '</span>';
+      }).join('');
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + pic(w, 110) +
+        (w.ar ? '<p style="margin:4px 0 0">' + esc(w.ar) + '</p>' : '') +
+        '<p class="tiny" style="margin:8px 0 6px">' + t('Break the code and write the word', 'فك الرموز واكتب الكلمة') + '</p>' +
+        '<div style="direction:ltr;margin:6px 0 12px">' + shown + '</div>' +
+        '<input id="g3-in" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + t('the word', 'الكلمة') + '" style="width:100%;max-width:260px;text-align:center;direction:ltr;font-size:18px;padding:10px;border:1px solid var(--hair2);border-radius:10px" />' +
+        '<div class="row" style="gap:8px;justify-content:center;margin-top:10px">' +
+        '<button class="btn teal" id="g3-go">' + t('Check', 'تحقّق') + '</button>' +
+        '<button class="btn ghost" id="g3-hint">' + t('Hint', 'تلميح') + '</button></div>' +
+        '<p class="tiny" id="g3-fb" style="margin:10px 0 0"></p></div>';
+      var inp = f.body.querySelector('#g3-in');
+      var tries = 0;
+      function check() {
+        var v = String(inp.value || '').toLowerCase().trim();
+        if (v === w.en) {
+          score++; say(w.en);
+          var fb = f.body.querySelector('#g3-fb');
+          if (fb) { fb.textContent = '✓ ' + cap(w.en); fb.style.color = 'var(--ok)'; }
+          f.score(score, rounds.length);
+          setTimeout(function () { i++; next(); }, 700);
+        } else {
+          tries++;
+          flash(inp, false);
+          var fb2 = f.body.querySelector('#g3-fb');
+          if (fb2) {
+            fb2.textContent = tries >= 3 ? (t('The word is ', 'الكلمة هي ') + cap(w.en)) : t('Not yet, try again', 'مش صح، جرّب تاني');
+            fb2.style.color = 'var(--red)';
+          }
+          if (tries >= 3) setTimeout(function () { i++; next(); }, 1400);
+        }
+      }
+      f.body.querySelector('#g3-go').onclick = check;
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter') check(); };
+      f.body.querySelector('#g3-hint').onclick = function () {
+        var fb = f.body.querySelector('#g3-fb');
+        if (fb) { fb.textContent = cap(w.en.charAt(0)) + '… (' + w.en.length + ' ' + t('letters', 'حروف') + ')'; fb.style.color = ''; }
+      };
+    }
+    next();
+  }
+
+  /* ---------- ٤) لغز الصورة ---------- */
+  function puzzlePicture(root, data) {
+    var pool = data.all.filter(function (w) { return w.img || w.emoji; });
+    if (pool.length < 4) return finish(root, t('Picture riddle', 'لغز الصورة'), 0, 0, 'picture');
+    var rounds = shuffle(pool).slice(0, 8), i = 0, score = 0;
+    var f = frame(root, t('Picture riddle', 'لغز الصورة'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Picture riddle', 'لغز الصورة'), score, rounds.length, 'picture');
+      var w = rounds[i];
+      var opts = shuffle([w].concat(pickN(pool.filter(function (x) { return x.en !== w.en; }), 3)));
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + pic(w, 150) +
+        '<p class="tiny" style="margin:8px 0 6px">' + t('What is this in English?', 'إيه ده بالإنجليزي؟') + '</p>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">' +
+        opts.map(function (o) {
+          return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="min-width:110px;direction:ltr">' + esc(cap(o.en)) + '</button>';
+        }).join('') + '</div><p class="tiny" id="g3-fb" style="margin:12px 0 0"></p></div>';
+      var card = f.body.querySelector('.card');
+      f.body.querySelectorAll('[data-pick]').forEach(function (b) {
+        b.onclick = function () {
+          var ok = b.getAttribute('data-pick') === w.en;
+          f.body.querySelectorAll('[data-pick]').forEach(function (x) { x.disabled = true; });
+          flash(ok ? b : card, ok);
+          if (ok) { score++; say(w.en); }
+          var fb = f.body.querySelector('#g3-fb');
+          if (fb) { fb.textContent = ok ? '✓ ' + cap(w.en) : (t('The right one is ', 'الصح هو ') + cap(w.en)); fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+          f.score(score, rounds.length);
+          setTimeout(function () { i++; next(); }, ok ? 700 : 1400);
+        };
+      });
+    }
+    next();
+  }
+
+  /* ---------- ٥) الكلمة المخفية ---------- */
+  function puzzleWordle(root, data) {
+    var pool = data.all.filter(function (w) { return /^[a-z]{5}$/.test(w.en); });
+    if (!pool.length) pool = data.all.filter(function (w) { return /^[a-z]{4,6}$/.test(w.en); });
+    if (!pool.length) return finish(root, t('Hidden word', 'الكلمة المخفية'), 0, 0, 'wordle');
+    var target = shuffle(pool)[0];
+    var LEN = target.en.length, tries = 0, MAX = 6;
+    var f = frame(root, t('Hidden word', 'الكلمة المخفية'));
+    function draw(guesses, msg) {
+      var html = '<div class="card"><p class="tiny" style="margin:0 0 8px">' +
+        t('Guess the word: green = right place, yellow = in the word', 'خمّن الكلمة: أخضر = مكانه صح، أصفر = موجود في مكان تاني') +
+        ' (' + LEN + ' ' + t('letters', 'حروف') + ')</p><div style="direction:ltr">';
+      for (var r = 0; r < MAX; r++) {
+        var g = guesses[r];
+        html += '<div style="display:flex;gap:6px;justify-content:center;margin-bottom:6px">';
+        for (var c = 0; c < LEN; c++) {
+          var ch = g ? g.word[c] : '';
+          var st = g ? g.mark[c] : '';
+          var bg = st === 'g' ? '#2f9e57' : st === 'y' ? '#d8a71a' : 'transparent';
+          var fg = st ? '#fff' : 'inherit';
+          html += '<span style="width:38px;height:38px;display:flex;align-items:center;justify-content:center;border:1px solid var(--hair2);border-radius:6px;text-transform:lowercase;background:' + bg + ';color:' + fg + '">' + esc(ch) + '</span>';
+        }
+        html += '</div>';
+      }
+      html += '</div>' +
+        '<input id="g3-in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="' + LEN + '" placeholder="' + t('type the word', 'اكتب الكلمة') + '" style="width:100%;max-width:240px;text-align:center;direction:ltr;font-size:18px;padding:10px;border:1px solid var(--hair2);border-radius:10px;margin-top:8px" />' +
+        '<div class="row" style="gap:8px;justify-content:center;margin-top:10px"><button class="btn teal" id="g3-go">' + t('Try', 'جرّب') + '</button>' +
+        '<button class="btn ghost" id="g3-hint">' + t('Hint', 'تلميح') + '</button></div>' +
+        '<p class="tiny" id="g3-fb" style="margin:10px 0 0">' + esc(msg || '') + '</p></div>';
+      f.body.innerHTML = html;
+      var inp = f.body.querySelector('#g3-in');
+      f.body.querySelector('#g3-go').onclick = function () {
+        var v = String(inp.value || '').toLowerCase().trim();
+        if (v.length !== LEN) return;
+        var mark = [], rest = target.en.split('');
+        for (var i2 = 0; i2 < LEN; i2++) {
+          if (v[i2] === target.en[i2]) { mark[i2] = 'g'; rest[i2] = ''; } else mark[i2] = '';
+        }
+        for (var i3 = 0; i3 < LEN; i3++) {
+          if (mark[i3] === 'g') continue;
+          var at = rest.indexOf(v[i3]);
+          if (at >= 0) { mark[i3] = 'y'; rest[at] = ''; } else mark[i3] = 'x';
+        }
+        guesses.push({ word: v, mark: mark });
+        tries++;
+        if (v === target.en) {
+          say(target.en);
+          f.score(1, 1);
+          draw(guesses, '✓ ' + cap(target.en));
+          setTimeout(function () { finish(root, t('Hidden word', 'الكلمة المخفية'), MAX - tries + 1, MAX, 'wordle'); }, 900);
+          return;
+        }
+        if (tries >= MAX) { draw(guesses, t('The word was ', 'الكلمة كانت ') + cap(target.en)); setTimeout(function () { finish(root, t('Hidden word', 'الكلمة المخفية'), 0, MAX, 'wordle'); }, 1200); return; }
+        draw(guesses, '');
+      };
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter') f.body.querySelector('#g3-go').click(); };
+      f.body.querySelector('#g3-hint').onclick = function () {
+        var fb = f.body.querySelector('#g3-fb');
+        if (fb) fb.textContent = cap(target.en.charAt(0)) + '… — ' + (target.ar || '');
+      };
+    }
+    draw([], '');
+  }
+
+  /* ---------- ٦) لغز الترتيب ---------- */
+  function puzzleOrder(root, data) {
+    var pool = data.sents.filter(function (s) { return s.en.split(' ').length >= 3 && s.en.split(' ').length <= 9; });
+    if (pool.length < 3) return finish(root, t('Order the sentence', 'لغز الترتيب'), 0, 0, 'order');
+    var rounds = shuffle(pool).slice(0, 6), i = 0, score = 0;
+    var f = frame(root, t('Order the sentence', 'لغز الترتيب'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Order the sentence', 'لغز الترتيب'), score, rounds.length, 'order');
+      var s = rounds[i];
+      var words2 = s.en.replace(/\s+/g, ' ').trim().split(' ');
+      var order = shuffle(words2.map(function (w, n) { return n; }));
+      var picked = [];
+      function render() {
+        f.body.innerHTML = '<div class="card"><p class="tiny" style="margin:0 0 6px">' + t('Put the words in the right order', 'رتّب الكلمات بالترتيب الصح') + '</p>' +
+          '<p class="tiny" style="margin:0 0 10px">' + esc(s.ar || '') + '</p>' +
+          '<div id="g3-line" style="direction:ltr;min-height:44px;border-bottom:1px dashed var(--hair2);padding:6px 0;display:flex;flex-wrap:wrap;gap:6px">' +
+          picked.map(function (w, n) { return '<span class="pill" data-undo="' + n + '">' + esc(w) + '</span>'; }).join('') + '</div>' +
+          '<div style="direction:ltr;display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">' +
+          order.map(function (n) {
+            var used = picked.indexOf(words2[n]) >= 0;
+            return '<button class="btn ghost" data-w="' + n + '" style="' + (used ? 'opacity:.35' : '') + '">' + esc(words2[n]) + '</button>';
+          }).join('') + '</div><p class="tiny" id="g3-fb" style="margin:10px 0 0"></p></div>';
+        f.body.querySelectorAll('[data-w]').forEach(function (b) {
+          b.onclick = function () {
+            if (b.style.opacity) return;
+            picked.push(words2[Number(b.getAttribute('data-w'))]);
+            render();
+            if (picked.length === words2.length) {
+              var ok = picked.join(' ') === words2.join(' ');
+              var fb = f.body.querySelector('#g3-fb');
+              if (fb) { fb.textContent = ok ? '✓ ' + s.en : (t('Not quite', 'مش بالظبط')); fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+              flash(f.body.querySelector('#g3-line'), ok);
+              if (ok) { score++; say(s.en); }
+              setTimeout(function () { if (!ok) picked = []; i++; next(); }, ok ? 900 : 1400);
+            }
+          };
+        });
+        f.body.querySelectorAll('[data-undo]').forEach(function (el) {
+          el.onclick = function () { picked.splice(Number(el.getAttribute('data-undo')), 1); render(); };
+        });
+      }
+      render();
+    }
+    next();
+  }
+
+  var RUN = { crossword: puzzleCrossword, wordsearch: puzzleWordSearch, cipher: puzzleCipher, picture: puzzlePicture, wordle: puzzleWordle, order: puzzleOrder };
+
+  function start(id, root) {
+    var fn = RUN[id];
+    if (!fn) return;
+    root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+      '<div class="card" style="text-align:center"><p class="muted">' + t('Getting words...', 'بنجهّز الكلمات...') + '</p></div></div>';
+    words(function (data) {
+      if (!data.all.length) {
+        root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+          '<div class="card"><h2>' + t('Not enough words yet', 'الكلمات لسه مش كفاية') + '</h2></div></div>';
+        return;
+      }
+      fn(root, data);
+    });
+  }
+
+  function LIST() {
+    return [
+      { id: 'crossword', icon: '🧩', name: t('Crossword', 'كلمات متقاطعة'), note: t('7 minutes', '٧ دقايق') },
+      { id: 'wordsearch', icon: '🔍', name: t('Word search', 'بحث عن الكلمات'), note: t('6 minutes', '٦ دقايق') },
+      { id: 'cipher', icon: '🔐', name: t('Decode it', 'فك الشفرة'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'picture', icon: '🖼️', name: t('Picture riddle', 'لغز الصورة'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'wordle', icon: '🟩', name: t('Hidden word', 'الكلمة المخفية'), note: t('6 minutes', '٦ دقايق') },
+      { id: 'order', icon: '🔀', name: t('Order the sentence', 'لغز الترتيب'), note: t('5 minutes', '٥ دقايق') }
+    ];
+  }
+
+  try { window.addEventListener('hashchange', function () { SESS++; }); } catch (e) {}
+
+  var base = views['/games'];
+  views['/games'] = function (root) {
+    base(root);
+    var n = 0;
+    (function wait() {
+      var first = root.querySelector('[data-game],[data-g2]');
+      if (!first) { if (++n < 80) setTimeout(wait, 120); return; }
+      if (root.querySelector('#g3-list')) return;
+      var box = document.createElement('div');
+      box.id = 'g3-list';
+      box.innerHTML = '<h3 style="margin:18px 0 8px">' + t('Puzzles', 'ألغاز') + '</h3>' +
+        LIST().map(function (g) {
+          return '<button class="option" data-g3="' + g.id + '" style="text-align:start;margin-bottom:10px">' +
+            '<div class="row between"><span style="font-size:20px">' + g.icon + ' <b>' + esc(g.name) + '</b></span>' +
+            '<span class="pill">' + esc(g.note) + '</span></div></button>';
+        }).join('');
+      first.parentNode.appendChild(box);
+      box.querySelectorAll('[data-g3]').forEach(function (b) {
+        b.onclick = function () { start(b.getAttribute('data-g3'), root); };
+      });
+    })();
+  };
+  window.__g3ok = true;
+})();
+
+} catch (e) { try { window.__g3err = String(e && e.message || e); } catch (x) {} }
+
+try {
+
+/* ============================================================
+   ألعاب مهارات (دفعة ٢أ): صحّح الغلط، حروف ناقصة، سلسلة الكلمات،
+   صنّف، رتّب الحكاية، بينجو الكلمات.
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views || !views['/games']) return;
+
+  var SESS = 0;
+  var IMG = null;
+  function imgMap() {
+    if (IMG) return IMG;
+    IMG = {};
+    try {
+      var seeds = window.COURSE_SEEDS || {};
+      Object.keys(seeds).forEach(function (k) {
+        ((seeds[k] || {}).lessons || []).forEach(function (l) {
+          (l.steps || []).forEach(function (st) {
+            if (!st || st.kind !== 'teach') return;
+            (st.items || []).forEach(function (it) {
+              var en = String((it && it.en) || '').toLowerCase().trim();
+              if (en && it.image_key && !IMG[en]) IMG[en] = it.image_key;
+            });
+          });
+        });
+      });
+    } catch (e) {}
+    return IMG;
+  }
+  var CATS = {
+    'فواكه': ['apple', 'banana', 'orange', 'grape', 'melon', 'peach', 'lemon'],
+    'حيوانات': ['cat', 'dog', 'bird', 'cow', 'horse', 'sheep', 'duck', 'lion', 'fish'],
+    'مواصلات': ['bus', 'car', 'bike', 'train', 'plane', 'metro', 'boat', 'taxi'],
+    'أدوات': ['pen', 'book', 'bag', 'phone', 'key', 'cup', 'plate', 'spoon']
+  };
+  function words(cb) {
+    var who = (S.learner && S.learner.id) ? S.learner : (S.profile || {});
+    var lvl = levelIdForProfile(who);
+    COURSE.load(lvl).then(function (d) {
+      var map = imgMap(), out = [], seen = {}, sents = [], convs = [];
+      ((d && d.conversations) || []).forEach(function (c) {
+        var turns = (c.turns || []).map(function (tn) { return { en: String(tn.en || '').trim(), ar: String(tn.ar || '').trim() }; })
+          .filter(function (x) { return x.en.length > 4; });
+        if (turns.length >= 3) convs.push(turns);
+        turns.forEach(function (x) { if (x.en.length > 8 && x.en.length < 90) sents.push(x); });
+      });
+      function take(it) {
+        var en = String((it && it.en) || '').toLowerCase().trim();
+        if (!en || seen[en] || !/^[a-z' -]+$/.test(en)) return;
+        seen[en] = 1;
+        out.push({
+          en: en, ar: (it && it.ar) || '',
+          img: (it && it.image_key) || map[en] || '',
+          emoji: (typeof GAME_EMOJI !== 'undefined' && GAME_EMOJI[en]) || ''
+        });
+      }
+      ((d && d.lessons) || []).forEach(function (l) {
+        (l.steps || []).forEach(function (st) { if (st && st.kind === 'teach') (st.items || []).forEach(take); });
+      });
+      if (d && Array.isArray(d.glosses)) d.glosses.forEach(take);
+      cb({ all: out, sents: sents, convs: convs });
+    }).catch(function () { cb({ all: [], sents: [], convs: [] }); });
+  }
+  function cap(w) { return String(w || '').charAt(0).toUpperCase() + String(w || '').slice(1); }
+  function pic(w, h) {
+    h = h || 110;
+    if (w.img) return kidImgBox(w.img, w.en, h);
+    if (w.emoji) return '<div style="height:' + h + 'px;display:flex;align-items:center;justify-content:center;font-size:' + Math.round(h * 0.6) + 'px;line-height:1">' + w.emoji + '</div>';
+    return '';
+  }
+  function say(w) { try { SPEAK.say(w); } catch (e) {} }
+  function flash(el, ok) { if (!el) return; el.classList.remove('g2ok', 'g2no'); void el.offsetWidth; el.classList.add(ok ? 'g2ok' : 'g2no'); }
+
+  function frame(root, title) {
+    var my = ++SESS;
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="row between" style="margin:4px 0 10px"><span class="pill" id="g4-score">0/0</span>' +
+      '<button class="btn ghost small" id="g4-quit">' + t('Back', 'رجوع') + '</button></div>' +
+      '<div id="g4-body"></div></div>';
+    var q = root.querySelector('#g4-quit');
+    if (q) q.onclick = function () { go('/games'); route(); };
+    try { var back = root.querySelector('.appbar a, a[href="#/games"]'); if (back) back.onclick = function (ev) { if (ev) ev.preventDefault(); go('/games'); route(); return false; }; } catch (e) {}
+    return {
+      body: root.querySelector('#g4-body'),
+      score: function (s, tt) { var el = root.querySelector('#g4-score'); if (el) el.textContent = s + '/' + tt; },
+      alive: function () { return my === SESS && document.body.contains(root); }
+    };
+  }
+  function finish(root, title, score, total, id) {
+    var pct = total ? Math.round(score * 100 / total) : 0, line = '';
+    try { line = castLine(pct >= 70 ? 'ok' : 'no'); } catch (e) {}
+    try {
+      if (G.remote && store.awardQuiz) {
+        store.awardQuiz(G.profileId, 'game:' + id + ':' + dayKey(), score).then(function (r) { G.coins += (r && r.coins_awarded) || 0; }).catch(function () {});
+      }
+    } catch (e) {}
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="card" style="text-align:center"><h2>' + t('Well played!', 'برافو!') + '</h2>' +
+      '<p class="muted">' + t('You got ', 'جبت ') + score + '/' + total + '</p>' +
+      (line ? '<p class="tiny">' + esc(line) + '</p>' : '') +
+      '<button class="btn teal" id="g4-again">' + t('Play again', 'العب تاني') + '</button>' +
+      '<button class="btn ghost" id="g4-other" style="margin-top:8px">' + t('Other games', 'ألعاب تانية') + '</button></div></div>';
+    var a = root.querySelector('#g4-again'); if (a) a.onclick = function () { start(id, root); };
+    var b = root.querySelector('#g4-other'); if (b) b.onclick = function () { go('/games'); route(); };
+  }
+
+  /* ---------- ٧) صحّح الغلط ---------- */
+  function gSpot(root, data) {
+    var pool = data.sents.filter(function (s) { return s.en.split(' ').length >= 4; });
+    if (pool.length < 3) return finish(root, t('Fix the mistake', 'صحّح الغلط'), 0, 0, 'spot');
+    var rounds = shuffle(pool).slice(0, 6), i = 0, score = 0;
+    var f = frame(root, t('Fix the mistake', 'صحّح الغلط'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Fix the mistake', 'صحّح الغلط'), score, rounds.length, 'spot');
+      var s = rounds[i];
+      var toks = s.en.replace(/\s+/g, ' ').trim().split(' ');
+      var wrongAt = 1 + Math.floor(Math.random() * Math.max(1, toks.length - 2));
+      var orig = toks[wrongAt];
+      var swap = shuffle(data.all.filter(function (w) { return w.en !== orig.toLowerCase() && w.en.indexOf(' ') < 0; }))[0];
+      if (!swap) return finish(root, t('Fix the mistake', 'صحّح الغلط'), score, rounds.length, 'spot');
+      var shown = toks.slice(); shown[wrongAt] = cap(swap.en);
+      f.body.innerHTML = '<div class="card"><p class="tiny" style="margin:0 0 8px">' + t('Tap the word that is wrong', 'دوس على الكلمة الغلط') + '</p>' +
+        '<p class="tiny" style="margin:0 0 10px">' + esc(s.ar || '') + '</p>' +
+        '<div style="direction:ltr;display:flex;flex-wrap:wrap;gap:6px">' +
+        shown.map(function (w2, n) {
+          return '<button class="btn ghost" data-w="' + n + '" style="' + (n === wrongAt ? '' : '') + '">' + esc(w2) + '</button>';
+        }).join('') + '</div><p class="tiny" id="g4-fb" style="margin:10px 0 0"></p></div>';
+      var card = f.body.querySelector('.card');
+      f.body.querySelectorAll('[data-w]').forEach(function (b) {
+        b.onclick = function () {
+          var n = Number(b.getAttribute('data-w'));
+          var ok = n === wrongAt;
+          f.body.querySelectorAll('[data-w]').forEach(function (x) { x.disabled = true; });
+          flash(ok ? b : card, ok);
+          if (ok) score++;
+          var fb = f.body.querySelector('#g4-fb');
+          if (fb) { fb.textContent = ok ? ('✓ ' + s.en) : (t('The wrong word was ', 'الكلمة الغلط هي ') + orig); fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+          f.score(score, rounds.length);
+          setTimeout(function () { i++; next(); }, ok ? 900 : 1600);
+        };
+      });
+    }
+    next();
+  }
+
+  /* ---------- ٨) حروف ناقصة ---------- */
+  function gMissing(root, data) {
+    var pool = data.all.filter(function (w) { return /^[a-z]{4,8}$/.test(w.en); });
+    if (pool.length < 4) return finish(root, t('Missing letters', 'حروف ناقصة'), 0, 0, 'missing');
+    var rounds = shuffle(pool).slice(0, 8), i = 0, score = 0;
+    var f = frame(root, t('Missing letters', 'حروف ناقصة'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Missing letters', 'حروف ناقصة'), score, rounds.length, 'missing');
+      var w = rounds[i], w2 = w.en.split('');
+      var holes = w2.length <= 5 ? 1 : 2;
+      var idxs = shuffle(w2.map(function (_, n) { return n; })).slice(0, holes);
+      var ans = '';
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + pic(w, 120) +
+        (w.ar ? '<p style="margin:4px 0 0">' + esc(w.ar) + '</p>' : '') +
+        '<p class="tiny" style="margin:8px 0 6px">' + t('Write the missing letters', 'اكتب الحروف الناقصة') + '</p>' +
+        '<div style="direction:ltr;font-size:26px;letter-spacing:4px;margin:8px 0 12px">' +
+        w2.map(function (ch, n) { return idxs.indexOf(n) >= 0 ? '<span style="color:var(--brand)">_</span>' : esc(ch); }).join('') + '</div>' +
+        '<input id="g4-in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="' + holes + '" style="width:120px;text-align:center;direction:ltr;font-size:20px;padding:8px;border:1px solid var(--hair2);border-radius:10px" />' +
+        '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn teal" id="g4-go">' + t('Check', 'تحقّق') + '</button></div>' +
+        '<p class="tiny" id="g4-fb" style="margin:10px 0 0"></p></div>';
+      var want = idxs.sort(function (a, b) { return a - b; }).map(function (n) { return w2[n]; }).join('');
+      var inp = f.body.querySelector('#g4-in');
+      f.body.querySelector('#g4-go').onclick = function () {
+        var v = String(inp.value || '').toLowerCase().replace(/[^a-z]/g, '');
+        if (v === want) {
+          score++; say(w.en);
+          var fb = f.body.querySelector('#g4-fb');
+          if (fb) { fb.textContent = '✓ ' + cap(w.en); fb.style.color = 'var(--ok)'; }
+          f.score(score, rounds.length);
+          setTimeout(function () { i++; next(); }, 800);
+        } else {
+          flash(inp, false);
+          var fb2 = f.body.querySelector('#g4-fb');
+          if (fb2) { fb2.textContent = t('Try again', 'جرّب تاني'); fb2.style.color = 'var(--red)'; }
+        }
+      };
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter') f.body.querySelector('#g4-go').click(); };
+    }
+    next();
+  }
+
+  /* ---------- ٩) سلسلة الكلمات ---------- */
+  function gChain(root, data) {
+    var pool = data.all.filter(function (w) { return /^[a-z]{3,7}$/.test(w.en); });
+    if (pool.length < 6) return finish(root, t('Word chain', 'سلسلة الكلمات'), 0, 0, 'chain');
+    var f = frame(root, t('Word chain', 'سلسلة الكلمات'));
+    var score = 0, total = 6, cur = shuffle(pool)[0];
+    function next() {
+      if (!f.alive()) return;
+      if (score >= total) return finish(root, t('Word chain', 'سلسلة الكلمات'), score, total, 'chain');
+      var last = cur.en.charAt(cur.en.length - 1);
+      var good = pool.filter(function (w) { return w.en.charAt(0) === last && w.en !== cur.en; });
+      if (!good.length) { cur = shuffle(pool)[0]; return next(); }
+      var opts = shuffle([good[0]].concat(shuffle(pool.filter(function (w) { return w.en.charAt(0) !== last && w.en !== good[0].en; })).slice(0, 3)));
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + pic(cur, 110) +
+        '<p style="margin:6px 0 0;direction:ltr;font-size:20px">' + esc(cap(cur.en)) + '</p>' +
+        '<p class="tiny" style="margin:6px 0 10px">' + t('Pick a word that starts with the last letter', 'اختار كلمة بتبدأ بآخر حرف') + ' <b style="direction:ltr">' + last.toUpperCase() + '</b></p>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">' +
+        opts.map(function (o) { return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="min-width:100px;direction:ltr">' + esc(cap(o.en)) + '</button>'; }).join('') +
+        '</div><p class="tiny" id="g4-fb" style="margin:12px 0 0"></p></div>';
+      var card = f.body.querySelector('.card');
+      f.body.querySelectorAll('[data-pick]').forEach(function (b) {
+        b.onclick = function () {
+          var pick = b.getAttribute('data-pick');
+          var ok = pick.charAt(0) === last;
+          f.body.querySelectorAll('[data-pick]').forEach(function (x) { x.disabled = true; });
+          flash(ok ? b : card, ok);
+          if (ok) {
+            score++; say(pick);
+            cur = pool.filter(function (w) { return w.en === pick; })[0] || cur;
+          }
+          f.score(score, total);
+          setTimeout(next, ok ? 700 : 1200);
+        };
+      });
+    }
+    next();
+  }
+
+  /* ---------- ١٠) صنّف ---------- */
+  function gSort(root, data) {
+    var buckets = Object.keys(CATS);
+    var items = [];
+    buckets.forEach(function (c) {
+      CATS[c].forEach(function (w) {
+        var hit = data.all.filter(function (x) { return x.en === w; })[0];
+        if (hit) items.push({ w: hit, cat: c });
+      });
+    });
+    if (items.length < 6) return finish(root, t('Sort it', 'صنّف'), 0, 0, 'sort');
+    items = shuffle(items).slice(0, 8);
+    var i = 0, score = 0;
+    var f = frame(root, t('Sort it', 'صنّف'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= items.length) return finish(root, t('Sort it', 'صنّف'), score, items.length, 'sort');
+      var it = items[i];
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + pic(it.w, 130) +
+        '<p style="margin:6px 0 0;direction:ltr">' + esc(cap(it.w.en)) + '</p>' +
+        '<p class="tiny" style="margin:6px 0 10px">' + t('Which group?', 'ينتمي لأنهي مجموعة؟') + '</p>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">' +
+        buckets.map(function (c) { return '<button class="btn ghost" data-cat="' + esc(c) + '" style="min-width:100px">' + esc(c) + '</button>'; }).join('') +
+        '</div><p class="tiny" id="g4-fb" style="margin:12px 0 0"></p></div>';
+      var card = f.body.querySelector('.card');
+      f.body.querySelectorAll('[data-cat]').forEach(function (b) {
+        b.onclick = function () {
+          var ok = b.getAttribute('data-cat') === it.cat;
+          f.body.querySelectorAll('[data-cat]').forEach(function (x) { x.disabled = true; });
+          flash(ok ? b : card, ok);
+          if (ok) { score++; say(it.w.en); }
+          var fb = f.body.querySelector('#g4-fb');
+          if (fb) { fb.textContent = ok ? '✓ ' + it.cat : (t('It belongs to ', 'بينتمي لـ ') + it.cat); fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+          f.score(score, items.length);
+          setTimeout(function () { i++; next(); }, ok ? 700 : 1300);
+        };
+      });
+    }
+    next();
+  }
+
+  /* ---------- ١١) رتّب الحكاية ---------- */
+  function gStory(root, data) {
+    var pool = data.convs.filter(function (c) { return c.length >= 3; });
+    if (!pool.length) return finish(root, t('Order the story', 'رتّب الحكاية'), 0, 0, 'story');
+    var rounds = shuffle(pool).slice(0, 4), i = 0, score = 0;
+    var f = frame(root, t('Order the story', 'رتّب الحكاية'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Order the story', 'رتّب الحكاية'), score, rounds.length, 'story');
+      var conv = rounds[i].slice(0, 4);
+      var order = shuffle(conv.map(function (_, n) { return n; }));
+      var picked = [];
+      function render() {
+        f.body.innerHTML = '<div class="card"><p class="tiny" style="margin:0 0 10px">' + t('Put the lines in the right order', 'رتّب الجمل بالترتيب الصح') + '</p>' +
+          '<div id="g4-line" style="min-height:40px">' + picked.map(function (n, k) {
+            return '<div class="row" style="justify-content:space-between;gap:8px;margin-bottom:6px"><span style="direction:ltr;text-align:left">' + (k + 1) + '. ' + esc(conv[n].en) + '</span><button class="btn ghost small" data-undo="' + k + '">✕</button></div>';
+          }).join('') + '</div>' +
+          '<div style="margin-top:10px">' + order.map(function (n) {
+            var used = picked.indexOf(n) >= 0;
+            return '<button class="btn ghost" data-n="' + n + '" style="display:block;width:100%;text-align:left;direction:ltr;margin-bottom:6px;' + (used ? 'opacity:.3' : '') + '">' + esc(conv[n].en) + '</button>';
+          }).join('') + '</div><p class="tiny" id="g4-fb" style="margin:10px 0 0"></p></div>';
+        f.body.querySelectorAll('[data-n]').forEach(function (b) {
+          b.onclick = function () {
+            if (b.style.opacity) return;
+            picked.push(Number(b.getAttribute('data-n')));
+            render();
+            if (picked.length === conv.length) {
+              var ok = picked.every(function (n, k) { return n === k; });
+              var fb = f.body.querySelector('#g4-fb');
+              if (fb) { fb.textContent = ok ? '✓' : t('Not quite — the right order is above', 'مش بالظبط'); fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+              flash(f.body.querySelector('#g4-line'), ok);
+              if (ok) { score++; try { SPEAK.say(conv[0].en); } catch (e) {} }
+              setTimeout(function () { if (!ok) picked = []; i++; next(); }, ok ? 900 : 1600);
+            }
+          };
+        });
+        f.body.querySelectorAll('[data-undo]').forEach(function (el) {
+          el.onclick = function () { picked.splice(Number(el.getAttribute('data-undo')), 1); render(); };
+        });
+      }
+      render();
+    }
+    next();
+  }
+
+  /* ---------- ١٢) بينجو الكلمات ---------- */
+  function gBingo(root, data) {
+    var pool = shuffle(data.all.filter(function (w) { return w.en.length <= 9; })).slice(0, 9);
+    if (pool.length < 6) return finish(root, t('Word bingo', 'بينجو الكلمات'), 0, 0, 'bingo');
+    var f = frame(root, t('Word bingo', 'بينجو الكلمات'));
+    var marked = {}, calls = 0, target = 5;
+    function draw() {
+      var done = Object.keys(marked).length;
+      f.body.innerHTML = '<div class="card"><p class="tiny" style="margin:0 0 8px">' + t('Listen, then tap the word you hear', 'اسمع، وبعدين دوس على الكلمة اللي سمعتها') + '</p>' +
+        '<button class="btn teal" id="g4-play" style="width:100%;margin-bottom:10px">🔊 ' + t('Say a word', 'قول كلمة') + '</button>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;direction:ltr">' +
+        pool.map(function (w) {
+          var on = marked[w.en];
+          return '<button class="btn ghost" data-w="' + esc(w.en) + '" style="height:56px;padding:2px;direction:ltr;font-size:13px;' + (on ? 'background:var(--brand-soft,#dfe6ff)' : '') + '">' + esc(w.en) + '</button>';
+        }).join('') + '</div><p class="tiny" id="g4-fb" style="margin:10px 0 0">' + done + '/' + target + '</p></div>';
+      var current = null;
+      f.body.querySelector('#g4-play').onclick = function () {
+        var left = pool.filter(function (w) { return !marked[w.en]; });
+        if (!left.length) return;
+        current = left[Math.floor(Math.random() * left.length)];
+        say(current.en);
+        var fb = f.body.querySelector('#g4-fb');
+        if (fb) { fb.textContent = t('Which word did you hear?', 'سمعت أنهي كلمة؟'); fb.style.color = ''; }
+      };
+      f.body.querySelectorAll('[data-w]').forEach(function (b) {
+        b.onclick = function () {
+          var w = b.getAttribute('data-w');
+          var fb = f.body.querySelector('#g4-fb');
+          if (!current) { if (fb) { fb.textContent = t('Tap "Say a word" first', 'دوس «قول كلمة» الأول'); fb.style.color = 'var(--red)'; } return; }
+          if (w === current.en) {
+            marked[w] = 1; calls++;
+            flash(b, true);
+            f.score(Object.keys(marked).length, target);
+            if (fb) { fb.textContent = '✓ ' + cap(w); fb.style.color = 'var(--ok)'; }
+            current = null;
+            setTimeout(function () {
+              draw();
+              if (Object.keys(marked).length >= target) finish(root, t('Word bingo', 'بينجو الكلمات'), Object.keys(marked).length, target, 'bingo');
+            }, 600);
+          } else {
+            flash(b, false);
+            if (fb) { fb.textContent = t('Not this one, listen again', 'مش دي، اسمع تاني'); fb.style.color = 'var(--red)'; }
+          }
+        };
+      });
+    }
+    draw();
+  }
+
+  var RUN = { spot: gSpot, missing: gMissing, chain: gChain, sort: gSort, story: gStory, bingo: gBingo };
+
+  function start(id, root) {
+    var fn = RUN[id];
+    if (!fn) return;
+    root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+      '<div class="card" style="text-align:center"><p class="muted">' + t('Getting words...', 'بنجهّز الكلمات...') + '</p></div></div>';
+    words(function (data) {
+      if (!data.all.length) {
+        root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+          '<div class="card"><h2>' + t('Not enough words yet', 'الكلمات لسه مش كفاية') + '</h2></div></div>';
+        return;
+      }
+      fn(root, data);
+    });
+  }
+
+  function LIST() {
+    return [
+      { id: 'spot', icon: '🔧', name: t('Fix the mistake', 'صحّح الغلط'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'missing', icon: '✏️', name: t('Missing letters', 'حروف ناقصة'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'chain', icon: '🔗', name: t('Word chain', 'سلسلة الكلمات'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'sort', icon: '🗂️', name: t('Sort it', 'صنّف'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'story', icon: '📖', name: t('Order the story', 'رتّب الحكاية'), note: t('6 minutes', '٦ دقايق') },
+      { id: 'bingo', icon: '🎯', name: t('Word bingo', 'بينجو الكلمات'), note: t('6 minutes', '٦ دقايق') }
+    ];
+  }
+
+  try { window.addEventListener('hashchange', function () { SESS++; }); } catch (e) {}
+
+  var base = views['/games'];
+  views['/games'] = function (root) {
+    base(root);
+    var n = 0;
+    (function wait() {
+      var first = root.querySelector('[data-game],[data-g2],[data-g3]');
+      if (!first) { if (++n < 80) setTimeout(wait, 120); return; }
+      if (root.querySelector('#g4-list')) return;
+      var box = document.createElement('div');
+      box.id = 'g4-list';
+      box.innerHTML = '<h3 style="margin:18px 0 8px">' + t('Skills', 'مهارات') + '</h3>' +
+        LIST().map(function (g) {
+          return '<button class="option" data-g4="' + g.id + '" style="text-align:start;margin-bottom:10px">' +
+            '<div class="row between"><span style="font-size:20px">' + g.icon + ' <b>' + esc(g.name) + '</b></span>' +
+            '<span class="pill">' + esc(g.note) + '</span></div></button>';
+        }).join('');
+      first.parentNode.appendChild(box);
+      box.querySelectorAll('[data-g4]').forEach(function (b) {
+        b.onclick = function () { start(b.getAttribute('data-g4'), root); };
+      });
+    })();
+  };
+  window.__g4ok = true;
+})();
+
+} catch (e) { try { window.__g4err = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   ألعاب الصوت والكلام (٥) + قعدة لسان + المصلحة
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views || !views['/games']) return;
+  if (views['/games'].__g5) return;
+
+  var SESS = 0;
+  try { window.addEventListener('hashchange', function () { SESS++; }); } catch (e) {}
+
+  function LIST5() {
+    return [
+      { id: 'hang', icon: '🪢', name: t('Hangman', 'المشنقة'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'syll', icon: '🥁', name: t('Count the beats', 'عدّ المقاطع'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'say', icon: '🎤', name: t('Say it', 'اتكلم'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'hearsame', icon: '👂', name: t('Listen and pick', 'اسمع واختار'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'dictation', icon: '⌨️', name: t('Write what you hear', 'اكتب اللي سمعت'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'party', icon: '🎉', name: t('Lisan gathering', 'قعدة لسان'), note: t('2-4 teams', '٢-٤ فرق') },
+      { id: 'maslaha', icon: '🗂️', name: t('The paperwork', 'المصلحة'), note: t('10 minutes', '١٠ دقايق') }
+    ];
+  }
+
+  var IMG5 = null;
+  function imgMap5() {
+    if (IMG5) return IMG5;
+    IMG5 = {};
+    try {
+      var seeds = (window.COURSE_SEEDS || {});
+      Object.keys(seeds).forEach(function (k) {
+        ((seeds[k] || {}).lessons || []).forEach(function (l) {
+          (l.steps || []).forEach(function (st) {
+            if (!st || st.kind !== 'teach') return;
+            (st.items || []).forEach(function (it) {
+              var en = String((it && it.en) || '').toLowerCase().trim();
+              if (en && it.image_key && !IMG5[en]) IMG5[en] = it.image_key;
+            });
+          });
+        });
+      });
+    } catch (e) {}
+    return IMG5;
+  }
+
+  var WORDCACHE = null;
+  function words5(cb) {
+    if (WORDCACHE) { cb(WORDCACHE); return; }
+    var who = (S.learner && S.learner.id) ? S.learner : (S.profile || {});
+    var lvl = levelIdForProfile(who);
+    COURSE.load(lvl).then(function (d) {
+      var im = imgMap5();
+      var sents = [];
+      ((d && d.conversations) || []).forEach(function (c) {
+        (c.turns || []).forEach(function (tn) {
+          var en = String((tn && tn.en) || '').trim();
+          if (en.length > 8 && en.length < 90 && tn.ar) sents.push({ en: en, ar: String(tn.ar).trim() });
+        });
+      });
+      var out = [], seen = {};
+      function take(it) {
+        var en = String((it && it.en) || '').toLowerCase().trim();
+        if (!en || seen[en]) return;
+        seen[en] = 1;
+        var sent = null;
+        var word = en.replace(/[^a-z' -]/g, '');
+        if (word && sents.length) {
+          var re = new RegExp('(^|[^a-z])' + word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z]|$)', 'i');
+          for (var si = 0; si < sents.length; si++) { if (re.test(sents[si].en)) { sent = sents[si]; break; } }
+        }
+        out.push({
+          en: en,
+          ar: (it && it.ar) || '',
+          img: (it && it.image_key) || (im[en] || ''),
+          emoji: (typeof GAME_EMOJI !== 'undefined' && GAME_EMOJI[en]) || '',
+          sent: sent ? sent.en : '',
+          sentAr: sent ? sent.ar : ''
+        });
+      }
+      ((d && d.lessons) || []).forEach(function (l) {
+        (l.steps || []).forEach(function (step) {
+          if (step && step.kind === 'teach') (step.items || []).forEach(take);
+        });
+      });
+      if (d && Array.isArray(d.glosses)) d.glosses.forEach(take);
+      if (d && Array.isArray(d.items)) d.items.forEach(take);
+      var one = out.filter(function (w) { return /^[a-z][a-z' -]{1,18}$/.test(w.en); });
+      var ar = out.filter(function (w) { return w.ar && String(w.ar).trim(); });
+      var pic = out.filter(function (w) { return !!(w.img || w.emoji); });
+      WORDCACHE = { all: out, one: one, ar: ar, pic: pic, sents: sents };
+      cb(WORDCACHE);
+    }).catch(function () { WORDCACHE = { all: [], one: [], ar: [], pic: [], sents: [] }; cb(WORDCACHE); });
+  }
+
+  function shuf(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; }
+    return a;
+  }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function cap5(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function pic5(w, h) {
+    h = h || 90;
+    if (w.img) return '<img alt="" src="' + esc(kidImgPath(w.img)) + '" style="max-width:100%;max-height:' + h + 'px;object-fit:contain">';
+    if (w.emoji) return '<span style="font-size:' + Math.round(h * 0.7) + 'px;line-height:1">' + w.emoji + '</span>';
+    return '<span style="opacity:.35">?</span>';
+  }
+  function say5(txt) { try { SPEAK.say(txt); } catch (e) {} }
+
+  /* إطار موحّد للألعاب الجديدة */
+  function frame5(root, title, sub) {
+    var my = ++SESS;
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="row between" style="margin:4px 0 10px">' +
+      '<span class="pill" id="g5-score">' + esc(sub || '') + '</span>' +
+      '<button class="btn ghost small" id="g5-quit">' + t('Back', 'رجوع') + '</button></div>' +
+      '<div id="g5-body"></div></div>';
+    var q = root.querySelector('#g5-quit');
+    if (q) q.onclick = function () { go('/games'); route(); };
+    try {
+      var back = root.querySelector('.appbar a, a[href="#/games"]');
+      if (back) back.onclick = function (ev) { if (ev) ev.preventDefault(); go('/games'); route(); return false; };
+    } catch (e) {}
+    return {
+      body: root.querySelector('#g5-body'),
+      score: function (s) { var el = root.querySelector('#g5-score'); if (el) el.textContent = s; },
+      alive: function () { return my === SESS && document.body.contains(root); }
+    };
+  }
+
+  function flash5(el, ok) {
+    if (!el) return;
+    el.style.transition = 'background .15s';
+    var old = el.style.background;
+    el.style.background = ok ? 'rgba(0,160,120,.22)' : 'rgba(200,40,40,.18)';
+    setTimeout(function () { el.style.background = old; }, 420);
+  }
+
+  function finish5(root, title, score, total, gameId) {
+    var pct = total ? Math.round(score * 100 / total) : 0;
+    var line = '';
+    try { line = castLine(pct >= 70 ? 'ok' : 'no'); } catch (e) {}
+    try {
+      if (G.remote && store.awardQuiz) {
+        store.awardQuiz(G.profileId, 'game:' + gameId + ':' + dayKey(), score).then(function (r) {
+          G.coins += (r && r.coins_awarded) || 0;
+        }).catch(function () {});
+      }
+    } catch (e) {}
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="card" style="text-align:center"><h2>' + t('Well played!', 'برافو!') + '</h2>' +
+      '<p class="muted">' + t('You got ', 'جبت ') + score + '/' + total + '</p>' +
+      (line ? '<p class="tiny">' + esc(line) + '</p>' : '') +
+      '<button class="btn teal" id="g5-again">' + t('Play again', 'العب تاني') + '</button>' +
+      '<button class="btn ghost" id="g5-other" style="margin-top:8px">' + t('Other games', 'ألعاب تانية') + '</button></div></div>';
+    var a = root.querySelector('#g5-again'); if (a) a.onclick = function () { start5(gameId, root); };
+    var b = root.querySelector('#g5-other'); if (b) b.onclick = function () { go('/games'); route(); };
+  }
+
+  function start5(id, root) {
+    var fn = RUN5[id];
+    if (!fn) return;
+    root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+      '<div class="card" style="text-align:center"><p class="muted">' + t('Getting words...', 'بنجهّز الكلمات...') + '</p></div></div>';
+    if (id === 'party' || id === 'maslaha') { fn(root, null); return; }
+    words5(function (data) {
+      if (!data.one.length) {
+        root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+          '<div class="card"><h2>' + t('Not enough words yet', 'الكلمات لسه مش كفاية') + '</h2>' +
+          '<p class="muted">' + t('Finish a lesson first, then come back.', 'خلّص درس الأول وارجع تاني.') + '</p></div></div>';
+        return;
+      }
+      fn(root, data);
+    });
+  }
+
+  var RUN5 = {};
+
+  /* ---------- ١) المشنقة ---------- */
+  RUN5.hang = function (root, data) {
+    var f = frame5(root, t('Hangman', 'المشنقة'), '');
+    var pool = data.one.filter(function (w) { return w.en.length >= 4 && w.en.length <= 11 && /^[a-z]+$/.test(w.en); });
+    if (pool.length < 5) pool = data.one.filter(function (w) { return /^[a-z]{3,12}$/.test(w.en); });
+    var word = '', guessed = {}, wrong = 0, score = 0, round = 0, MAX = 8, LIVES = 6;
+
+    function newRound() {
+      word = pick(pool).en.toLowerCase();
+      guessed = {}; wrong = 0;
+      draw();
+    }
+    function hintFor() {
+      var m = null;
+      for (var i = 0; i < data.one.length; i++) { if (data.one[i].en === word) { m = data.one[i]; break; } }
+      return m || { en: word, ar: '', img: '', emoji: '' };
+    }
+    function draw() {
+      if (!f.alive()) return;
+      var w = hintFor();
+      var shown = word.split('').map(function (c) { return guessed[c] ? c.toUpperCase() : '_'; }).join(' ');
+      var won = word.split('').every(function (c) { return guessed[c]; });
+      var letters = 'abcdefghijklmnopqrstuvwxyz'.split('').map(function (c) {
+        var used = guessed[c];
+        var good = used && word.indexOf(c) >= 0;
+        return '<button class="btn small ' + (used ? 'ghost' : 'teal') + '" data-l="' + c + '" ' +
+          (used ? 'disabled' : '') + ' style="min-width:34px;padding:6px 0;margin:0;font-weight:' + (good ? '700' : '400') + '">' +
+          c.toUpperCase() + '</button>';
+      }).join('');
+      f.body.innerHTML =
+        '<div class="card" style="text-align:center">' +
+        '<div class="tiny muted">' + t('Lives', 'المحاولات') + ': ' + (LIVES - wrong) + '</div>' +
+        '<div style="font-size:26px;letter-spacing:4px;margin:10px 0;direction:ltr">' + esc(shown) + '</div>' +
+        (w.ar ? '<p class="muted" style="margin:2px 0">' + esc(w.ar) + '</p>' : '') +
+        (w.img || w.emoji ? '<div style="margin:6px 0">' + pic5(w, 74) + '</div>' : '') +
+        (won ? '<p style="color:#0a8">✔ ' + esc(word.toUpperCase()) + '</p>' : '') +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px">' + letters + '</div>' +
+        '<button class="btn ghost small" id="g5-hint" style="margin-top:12px">' + t('Hear the word', 'اسمع الكلمة') + '</button>';
+      f.score(score + '/' + MAX);
+      var h = f.body.querySelector('#g5-hint'); if (h) h.onclick = function () { say5(word); };
+      f.body.querySelectorAll('[data-l]').forEach(function (b) {
+        b.onclick = function () {
+          if (!f.alive()) return;
+          var c = b.getAttribute('data-l');
+          guessed[c] = 1;
+          if (word.indexOf(c) < 0) wrong++;
+          var wonNow = word.split('').every(function (x) { return guessed[x]; });
+          if (wonNow) {
+            score++; say5(word);
+            round++;
+            if (round >= MAX) { setTimeout(function () { if (f.alive()) finish5(root, t('Hangman', 'المشنقة'), score, MAX, 'hang'); }, 900); return; }
+            setTimeout(function () { if (f.alive()) newRound(); }, 900);
+            draw(); return;
+          }
+          if (wrong >= LIVES) {
+            round++;
+            if (round >= MAX) { setTimeout(function () { if (f.alive()) finish5(root, t('Hangman', 'المشنقة'), score, MAX, 'hang'); }, 1400); return; }
+            f.body.querySelector('.card').insertAdjacentHTML('beforeend', '<p style="color:#c33">✖ ' + esc(word.toUpperCase()) + '</p>');
+            setTimeout(function () { if (f.alive()) newRound(); }, 1400);
+          }
+          draw();
+        };
+      });
+    }
+    newRound();
+  };
+
+  /* ---------- ٢) عدّ المقاطع ---------- */
+  function sylls(w) {
+    w = String(w || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!w) return 1;
+    if (w.length <= 3) return 1;
+    var s = w.replace(/(?:[^laeiouy])es$|ed$|[^laeiouy]e$/, '');
+    s = s.replace(/^y/, '');
+    var m = s.match(/[aeiouy]{1,2}/g);
+    return Math.max(1, m ? m.length : 1);
+  }
+  RUN5.syll = function (root, data) {
+    var f = frame5(root, t('Count the beats', 'عدّ المقاطع'), '');
+    var pool = data.one.filter(function (w) { return /^[a-z]{3,14}$/.test(w.en); });
+    var score = 0, round = 0, MAX = 8;
+    function next() {
+      if (!f.alive()) return;
+      if (round >= MAX) { finish5(root, t('Count the beats', 'عدّ المقاطع'), score, MAX, 'syll'); return; }
+      var w = pick(pool);
+      var n = sylls(w.en);
+      var opts = shuf([1, 2, 3, 4]).filter(function (x) { return x !== n; }).slice(0, 3);
+      opts.push(n); opts = shuf(opts);
+      f.body.innerHTML = '<div class="card" style="text-align:center">' +
+        '<div class="tiny muted">' + t('How many beats?', 'كام مقطع؟') + '</div>' +
+        '<div style="font-size:30px;font-weight:700;margin:12px 0;direction:ltr">' + esc(cap5(w.en)) + '</div>' +
+        (w.ar ? '<p class="muted" style="margin:0">' + esc(w.ar) + '</p>' : '') +
+        '<div id="g5-opts" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px">' +
+        opts.map(function (o) { return '<button class="btn teal" data-o="' + o + '">' + o + '</button>'; }).join('') +
+        '</div>' +
+        '<button class="btn ghost small" id="g5-hear" style="margin-top:12px">' + t('Hear it', 'اسمعها') + '</button></div>';
+      f.score(score + '/' + MAX);
+      var hh = f.body.querySelector('#g5-hear'); if (hh) hh.onclick = function () { say5(w.en); };
+      f.body.querySelectorAll('[data-o]').forEach(function (b) {
+        b.onclick = function () {
+          if (!f.alive()) return;
+          var ok = Number(b.getAttribute('data-o')) === n;
+          flash5(b, ok);
+          if (ok) score++;
+          round++;
+          var box = f.body.querySelector('#g5-opts');
+          if (box) box.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+          setTimeout(next, 520);
+        };
+      });
+    }
+    next();
+  };
+
+  /* ---------- ٣) اتكلم ---------- */
+  var SR = null;
+  try { SR = window.SpeechRecognition || window.webkitSpeechRecognition || null; } catch (e) { SR = null; }
+
+  RUN5.say = function (root, data) {
+    var f = frame5(root, t('Say it', 'اتكلم'), '');
+    var pool = data.one.filter(function (w) { return w.en.length >= 3 && w.en.length <= 14; });
+    var score = 0, round = 0, MAX = 8, rec = null;
+    function next() {
+      if (!f.alive()) return;
+      if (round >= MAX) { finish5(root, t('Say it', 'اتكلم'), score, MAX, 'say'); return; }
+      var w = pick(pool);
+      f.body.innerHTML = '<div class="card" style="text-align:center">' +
+        '<div class="tiny muted">' + t('Say this word', 'قول الكلمة دي') + '</div>' +
+        '<div style="font-size:30px;font-weight:700;margin:10px 0;direction:ltr">' + esc(cap5(w.en)) + '</div>' +
+        (w.ar ? '<p class="muted" style="margin:0">' + esc(w.ar) + '</p>' : '') +
+        (w.img || w.emoji ? '<div style="margin:8px 0">' + pic5(w, 70) + '</div>' : '') +
+        '<div id="g5-heard" class="tiny" style="min-height:18px;margin-top:6px"></div>' +
+        '<button class="btn teal" id="g5-mic" style="margin-top:12px">🎤 ' + t('Speak', 'اتكلم') + '</button>' +
+        '<button class="btn ghost small" id="g5-hear" style="margin-top:8px">🔊 ' + t('Hear it first', 'اسمعها الأول') + '</button>' +
+        (SR ? '' : '<p class="tiny muted" style="margin-top:10px">' + t('Your browser cannot listen. Say it out loud, then tap.', 'المتصفح مش بيسجّل. قولها بصوت عالي وبعدين دوس.') + '</p>') +
+        '<div id="g5-self" style="margin-top:10px;display:' + (SR ? 'none' : 'block') + '">' +
+        '<button class="btn ghost small" id="g5-yes">' + t('I said it', 'قلتها') + '</button> ' +
+        '<button class="btn ghost small" id="g5-no">' + t('Skip', 'تخطي') + '</button></div></div>';
+      f.score(score + '/' + MAX);
+      var hh = f.body.querySelector('#g5-hear'); if (hh) hh.onclick = function () { say5(w.en); };
+      function done(ok, heard) {
+        if (!f.alive()) return;
+        var hd = f.body.querySelector('#g5-heard');
+        if (hd) hd.textContent = heard ? ('«' + heard + '»') : '';
+        var b = f.body.querySelector('#g5-mic');
+        if (b) b.disabled = true;
+        if (ok) { score++; say5(w.en); }
+        round++;
+        setTimeout(next, ok ? 700 : 1400);
+      }
+      var yes = f.body.querySelector('#g5-yes'); if (yes) yes.onclick = function () { done(true, ''); };
+      var no = f.body.querySelector('#g5-no'); if (no) no.onclick = function () { done(false, ''); };
+      var mic = f.body.querySelector('#g5-mic');
+      if (mic) mic.onclick = function () {
+        if (!SR) { done(true, ''); return; }
+        try {
+          if (rec) { try { rec.abort(); } catch (e) {} }
+          rec = new SR();
+          rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 3;
+          var got = false;
+          rec.onresult = function (ev) {
+            got = true;
+            var alts = [];
+            try {
+              var rs = ev.results[0];
+              for (var i = 0; i < rs.length; i++) alts.push(String(rs[i].transcript || ''));
+            } catch (e) {}
+            var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z' ]/g, '').replace(/\s+/g, ' ').trim(); };
+            var target = norm(w.en);
+            var ok = alts.some(function (a) { var n = norm(a); return n === target || n.indexOf(target) >= 0 || target.indexOf(n) >= 0; });
+            done(ok, alts[0] || '');
+          };
+          rec.onerror = function () {
+            if (!f.alive()) return;
+            var self = f.body.querySelector('#g5-self'); if (self) self.style.display = 'block';
+            var b2 = f.body.querySelector('#g5-mic'); if (b2) b2.disabled = true;
+            var hd = f.body.querySelector('#g5-heard'); if (hd) hd.textContent = t('Mic not available here.', 'الميك مش متاح هنا.');
+          };
+          rec.onend = function () { if (!got) rec.onerror && rec.onerror(); };
+          rec.start();
+          if (mic) mic.textContent = '🎙 ' + t('Listening...', 'بسمعك...');
+        } catch (e) {
+          var self2 = f.body.querySelector('#g5-self'); if (self2) self2.style.display = 'block';
+        }
+      };
+    }
+    next();
+  };
+
+  /* ---------- ٤) اسمع واختار ---------- */
+  RUN5.hearsame = function (root, data) {
+    var f = frame5(root, t('Listen and pick', 'اسمع واختار'), '');
+    var pool = data.one.filter(function (w) { return w.en.length >= 3 && w.en.length <= 12; });
+    var score = 0, round = 0, MAX = 8;
+    function next() {
+      if (!f.alive()) return;
+      if (round >= MAX) { finish5(root, t('Listen and pick', 'اسمع واختار'), score, MAX, 'hearsame'); return; }
+      var w = pick(pool);
+      var others = shuf(pool.filter(function (x) { return x.en !== w.en && Math.abs(x.en.length - w.en.length) <= 3; })).slice(0, 3);
+      if (others.length < 3) others = shuf(pool.filter(function (x) { return x.en !== w.en; })).slice(0, 3);
+      var opts = shuf(others.concat([w]));
+      f.body.innerHTML = '<div class="card" style="text-align:center">' +
+        '<div class="tiny muted">' + t('Which word did you hear?', 'سمعت أنهي كلمة؟') + '</div>' +
+        '<button class="btn teal" id="g5-play" style="margin:14px auto;display:block;font-size:22px">🔊</button>' +
+        '<div id="g5-opts" style="display:grid;gap:8px;margin-top:6px">' +
+        opts.map(function (o, i) { return '<button class="btn ghost" data-i="' + i + '" style="direction:ltr">' + esc(o.en) + '</button>'; }).join('') +
+        '</div><div id="g5-fb" class="tiny" style="min-height:18px;margin-top:8px"></div></div>';
+      f.score(score + '/' + MAX);
+      var play = f.body.querySelector('#g5-play'); if (play) play.onclick = function () { say5(w.en); };
+      say5(w.en);
+      f.body.querySelectorAll('[data-i]').forEach(function (b) {
+        b.onclick = function () {
+          if (!f.alive() || b.disabled) return;
+          var o = opts[Number(b.getAttribute('data-i'))];
+          var ok = o.en === w.en;
+          flash5(b, ok);
+          if (ok) score++;
+          round++;
+          var fb = f.body.querySelector('#g5-fb');
+          if (fb) fb.innerHTML = ok ? '✔ ' + esc(w.en) + (w.ar ? ' — ' + esc(w.ar) : '') : '✖ ' + esc(w.en) + (w.ar ? ' — ' + esc(w.ar) : '');
+          f.body.querySelectorAll('[data-i]').forEach(function (x) { x.disabled = true; });
+          setTimeout(next, ok ? 800 : 1500);
+        };
+      });
+    }
+    next();
+  };
+
+  /* ---------- ٥) اكتب اللي سمعت ---------- */
+  RUN5.dictation = function (root, data) {
+    var f = frame5(root, t('Write what you hear', 'اكتب اللي سمعت'), '');
+    var pool = data.one.filter(function (w) { return /^[a-z]{3,13}$/.test(w.en); });
+    var score = 0, round = 0, MAX = 8;
+    function next() {
+      if (!f.alive()) return;
+      if (round >= MAX) { finish5(root, t('Write what you hear', 'اكتب اللي سمعت'), score, MAX, 'dictation'); return; }
+      var w = pick(pool);
+      f.body.innerHTML = '<div class="card" style="text-align:center">' +
+        '<div class="tiny muted">' + t('Listen, then write the word', 'اسمع واكتب الكلمة') + '</div>' +
+        '<button class="btn teal" id="g5-play" style="margin:14px auto;display:block;font-size:22px">🔊</button>' +
+        '<input id="g5-in" class="input" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
+        'style="direction:ltr;text-align:center;font-size:20px;margin:6px 0" placeholder="...">' +
+        '<button class="btn teal" id="g5-ok" style="margin-top:6px">' + t('Check', 'تحقق') + '</button>' +
+        '<div id="g5-fb" class="tiny" style="min-height:18px;margin-top:8px"></div></div>';
+      f.score(score + '/' + MAX);
+      var play = f.body.querySelector('#g5-play'); if (play) play.onclick = function () { say5(w.en); };
+      say5(w.en);
+      var inp = f.body.querySelector('#g5-in');
+      function check() {
+        if (!f.alive() || !inp) return;
+        var v = String(inp.value || '').toLowerCase().replace(/[^a-z' ]/g, '').trim();
+        var ok = v === w.en.toLowerCase();
+        var fb = f.body.querySelector('#g5-fb');
+        if (fb) fb.innerHTML = ok ? '✔ ' + esc(cap5(w.en)) : '✖ ' + esc(cap5(w.en)) + (w.ar ? ' — ' + esc(w.ar) : '');
+        if (ok) score++;
+        round++;
+        inp.disabled = true;
+        var b = f.body.querySelector('#g5-ok'); if (b) b.disabled = true;
+        setTimeout(next, ok ? 800 : 1500);
+      }
+      var okb = f.body.querySelector('#g5-ok'); if (okb) okb.onclick = check;
+      if (inp) inp.onkeydown = function (ev) { if (ev && ev.key === 'Enter') check(); };
+      try { if (inp && inp.focus) inp.focus(); } catch (e) {}
+    }
+    next();
+  };
+
+  /* ---------- ٦) قعدة لسان (لعبة فرق على موبايل واحد) ---------- */
+  var STAGES = [
+    { key: 'ar2en', name: 'ترجم للإنجليزي', hint: 'الفريق يقول الكلمة بالإنجليزي' },
+    { key: 'pic', name: 'من الصورة', hint: 'الفريق يقول اللي في الصورة بالإنجليزي' },
+    { key: 'blank', name: 'كمّل الجملة', hint: 'الفريق يقول الكلمة الناقصة' },
+    { key: 'mix', name: 'رتّب الحروف', hint: 'الفريق يقول الكلمة من الحروف المبعترة' },
+    { key: 'ear', name: 'بالإذن', hint: 'اسمع الكلمة والفريق يقول معناها بالعربي' }
+  ];
+  var TURN_SEC = 30;
+
+  RUN5.party = function (root) {
+    words5(function (data) {
+      if (!data.one.length) {
+        root.innerHTML = '<div class="wrap">' + appbar(t('Lisan gathering', 'قعدة لسان'), '/games') +
+          '<div class="card"><h2>' + t('Not enough words yet', 'الكلمات لسه مش كفاية') + '</h2></div></div>';
+        return;
+      }
+      setup(data);
+    });
+
+    function setup(data) {
+      var count = 2;
+      function drawSetup() {
+        var rows = '';
+        for (var i = 0; i < count; i++) {
+          rows += '<input class="input" id="g5-tn' + i + '" value="' + esc(t('Team ', 'فريق ') + (i + 1)) + '" style="margin-bottom:8px">';
+        }
+        root.innerHTML = '<div class="wrap">' + appbar(t('Lisan gathering', 'قعدة لسان'), '/games') +
+          '<div class="card"><h2 style="margin-top:0">' + t('Lisan gathering', 'قعدة لسان') + '</h2>' +
+          '<p class="muted tiny">' + t('One phone, teams take turns. 5 rounds, 30 seconds each turn.',
+            'موبايل واحد، الفرق بتتبادل. ٥ مراحل، ٣٠ ثانية لكل دور.') + '</p>' +
+          '<div class="row" style="gap:6px;margin:10px 0">' +
+          [2, 3, 4].map(function (n) {
+            return '<button class="btn ' + (n === count ? 'teal' : 'ghost') + ' small" data-n="' + n + '">' + n + ' ' + t('teams', 'فرق') + '</button>';
+          }).join('') + '</div>' +
+          '<div id="g5-names">' + rows + '</div>' +
+          '<button class="btn teal" id="g5-go" style="margin-top:6px">' + t('Start', 'ابدأ') + '</button>' +
+          '</div></div>';
+        root.querySelectorAll('[data-n]').forEach(function (b) {
+          b.onclick = function () { count = Number(b.getAttribute('data-n')); drawSetup(); };
+        });
+        var gob = root.querySelector('#g5-go');
+        if (gob) gob.onclick = function () {
+          var teams = [];
+          for (var i = 0; i < count; i++) {
+            var el = root.querySelector('#g5-tn' + i);
+            teams.push({ name: (el && el.value.trim()) || (t('Team ', 'فريق ') + (i + 1)), p: 0 });
+          }
+          play(data, teams);
+        };
+      }
+      drawSetup();
+    }
+
+    function play(data, teams) {
+      var stage = 0, ti = 0, left = TURN_SEC, timer = null, cur = null, gained = 0, my = ++SESS;
+      var alive = function () { return my === SESS && document.body.contains(root); };
+
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+      function board() {
+        return '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
+          teams.map(function (tm, i) {
+            var on = i === ti;
+            return '<span class="pill" style="' + (on ? 'background:rgba(0,150,130,.18);font-weight:700' : '') + '">' +
+              esc(tm.name) + ' ' + tm.p + '</span>';
+          }).join('') + '</div>';
+      }
+
+      function prompt() {
+        var st = STAGES[stage].key;
+        var w;
+        if (st === 'pic') { w = pick(data.pic.length ? data.pic : data.one); }
+        else if (st === 'blank') { w = pick(data.one.filter(function (x) { return x.sent && x.sent.split(' ').length > 3; }).length ? data.one.filter(function (x) { return x.sent && x.sent.split(' ').length > 3; }) : data.one); }
+        else if (st === 'ear') { w = pick(data.ar.length ? data.ar : data.one); }
+        else { w = pick(data.ar.length ? data.ar : data.one); }
+        if (!w) w = pick(data.one);
+
+        if (st === 'ar2en') {
+          return { html: '<div style="font-size:26px;font-weight:700;margin:10px 0">' + esc(w.ar || w.en) + '</div>', answer: w.en, say: w.en };
+        }
+        if (st === 'pic') {
+          return { html: '<div style="margin:8px 0">' + pic5(w, 130) + '</div>' + (w.ar ? '<p class="muted tiny">' + esc(w.ar) + '</p>' : ''), answer: w.en, say: w.en };
+        }
+        if (st === 'blank') {
+          var en = w.sent || w.en;
+          var re = new RegExp('(^|[^a-zA-Z])(' + w.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')([^a-zA-Z]|$)', 'i');
+          var masked = en.replace(re, function (m, a, b, c) { return a + '______' + c; });
+          return { html: '<div style="font-size:20px;direction:ltr;margin:10px 0">' + esc(masked) + '</div>' + (w.sentAr ? '<p class="muted tiny" style="direction:rtl">' + esc(w.sentAr) + '</p>' : ''), answer: w.en, say: en };
+        }
+        if (st === 'mix') {
+          var letters = w.en.replace(/[^a-z]/gi, '').toUpperCase().split('');
+          var mixed = shuf(letters).join(' ');
+          if (mixed.replace(/ /g, '') === letters.join('')) mixed = letters.reverse().join(' ');
+          return { html: '<div style="font-size:22px;letter-spacing:5px;direction:ltr;margin:10px 0">' + esc(mixed) + '</div>' + (w.ar ? '<p class="muted tiny">' + esc(w.ar) + '</p>' : ''), answer: w.en, say: w.en };
+        }
+        return { html: '<button class="btn teal" id="g5-pp" style="margin:12px auto;display:block;font-size:22px">🔊</button>', answer: w.ar || w.en, say: w.en, hideAnswer: true };
+      }
+
+      function drawTurn() {
+        if (!alive()) return;
+        cur = prompt();
+        root.innerHTML = '<div class="wrap">' + appbar(t('Lisan gathering', 'قعدة لسان'), '/games') +
+          '<div class="row between" style="margin:2px 0 6px"><span class="pill">' + t('Round', 'مرحلة') + ' ' + (stage + 1) + '/' + STAGES.length + '</span>' +
+          '<span class="pill" id="g5-timer">' + left + 's</span></div>' +
+          '<div class="tiny muted" style="margin-bottom:6px">' + esc(t(STAGES[stage].name, STAGES[stage].name)) + ' — ' + esc(STAGES[stage].hint) + '</div>' +
+          board() +
+          '<div class="card" style="text-align:center">' +
+          '<div class="tiny muted">' + t('Now playing', 'الدور على') + ': <b>' + esc(teams[ti].name) + '</b></div>' +
+          cur.html +
+          '<div class="row" style="gap:8px;margin-top:12px">' +
+          '<button class="btn teal" id="g5-ok" style="flex:1">✔ ' + t('Correct', 'صح') + '</button>' +
+          '<button class="btn ghost" id="g5-skip" style="flex:1">✖ ' + t('Skip', 'تخطي') + '</button></div>' +
+          '<div class="tiny muted" style="margin-top:8px">' + t('Answer', 'الإجابة') + ': <span id="g5-rev" style="display:none;direction:ltr">' + esc(cur.answer) + '</span></div>' +
+          '</div></div>';
+        var pp = root.querySelector('#g5-pp');
+        if (pp) { pp.onclick = function () { say5(cur.say); }; say5(cur.say); }
+        var rev = root.querySelector('#g5-rev');
+        function reveal() { if (rev) rev.style.display = 'inline'; }
+        var okb = root.querySelector('#g5-ok');
+        if (okb) okb.onclick = function () { if (!alive()) return; teams[ti].p++; gained++; reveal(); drawTurn(); };
+        var skb = root.querySelector('#g5-skip');
+        if (skb) skb.onclick = function () { if (!alive()) return; reveal(); drawTurn(); };
+      }
+
+      function tick() {
+        if (!alive()) { stop(); return; }
+        var el = root.querySelector('#g5-timer');
+        if (el) el.textContent = left + 's';
+        if (left <= 0) {
+          stop();
+          try { SPEAK.stop && SPEAK.stop(); } catch (e) {}
+          nextTurn();
+          return;
+        }
+        left--;
+      }
+
+      function nextTurn() {
+        if (!alive()) { stop(); return; }
+        ti++;
+        if (ti >= teams.length) { ti = 0; stage++; }
+        if (stage >= STAGES.length) { results(); return; }
+        left = TURN_SEC;
+        drawTurn();
+        stop();
+        timer = setInterval(tick, 1000);
+      }
+
+      function results() {
+        stop();
+        var best = teams.slice().sort(function (a, b) { return b.p - a.p; });
+        var win = best[0];
+        var tie = best.filter(function (x) { return x.p === win.p; });
+        root.innerHTML = '<div class="wrap">' + appbar(t('Lisan gathering', 'قعدة لسان'), '/games') +
+          '<div class="card" style="text-align:center">' +
+          '<h2 style="margin-top:0">' + (tie.length > 1 ? t('A tie!', 'تعادل!') : t('Winner', 'الفايز') + ': ' + esc(win.name)) + '</h2>' +
+          teams.map(function (tm) {
+            return '<div class="row between" style="padding:8px 0;border-bottom:1px solid rgba(0,0,0,.06)">' +
+              '<span>' + esc(tm.name) + '</span><b>' + tm.p + '</b></div>';
+          }).join('') +
+          '<button class="btn teal" id="g5-again2" style="margin-top:14px">' + t('Play again', 'العب تاني') + '</button>' +
+          '<button class="btn ghost" id="g5-other2" style="margin-top:8px">' + t('Other games', 'ألعاب تانية') + '</button>' +
+          '</div></div>';
+        var a = root.querySelector('#g5-again2'); if (a) a.onclick = function () { start5('party', root); };
+        var b = root.querySelector('#g5-other2'); if (b) b.onclick = function () { go('/games'); route(); };
+      }
+
+      drawTurn();
+      timer = setInterval(tick, 1000);
+    }
+  };
+
+  /* ---------- ٧) المصلحة (ملف وأختام وطوابير) ---------- */
+  var DESKS = [
+    { name: 'الاستقبال', kind: 'ar2en', note: 'قول الكلمة بالإنجليزي' },
+    { name: 'شباك الصور', kind: 'pic', note: 'اختار الصورة الصح' },
+    { name: 'شباك الترجمة', kind: 'blank', note: 'كمّل الجملة' },
+    { name: 'شباك السماع', kind: 'ear', note: 'اسمع واختار الكلمة' },
+    { name: 'الشباك الأخير', kind: 'mix', note: 'رتّب الحروف' }
+  ];
+
+  RUN5.maslaha = function (root) {
+    words5(function (data) {
+      if (!data.one.length) {
+        root.innerHTML = '<div class="wrap">' + appbar(t('The paperwork', 'المصلحة'), '/games') +
+          '<div class="card"><h2>' + t('Not enough words yet', 'الكلمات لسه مش كفاية') + '</h2></div></div>';
+        return;
+      }
+      run(data);
+    });
+
+    function run(data) {
+      var my = ++SESS;
+      var alive = function () { return my === SESS && document.body.contains(root); };
+      var points = 0, stamps = 0, desk = 0, qi = 0, rightInDesk = 0;
+      var QPER = 3;
+
+      function head() {
+        var bars = DESKS.map(function (d, i) {
+          var cls = i < desk ? '✔' : (i === desk ? '⏳' : '·');
+          return '<span class="pill" style="' + (i === desk ? 'background:rgba(0,150,130,.18)' : '') + '">' + cls + ' ' + esc(d.name) + '</span>';
+        }).join('');
+        return '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">' + bars + '</div>' +
+          '<div class="row between" style="margin-bottom:8px"><span class="pill">🖋 ' + stamps + '/' + DESKS.length + '</span>' +
+          '<span class="pill">' + points + ' ' + t('points', 'نقطة') + '</span></div>';
+      }
+
+      function ask() {
+        if (!alive()) return;
+        if (desk >= DESKS.length) { done(); return; }
+        var d = DESKS[desk];
+        var w = pick(d.kind === 'pic' ? (data.pic.length ? data.pic : data.one) : (data.ar.length ? data.ar : data.one));
+        var body = '', opts = null, ans = '';
+
+        if (d.kind === 'ar2en' || d.kind === 'blank') {
+          var others = shuf(data.one.filter(function (x) { return x.en !== w.en; })).slice(0, 3);
+          opts = shuf(others.concat([w])).map(function (o) { return { label: cap5(o.en), val: o.en }; });
+          ans = w.en;
+          if (d.kind === 'ar2en') {
+            body = '<div style="font-size:24px;font-weight:700;margin:10px 0">' + esc(w.ar || w.en) + '</div>' +
+              '<div class="tiny muted">' + t('In English?', 'بالإنجليزي؟') + '</div>';
+          } else {
+            var en = w.sent || w.en;
+            var re = new RegExp('(^|[^a-zA-Z])(' + w.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')([^a-zA-Z]|$)', 'i');
+            var masked = en.replace(re, function (m, a, b, c) { return a + '______' + c; });
+            body = '<div style="font-size:19px;direction:ltr;margin:10px 0">' + esc(masked) + '</div>' +
+              (w.sentAr ? '<div class="tiny muted">' + esc(w.sentAr) + '</div>' : '');
+          }
+        } else if (d.kind === 'pic') {
+          var wrong = shuf(data.pic.filter(function (x) { return x.en !== w.en; })).slice(0, 3);
+          opts = shuf(wrong.concat([w])).map(function (o) { return { label: cap5(o.en), val: o.en, img: o }; });
+          ans = w.en;
+          body = '<div class="tiny muted">' + t('Which word is this?', 'دي أنهي كلمة؟') + '</div>';
+        } else if (d.kind === 'ear') {
+          var w2 = pick(data.one);
+          var wrong2 = shuf(data.one.filter(function (x) { return x.en !== w2.en; })).slice(0, 3);
+          opts = shuf(wrong2.concat([w2])).map(function (o) { return { label: o.en, val: o.en }; });
+          ans = w2.en;
+          body = '<button class="btn teal" id="g5-pp" style="margin:8px auto;display:block;font-size:22px">🔊</button>';
+          w = w2;
+        } else {
+          var letters = w.en.replace(/[^a-z]/gi, '').toUpperCase().split('');
+          var mixed = shuf(letters).join(' ');
+          body = '<div style="font-size:20px;letter-spacing:5px;direction:ltr;margin:8px 0">' + esc(mixed) + '</div>' +
+            (w.ar ? '<div class="tiny muted">' + esc(w.ar) + '</div>' : '');
+          ans = w.en;
+        }
+
+        var optHtml = opts ? '<div style="display:grid;gap:8px;margin-top:10px">' + opts.map(function (o, i) {
+          return '<button class="btn ghost" data-o="' + i + '" style="direction:ltr">' +
+            (o.img ? pic5(o.img, 44) + ' ' : '') + esc(o.label) + '</button>';
+        }).join('') + '</div>'
+          : '<input class="input" id="g5-in" autocomplete="off" autocapitalize="off" spellcheck="false" ' +
+          'style="direction:ltr;text-align:center;font-size:20px;margin:8px 0" placeholder="...">' +
+          '<button class="btn teal" id="g5-ok" style="margin-top:4px">' + t('Hand it in', 'سلّم') + '</button>';
+
+        root.innerHTML = '<div class="wrap">' + appbar(t('The paperwork', 'المصلحة'), '/games') + head() +
+          '<div class="card" style="text-align:center">' +
+          '<div class="tiny muted">' + esc(d.name) + ' — ' + esc(d.note) + ' (' + (qi + 1) + '/' + QPER + ')</div>' +
+          body + optHtml +
+          '<div id="g5-fb" class="tiny" style="min-height:18px;margin-top:8px"></div></div></div>';
+
+        var pp = root.querySelector('#g5-pp');
+        if (pp) { pp.onclick = function () { say5(w.en); }; say5(w.en); }
+
+        function verdict(ok, el) {
+          if (!alive()) return;
+          var fb = root.querySelector('#g5-fb');
+          if (ok) {
+            points += 10; rightInDesk++;
+            if (fb) fb.innerHTML = '✔ ' + esc(cap5(ans)) + (w.ar ? ' — ' + esc(w.ar) : '');
+            if (el) flash5(el, true);
+            qi++;
+            setTimeout(function () {
+              if (!alive()) return;
+              if (qi >= QPER) { stampNow(); } else { ask(); }
+            }, 650);
+          } else {
+            if (fb) fb.innerHTML = '✖ ' + t('Try again', 'جرّب تاني');
+            if (el) { flash5(el, false); el.disabled = true; }
+          }
+        }
+
+        if (opts) {
+          root.querySelectorAll('[data-o]').forEach(function (b) {
+            b.onclick = function () { verdict(opts[Number(b.getAttribute('data-o'))].val === ans, b); };
+          });
+        } else {
+          var inp = root.querySelector('#g5-in');
+          var okb = root.querySelector('#g5-ok');
+          function check() {
+            if (!inp) return;
+            var v = String(inp.value || '').toLowerCase().replace(/[^a-z' ]/g, '').trim();
+            verdict(v === String(ans).toLowerCase(), okb);
+          }
+          if (okb) okb.onclick = check;
+          if (inp) inp.onkeydown = function (ev) { if (ev && ev.key === 'Enter') check(); };
+          try { if (inp && inp.focus) inp.focus(); } catch (e) {}
+        }
+      }
+
+      function stampNow() {
+        if (!alive()) return;
+        if (rightInDesk >= QPER) { points += 25; }
+        stamps++; desk++; qi = 0;
+        var d = DESKS[desk - 1];
+        root.innerHTML = '<div class="wrap">' + appbar(t('The paperwork', 'المصلحة'), '/games') + head() +
+          '<div class="card" style="text-align:center">' +
+          '<div style="font-size:46px">🖋</div>' +
+          '<h2 style="margin:6px 0">' + t('Stamped!', 'اتختمت!') + '</h2>' +
+          '<p class="muted tiny">' + esc(d ? d.name : '') + ' ✔</p>' +
+          (rightInDesk >= QPER ? '<p class="tiny">+25 ' + t('bonus', 'بونص') + '</p>' : '') +
+          '<button class="btn teal" id="g5-next" style="margin-top:10px">' + t('Next window', 'الشباك اللي بعده') + '</button>' +
+          '</div></div>';
+        rightInDesk = 0;
+        var b = root.querySelector('#g5-next');
+        if (b) b.onclick = function () { if (alive()) ask(); };
+      }
+
+      function done() {
+        if (!alive()) return;
+        var rank = points >= 175 ? t('Paperwork master', 'باشا المصلحة') : (points >= 120 ? t('Out in one go', 'خلصتها في لفة') : t('You need another round', 'محتاج لفة تانية'));
+        root.innerHTML = '<div class="wrap">' + appbar(t('The paperwork', 'المصلحة'), '/games') +
+          '<div class="card" style="text-align:center">' +
+          '<div style="font-size:42px">🗂️</div>' +
+          '<h2 style="margin:6px 0">' + t('File complete', 'الملف خلص') + '</h2>' +
+          '<p class="muted">' + stamps + '/' + DESKS.length + ' ' + t('stamps', 'أختام') + ' — <b>' + points + '</b> ' + t('points', 'نقطة') + '</p>' +
+          '<p class="tiny">' + esc(rank) + '</p>' +
+          '<button class="btn teal" id="g5-again3" style="margin-top:10px">' + t('Go again', 'لفة تانية') + '</button>' +
+          '<button class="btn ghost" id="g5-other3" style="margin-top:8px">' + t('Other games', 'ألعاب تانية') + '</button>' +
+          '</div></div>';
+        try {
+          if (G.remote && store.awardQuiz) {
+            store.awardQuiz(G.profileId, 'game:maslaha:' + dayKey(), Math.round(points / 10)).then(function (r) {
+              G.coins += (r && r.coins_awarded) || 0;
+            }).catch(function () {});
+          }
+        } catch (e) {}
+        var a = root.querySelector('#g5-again3'); if (a) a.onclick = function () { start5('maslaha', root); };
+        var b = root.querySelector('#g5-other3'); if (b) b.onclick = function () { go('/games'); route(); };
+      }
+
+      ask();
+    }
+  };
+
+  /* ---------- نضيف الكروت لصفحة الألعاب ---------- */
+  var base5 = views['/games'];
+  views['/games'] = function (root) {
+    base5(root);
+    var n = 0;
+    (function wait() {
+      if (!document.body.contains(root)) return;
+      var first = root.querySelector('[data-game],[data-g2],[data-g3],[data-g4]');
+      if (!first) { if (++n < 90) setTimeout(wait, 120); return; }
+      if (root.querySelector('#g5-list')) return;
+      var box = document.createElement('div');
+      box.id = 'g5-list';
+      var A = LIST5().slice(0, 5), B = LIST5().slice(5);
+      function cards(arr, attr) {
+        return arr.map(function (g) {
+          return '<button class="option" data-' + attr + '="' + g.id + '" style="text-align:start;margin-bottom:10px">' +
+            '<div class="row between"><span style="font-size:20px">' + g.icon + ' <b>' + esc(g.name) + '</b></span>' +
+            '<span class="pill">' + esc(g.note) + '</span></div></button>';
+        }).join('');
+      }
+      box.innerHTML = '<h3 style="margin:18px 0 8px">' + t('Listening and speaking', 'سمع وكلام') + '</h3>' + cards(A, 'g5') +
+        '<h3 style="margin:18px 0 8px">' + t('Party games', 'ألعاب القعدة') + '</h3>' + cards(B, 'g5');
+      first.parentNode.appendChild(box);
+      box.querySelectorAll('[data-g5]').forEach(function (b) {
+        b.onclick = function () { start5(b.getAttribute('data-g5'), root); };
+      });
+    })();
+  };
+  views['/games'].__g5 = 1;
+  window.__g5ok = true;
+})();
+
+} catch (e) { try { window.__g5err = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   شاشة استقبال الدعوة / تعيين الباسورد (تصميم كامل)
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views) return;
+  if (window.__invReady) return;
+  window.__invReady = 1;
+
+  var CSS = '' +
+    '.inv-wrap{max-width:440px;margin:0 auto;padding:18px 18px 104px;min-height:100dvh;display:flex;flex-direction:column;box-sizing:border-box}' +
+    '.inv-hero{display:flex;justify-content:center;margin:4px 0 0}' +
+    '.inv-face{width:112px;height:112px;border-radius:50%;background:var(--brand-soft,#e9f6f2);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px rgba(0,0,0,.08);animation:invPop .55s cubic-bezier(.2,.9,.3,1.15) both}' +
+    '.inv-title{font-size:24px;font-weight:800;text-align:center;margin:14px 0 6px;line-height:1.35;animation:invUp .45s .05s both}' +
+    '.inv-sub{text-align:center;font-size:13.5px;opacity:.72;margin:0 6px 14px;line-height:1.75;animation:invUp .45s .1s both}' +
+    '.inv-mail{display:flex;align-items:center;gap:8px;justify-content:center;background:rgba(0,0,0,.045);border:1px solid var(--hair,#e6e6e6);border-radius:14px;padding:11px 12px;font-size:14px;margin-bottom:14px;animation:invUp .45s .15s both}' +
+    '.inv-mail span{direction:ltr;font-weight:700}' +
+    '.inv-lbl{font-size:12.5px;font-weight:700;opacity:.62;margin:0 2px 6px;display:block}' +
+    '.inv-in{position:relative;margin-bottom:12px}' +
+    '.inv-in input{width:100%;box-sizing:border-box;padding:14px 48px 14px 14px;border-radius:14px;border:1.5px solid var(--hair,#e2e2e2);font-size:16px;background:#fff;direction:ltr;text-align:left;transition:border-color .2s,box-shadow .2s}' +
+    '.inv-in input:focus{outline:none;border-color:var(--brand,#0a9);box-shadow:0 0 0 4px rgba(0,150,130,.10)}' +
+    '.inv-in input.bad{border-color:#d9534f;box-shadow:0 0 0 4px rgba(217,83,79,.10)}' +
+    '.inv-eye{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;font-size:17px;padding:9px;cursor:pointer;opacity:.6;line-height:1}' +
+    '.inv-eye:active{opacity:1}' +
+    '.inv-bar{display:flex;gap:5px;margin:2px 0 6px}' +
+    '.inv-bar i{flex:1;height:6px;border-radius:99px;background:rgba(0,0,0,.09);transition:background .25s}' +
+    '.inv-bar[data-lv="1"] i:nth-child(1){background:#d9534f}' +
+    '.inv-bar[data-lv="2"] i:nth-child(-n+2){background:#e08b2c}' +
+    '.inv-bar[data-lv="3"] i:nth-child(-n+3){background:#d8b400}' +
+    '.inv-bar[data-lv="4"] i:nth-child(-n+4){background:#4caf50}' +
+    '.inv-bar[data-lv="5"] i{background:#0a8a63}' +
+    '.inv-lv{font-size:12px;font-weight:800;margin:0 2px 8px;min-height:16px}' +
+    '.inv-req{list-style:none;padding:0;margin:4px 0 2px;display:grid;gap:7px}' +
+    '.inv-req li{display:flex;gap:8px;align-items:center;font-size:12.5px;opacity:.55;transition:opacity .2s,color .2s}' +
+    '.inv-req li b{width:17px;height:17px;border-radius:50%;border:1.5px solid currentColor;display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;flex:0 0 auto}' +
+    '.inv-req li.ok{opacity:1;color:#0a8a63}' +
+    '.inv-req li.ok b{background:#0a8a63;color:#fff;border-color:#0a8a63}' +
+    '.inv-err{color:#c0392b;font-size:13px;min-height:20px;margin:10px 2px 0;font-weight:700;line-height:1.6}' +
+    '.inv-cta{margin-top:auto;padding-top:16px;position:sticky;bottom:0;background:linear-gradient(to top,var(--page,#fff) 72%,rgba(255,255,255,0))}' +
+    '.inv-cta .btn{width:100%;padding:15px;font-size:16px;font-weight:800;border-radius:16px;transition:opacity .2s,transform .1s}' +
+    '.inv-cta .btn:active{transform:scale(.99)}' +
+    '.inv-cta .btn[disabled]{opacity:.42}' +
+    '.inv-foot{font-size:11.5px;opacity:.55;text-align:center;margin:12px 0 0;line-height:1.8}' +
+    '.inv-pick{display:grid;gap:10px;margin-top:14px}' +
+    '.inv-pick .btn{width:100%;padding:14px;border-radius:15px;font-weight:700}body.inv-mode #cast-mate{display:none!important}body.inv-mode #toast{bottom:auto;top:12px}' +
+    '.inv-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,150,130,.10);color:#0a7a5c;border-radius:99px;padding:5px 11px;font-size:11.5px;font-weight:800;margin:0 auto 8px}' +
+    '@keyframes invPop{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}' +
+    '@keyframes invUp{from{transform:translateY(9px);opacity:0}to{transform:none;opacity:1}}' +
+    '@media (prefers-reduced-motion: reduce){.inv-face,.inv-title,.inv-sub,.inv-mail{animation:none}}' +
+    '@media (max-height:700px){.inv-face{width:88px;height:88px}.inv-title{font-size:22px;margin-top:10px}.inv-req{gap:5px}}';
+
+  function injectCss() {
+    try {
+      if (document.getElementById('inv-css')) { window.__invCss = injectCss; return; }
+      var s = document.createElement('style');
+      s.id = 'inv-css';
+      s.textContent = CSS;
+      document.head.appendChild(s);
+      window.__invCss = injectCss;
+    } catch (e) {}
+  }
+
+  try { window.addEventListener('hashchange', function () { if (!/\/(reset|link-error|install|account-password)/.test(location.hash)) { try { document.body.classList.remove('inv-mode'); } catch (e) {} } }); } catch (e) {}
+
+  var LOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+  function castKeySafe() {
+    try { return castShowKey(currentPid()); } catch (e) { return 'amira'; }
+  }
+  function heroHtml() {
+    var k = castKeySafe();
+    var svg = '';
+    try { svg = castSvg(k, 96); } catch (e) { svg = ''; }
+    return '<div class="inv-hero"><div class="inv-face">' + svg + '</div></div>';
+  }
+
+  function mailHtml(email) {
+    return '<div class="inv-mail">' + LOCK + '<span>' + esc(email || '') + '</span></div>';
+  }
+
+  /* ---------- شاشات ---------- */
+  function screenForm(root, email) {
+    injectCss();
+    try { document.body.classList.add('inv-mode'); } catch (e) {}
+    root.innerHTML = '<div class="wrap inv-wrap">' + heroHtml() +
+      '<h1 class="inv-title">أهلاً بيك في لسان</h1>' +
+      '<p class="inv-sub">دعاك صاحب حساب لسان — خطوة واحدة وتكون جوه.<br>اختار باسوورد ليك وخلاص.</p>' +
+      mailHtml(email) +
+      '<label class="inv-lbl" for="inv-p1">الباسورد</label>' +
+      '<div class="inv-in"><input id="inv-p1" type="password" autocomplete="new-password" inputmode="text" placeholder=" ">' +
+      '<button class="inv-eye" id="inv-e1" type="button" aria-label="إظهار الباسورد">👁</button></div>' +
+      '<div class="inv-bar" id="inv-bar" data-lv="0"><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<p class="inv-lv" id="inv-lv"></p>' +
+      '<label class="inv-lbl" for="inv-p2">تاني مرة</label>' +
+      '<div class="inv-in"><input id="inv-p2" type="password" autocomplete="new-password" placeholder=" ">' +
+      '<button class="inv-eye" id="inv-e2" type="button" aria-label="إظهار الباسورد">👁</button></div>' +
+      '<ul class="inv-req" id="inv-req">' +
+      '<li data-k="len"><b>✓</b> ٨ حروف على الأقل</li>' +
+      '<li data-k="upper"><b>✓</b> حرف كبير (A-Z)</li>' +
+      '<li data-k="lower"><b>✓</b> حرف صغير (a-z)</li>' +
+      '<li data-k="num"><b>✓</b> رقم</li>' +
+      '<li data-k="sym"><b>✓</b> رمز زي ! أو @</li>' +
+      '<li data-k="same"><b>✓</b> الكتابتين زي بعض</li>' +
+      '</ul>' +
+      '<p class="inv-err" id="inv-err"></p>' +
+      '<div class="inv-cta"><button class="btn teal" id="inv-go" disabled>يلا نبدأ</button></div>' +
+      '<p class="inv-foot">الباسورد بيتحفظ مشفّر، ومحدش يقدر يشوفه — ولا إحنا.</p>' +
+      '</div>';
+
+    var p1 = root.querySelector('#inv-p1'), p2 = root.querySelector('#inv-p2');
+    var bar = root.querySelector('#inv-bar'), lv = root.querySelector('#inv-lv');
+    var err = root.querySelector('#inv-err'), btn = root.querySelector('#inv-go');
+
+    function eye(inp, b) {
+      if (!inp || !b) return;
+      b.onclick = function () {
+        var show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        b.textContent = show ? '🙈' : '👁';
+        b.setAttribute('aria-label', show ? 'إخفاء الباسورد' : 'إظهار الباسورد');
+      };
+    }
+    eye(p1, root.querySelector('#inv-e1'));
+    eye(p2, root.querySelector('#inv-e2'));
+
+    function upd() {
+      var v = String(p1.value || ''), v2 = String(p2.value || '');
+      var c = pwChecks(v), miss = pwMissing(v);
+      var sc = pwScore(v);
+      bar.setAttribute('data-lv', String(sc));
+      lv.textContent = v ? ('قوته: ' + pwLabel(sc)) : '';
+      lv.style.color = sc >= 4 ? '#0a8a63' : (sc >= 3 ? '#b8860b' : '#c0392b');
+      var same = v2.length > 0 && v === v2;
+      var okMap = { len: c.len, upper: c.upper, lower: c.lower, num: c.num, sym: c.sym, same: same };
+      root.querySelectorAll('#inv-req li').forEach(function (li) {
+        var k = li.getAttribute('data-k');
+        li.classList.toggle('ok', !!okMap[k]);
+      });
+      var ready = miss.length === 0 && same;
+      btn.disabled = !ready;
+      if (ready) err.textContent = '';
+      if (v2 && !same && p2 === document.activeElement) err.textContent = '';
+    }
+    p1.addEventListener('input', upd);
+    p2.addEventListener('input', upd);
+    [p1, p2].forEach(function (el) {
+      el.addEventListener('focus', function () {
+        setTimeout(function () { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }, 220);
+      });
+    });
+
+    btn.onclick = function () {
+      var v = String(p1.value || ''), v2 = String(p2.value || '');
+      var miss = pwMissing(v);
+      err.textContent = '';
+      if (miss.length) { err.textContent = 'الباسورد ناقص: ' + miss.join('، ') + '.'; p1.classList.add('bad'); return; }
+      if (v !== v2) { err.textContent = 'الكتابتين مش زي بعض. راجع تاني مرة.'; p2.classList.add('bad'); return; }
+      btn.disabled = true;
+      var old = btn.textContent;
+      btn.textContent = 'بنحفظ…';
+      store.updatePassword(v).then(function () {
+        try { toast('أهلاً بيك في لسان 👋'); } catch (e) {}
+        var target = (S.profile && S.profile.level) ? '/app' : '/placement';
+        go(target); route();
+      }).catch(function (e) {
+        btn.disabled = false; btn.textContent = old;
+        var msg = String((e && e.message) || '');
+        err.textContent = (typeof arError === 'function' && arError(msg)) || 'مش قادر أحفظ الباسورد دلوقتي. جرّب تاني.';
+      });
+    };
+    upd();
+    try { setTimeout(function () { if (p1 && p1.focus) p1.focus(); }, 350); } catch (e) {}
+  }
+
+  function screenExpired(root, kind) {
+    injectCss();
+    try { document.body.classList.add('inv-mode'); } catch (e) {}
+    var hasAcc = kind === 'has';
+    var title = hasAcc ? 'الإيميل ده عنده حساب خلاص' : 'اللينك مش شغال';
+    var sub = hasAcc
+      ? 'الحساب اتعمل من الدعوة الأولى، اللي ناقص هو الباسورد بس. ابعت لنفسك لينك تعيين باسوورد وادخل.'
+      : 'اللينك ده انتهت صلاحيته أو اتفتح قبل كده. لينك الدعوة بيشتغل مرة واحدة وبعد يوم بينتهي.';
+    root.innerHTML = '<div class="wrap inv-wrap">' + heroHtml() +
+      '<div style="text-align:center"><span class="inv-badge">' + (hasAcc ? 'حساب موجود' : 'لينك منتهي') + '</span></div>' +
+      '<h1 class="inv-title">' + esc(title) + '</h1>' +
+      '<p class="inv-sub">' + esc(sub) + '</p>' +
+      '<div class="inv-pick">' +
+      '<button class="btn teal" id="inv-reset">' + (hasAcc ? 'ابعتلي لينك أعيّن باسوورد' : 'ابعتلي لينك جديد') + '</button>' +
+      '<button class="btn ghost" id="inv-login">' + (hasAcc ? 'أنا فاكر الباسوورد — دخول' : 'رجوع لتسجيل الدخول') + '</button>' +
+      '</div>' +
+      '<p class="inv-foot">لو اللينك مش راضي يفتح من تطبيق الإيميل، افتحه من المتصفح على طول.</p>' +
+      '</div>';
+    var r = root.querySelector('#inv-reset');
+    if (r) r.onclick = function () {
+      var em = (S.user && S.user.email) || '';
+      r.disabled = true;
+      r.textContent = 'بنبعت…';
+      if (!em) { go('/forgot'); return; }
+      var p = (typeof store.resetPassword === 'function')
+        ? store.resetPassword(em, pageUrl())
+        : Promise.reject(new Error('nope'));
+      p.then(function () {
+        r.textContent = 'اتبعت ✓';
+        r.disabled = true;
+        try { toast('بعتنا لينك تعيين الباسورد على إيميلك.'); } catch (e) {}
+      }).catch(function () {
+        r.disabled = false;
+        r.textContent = 'ابعتلي لينك جديد';
+        go('/forgot');
+      });
+    };
+    var l = root.querySelector('#inv-login');
+    if (l) l.onclick = function () { go('/login'); };
+  }
+
+  /* ---------- ربط الشاشات بالمسارات ---------- */
+  views['/reset'] = function (root) {
+    if (DEMO) {
+      injectCss();
+      root.innerHTML = '<div class="wrap inv-wrap">' + heroHtml() +
+        '<h1 class="inv-title">الشاشة دي محتاجة Supabase</h1>' +
+        '<p class="inv-sub">في وضع التجربة مفيش إيميلات، فمفيش لينك باسورد.</p>' +
+        '<div class="inv-pick"><button class="btn teal" id="inv-back">رجوع</button></div></div>';
+      var b = root.querySelector('#inv-back'); if (b) b.onclick = function () { go('/login'); };
+      return;
+    }
+    if (!S.user) {
+      injectCss();
+      root.innerHTML = '<div class="wrap inv-wrap">' + heroHtml() +
+        '<h1 class="inv-title">بنتأكد من اللينك…</h1>' +
+        '<p class="inv-sub">ثانية واحدة.</p>' +
+        '<div class="inv-cta"><button class="btn teal" disabled>بنجهّز</button></div></div>';
+      var tries = 0;
+      (function waitSession() {
+        tries++;
+        store.getSession().then(function (u) {
+          if (u) {
+            S.user = u;
+            loadUserData().catch(function () {}).then(function () {
+              if (location.hash.indexOf('/reset') > -1) screenForm(root, u.email);
+            });
+            return;
+          }
+          if (tries < 22) { setTimeout(waitSession, 400); return; }
+          if (location.hash.indexOf('/reset') > -1) screenExpired(root, window.__invHasAccount ? 'has' : 'expired');
+        }).catch(function () { if (tries < 22) setTimeout(waitSession, 400); });
+      })();
+      return;
+    }
+    screenForm(root, S.user.email);
+  };
+
+  views['/link-error'] = function (root) {
+    screenExpired(root, window.__invHasAccount ? 'has' : 'expired');
+  };
+
+
+  /* ---------- كارت الدعوة: لما الإيميل يكون عنده حساب ---------- */
+  window.__invOfferReset = function (msgEl, email) {
+    try {
+      var old = document.getElementById('inv-send-reset');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      if (!msgEl || !msgEl.parentNode) return;
+      var b = document.createElement('button');
+      b.id = 'inv-send-reset';
+      b.className = 'btn ghost small';
+      b.style.marginTop = '8px';
+      b.textContent = t('Send them a password link', 'ابعتلهم لينك تعيين باسوورد');
+      b.onclick = function () {
+        b.disabled = true;
+        b.textContent = t('Sending...', 'بنبعت...');
+        store.resetPassword(email, pageUrl()).then(function () {
+          b.textContent = t('Password link sent', 'لينك الباسوورد اتبعت ✓');
+          try { toast('بعتنا لينك تعيين الباسوورد على ' + email); } catch (e) {}
+        }).catch(function () {
+          b.disabled = false;
+          b.textContent = t('Send them a password link', 'ابعتلهم لينك تعيين باسوورد');
+          try { toast('مش قادر أبعت اللينك دلوقتي. جرّب تاني.'); } catch (e) {}
+        });
+      };
+      msgEl.parentNode.insertBefore(b, msgEl.nextSibling);
+    } catch (e) {}
+  };
+
+  /* ---------- هوك للتجربة والسكرين شوتس ---------- */
+  window.__inviteDemo = function (state, pw) {
+    var root = document.getElementById('app') || document.querySelector('#app, .wrap, body');
+    if (!root) return 'no-root';
+    injectCss();
+    if (state === 'has') return screenExpired(root, 'has'), 'ok';
+    if (state === 'expired') return screenExpired(root, 'expired'), 'ok';
+    screenForm(root, 'mostafa.owner@lisan.app');
+    if (pw) {
+      var a = root.querySelector('#inv-p1'), b = root.querySelector('#inv-p2');
+      if (a) { a.value = pw; a.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (b) { b.value = pw; b.dispatchEvent(new Event('input', { bubbles: true })); }
+    }
+    return 'ok';
+  };
+})();
+} catch (e) { try { window.__inverr = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   التثبيت: بانر بعد الدخول + خطوات حسب الجهاز (ايفون/اندرويد/ديسكتوب)
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views) return;
+  if (window.__instReady) return;
+  window.__instReady = 1;
+
+  function ua() { return String(navigator.userAgent || ''); }
+  function isIOSDev() { return /iPad|iPhone|iPod/.test(ua()) || (/Macintosh/.test(ua()) && 'ontouchend' in document); }
+  function isAndroidDev() { return /Android/i.test(ua()); }
+  function isIOSChrome() { return isIOSDev() && /CriOS|FxiOS|EdgiOS|OPiOS|mercury/i.test(ua()); }
+  function isIOSSafari() { return isIOSDev() && !isIOSChrome(); }
+  function isMobile() { return isIOSDev() || isAndroidDev(); }
+  function forced() { try { return window.__instForce || ''; } catch (e) { return ''; } }
+
+  function kind() {
+    var f = forced();
+    if (f) return f;
+    if (isIOSDev()) return isIOSChrome() ? 'ios-other' : 'ios-safari';
+    if (isAndroidDev()) return INSTALL_PROMPT ? 'android' : 'android-menu';
+    return 'desktop';
+  }
+
+  var CSS = '' +
+    '.inst-banner{position:fixed;inset-inline:10px;bottom:10px;z-index:60;background:#fff;border:1px solid var(--hair,#e6e6e6);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.14);padding:12px 13px;display:flex;gap:11px;align-items:center;animation:instUp .4s ease-out both;max-width:420px;margin:0 auto}' +
+    '.inst-banner img{width:42px;height:42px;border-radius:11px;flex:0 0 auto}' +
+    '.inst-banner .t1{font-size:13.5px;font-weight:800;margin:0 0 2px}' +
+    '.inst-banner .t2{font-size:11.5px;opacity:.65;margin:0;line-height:1.5}' +
+    '.inst-banner .bs{display:flex;gap:7px;margin-top:7px}' +
+    '.inst-banner .bs .btn{padding:7px 12px;font-size:12px;border-radius:11px}' +
+    '.inst-x{border:0;background:transparent;font-size:16px;opacity:.5;padding:4px;align-self:flex-start;cursor:pointer}' +
+    '.inst-hero{text-align:center;padding:8px 0 4px}' +
+    '.inst-hero img{width:76px;height:76px;border-radius:19px;box-shadow:0 8px 22px rgba(0,0,0,.12)}' +
+    '.inst-hero h1{font-size:20px;margin:10px 0 4px}' +
+    '.inst-hero p{font-size:13px;opacity:.65;margin:0}' +
+    '.inst-steps{display:grid;gap:10px;margin:12px 0 0}' +
+    '.inst-step{display:flex;gap:11px;align-items:flex-start;background:rgba(0,0,0,.028);border-radius:14px;padding:11px 12px}' +
+    '.inst-step .n{width:26px;height:26px;border-radius:50%;background:var(--brand,#0a9);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:0 0 auto}' +
+    '.inst-step .t{font-size:13px;line-height:1.75;padding-top:2px}' +
+    '.inst-step .t b{font-weight:800}' +
+    '.inst-ic{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:#eef1f4;font-size:13px;margin:0 3px;vertical-align:-6px}' +
+    '.inst-warn{background:#fff5e5;border:1px solid #ffe0b2;color:#8a5a00;border-radius:13px;padding:11px 12px;font-size:12.5px;line-height:1.8;margin:12px 0 0}' +
+    '@keyframes instUp{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}' +
+    '@media (prefers-reduced-motion: reduce){.inst-banner{animation:none}}';
+
+  function injectCss() {
+    try {
+      if (document.getElementById('inst-css')) return;
+      var s = document.createElement('style');
+      s.id = 'inst-css'; s.textContent = CSS;
+      document.head.appendChild(s);
+    } catch (e) {}
+  }
+
+  var SHARE = '<span class="inst-ic">⬆️</span>';
+  var MENU = '<span class="inst-ic">⋮</span>';
+
+  function stepsFor(k) {
+    if (k === 'ios-safari') {
+      return '<div class="inst-steps">' +
+        '<div class="inst-step"><span class="n">١</span><span class="t">تحت في سفاري، اضغط زرار المشاركة ' + SHARE + ' (مربع فيه سهم لفوق).</span></div>' +
+        '<div class="inst-step"><span class="n">٢</span><span class="t">اختار <b>«إضافة إلى الشاشة الرئيسية»</b> — اسحب القايمة لتحت شوية لو مش شايفها.</span></div>' +
+        '<div class="inst-step"><span class="n">٣</span><span class="t">اضغط <b>«إضافة»</b> فوق على اليمين، وبعدها افتح <b>لسان</b> من الشاشة الرئيسية.</span></div>' +
+        '</div>';
+    }
+    if (k === 'ios-other') {
+      return '<div class="inst-warn">التثبيت مش متاح من المتصفح ده على الآيفون. افتح اللينك في <b>سفاري</b> وبعدين ثبّته.</div>' +
+        '<div class="inst-steps">' +
+        '<div class="inst-step"><span class="n">١</span><span class="t">انسخ اللينك بالزرار اللي تحت.</span></div>' +
+        '<div class="inst-step"><span class="n">٢</span><span class="t">افتح تطبيق <b>سفاري</b> والصق اللينك في الشريط فوق.</span></div>' +
+        '<div class="inst-step"><span class="n">٣</span><span class="t">بعد ما الصفحة تفتح، اضغط ' + SHARE + ' واختار <b>«إضافة إلى الشاشة الرئيسية»</b>.</span></div>' +
+        '</div>' +
+        '<button class="btn ghost" id="i-copy" style="margin-top:12px">انسخ اللينك</button>';
+    }
+    if (k === 'android') {
+      return '<div class="inst-steps">' +
+        '<div class="inst-step"><span class="n">١</span><span class="t">اضغط <b>«ثبّت التطبيق»</b> تحت.</span></div>' +
+        '<div class="inst-step"><span class="n">٢</span><span class="t">لو مظهرش، افتح قائمة كروم ' + MENU + ' واختار <b>«تثبيت التطبيق»</b>.</span></div>' +
+        '<div class="inst-step"><span class="n">٣</span><span class="t">افتح <b>لسان</b> من الشاشة الرئيسية.</span></div>' +
+        '</div>';
+    }
+    if (k === 'android-menu') {
+      return '<div class="inst-steps">' +
+        '<div class="inst-step"><span class="n">١</span><span class="t">افتح قائمة المتصفح ' + MENU + ' فوق على اليمين.</span></div>' +
+        '<div class="inst-step"><span class="n">٢</span><span class="t">اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.</span></div>' +
+        '<div class="inst-step"><span class="n">٣</span><span class="t">افتح <b>لسان</b> من الشاشة الرئيسية.</span></div>' +
+        '</div>';
+    }
+    return '<div class="inst-warn">التثبيت على الموبايل بس. افتح نفس اللينك من تليفونك وثبّته من هناك.</div>';
+  }
+
+  function bannerLine(k) {
+    if (k === 'ios-safari') return 'من سفاري: زرار المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية».';
+    if (k === 'ios-other') return 'افتح اللينك في سفاري الأول، وبعدين ثبّته.';
+    if (k === 'android' || k === 'android-menu') return 'بياخد مكانه على الشاشة ويفتح على طول.';
+    return 'افتحه من الموبايل وثبّته من هناك.';
+  }
+
+  /* ---------- الشاشة الكاملة (اختيارية، بتتفتح من البانر) ---------- */
+  views['/install'] = function (root) {
+    injectCss();
+    try { window.__invCss && window.__invCss(); document.body.classList.add('inv-mode'); } catch (e) {}
+    var k = kind();
+    root.innerHTML = '<div class="wrap">' +
+      '<div class="inst-hero"><img src="./icon-192.png" alt=""><h1>ثبّت لسان على تليفونك</h1>' +
+      '<p>' + esc(bannerLine(k)) + '</p></div>' +
+      '<div class="card">' + stepsFor(k) + '</div>' +
+      '<button class="btn ghost" id="i-later" style="margin-top:12px">' + t('Not now', 'مش دلوقتي') + '</button>' +
+      '</div>';
+    var cp = root.querySelector('#i-copy');
+    if (cp) cp.onclick = function () {
+      try {
+        navigator.clipboard.writeText(location.href).then(function () { toast('اللينك اتنسخ'); })
+          .catch(function () { toast('مش قادر أنسخ — حدد اللينك وانسخه يدوي.'); });
+      } catch (e) { toast('مش قادر أنسخ — حدد اللينك وانسخه يدوي.'); }
+    };
+    var inst = root.querySelector('#i-install');
+    if (inst) inst.onclick = function () {
+      if (!INSTALL_PROMPT) { toast('افتح قائمة المتصفح واختار «تثبيت التطبيق».'); return; }
+      INSTALL_PROMPT.prompt();
+      INSTALL_PROMPT.userChoice.then(function () { INSTALL_PROMPT = null; });
+    };
+    var later = root.querySelector('#i-later');
+    if (later) later.onclick = function () { dismissInstallThisVisit(); go('/app'); };
+    if (k === 'android') {
+      var box = root.querySelector('.card');
+      if (box) box.insertAdjacentHTML('afterbegin', '<button class="btn teal" id="i-install" style="margin-bottom:6px">' + t('Install the app', 'ثبّت التطبيق') + '</button>');
+      var b2 = root.querySelector('#i-install');
+      if (b2) b2.onclick = function () {
+        if (!INSTALL_PROMPT) { toast('افتح قائمة المتصفح واختار «تثبيت التطبيق».'); return; }
+        INSTALL_PROMPT.prompt();
+        INSTALL_PROMPT.userChoice.then(function () { INSTALL_PROMPT = null; });
+      };
+    }
+  };
+
+  /* ---------- البانر ---------- */
+  function dismissed() {
+    try {
+      var v = Number(localStorage.getItem('lisan.installBannerAt') || 0);
+      return v && (Date.now() - v < 14 * 24 * 3600 * 1000);
+    } catch (e) { return false; }
+  }
+  function dismiss() {
+    try { localStorage.setItem('lisan.installBannerAt', String(Date.now())); } catch (e) {}
+    var b = document.getElementById('inst-banner');
+    if (b && b.parentNode) b.parentNode.removeChild(b);
+  }
+
+  function tick() {
+    try {
+      if (!S || !S.user) return;
+      if (forced()) return;
+      if (isStandalone() || dismissed()) { var ex = document.getElementById('inst-banner'); if (ex) ex.remove(); return; }
+      var h = String(location.hash || '');
+      if (/\/(install|reset|link-error|login|forgot)/.test(h)) return;
+      if (document.getElementById('inst-banner')) return;
+      var k = kind();
+      if (k === 'desktop') return;
+      injectCss();
+      var d = document.createElement('div');
+      d.id = 'inst-banner'; d.className = 'inst-banner';
+      d.innerHTML = '<img src="./icon-192.png" alt="">' +
+        '<div style="flex:1;min-width:0"><p class="t1">ثبّت لسان على تليفونك</p>' +
+        '<p class="t2">' + esc(bannerLine(k)) + '</p>' +
+        '<div class="bs"><button class="btn teal" id="inst-how">' + t('How?', 'إزاي؟') + '</button>' +
+        '<button class="btn ghost" id="inst-no">' + t('Not now', 'مش دلوقتي') + '</button></div></div>' +
+        '<button class="inst-x" id="inst-x" aria-label="إغلاق">✕</button>';
+      document.body.appendChild(d);
+      var how = d.querySelector('#inst-how');
+      if (how) how.onclick = function () { go('/install'); };
+      var no = d.querySelector('#inst-no');
+      if (no) no.onclick = dismiss;
+      var x = d.querySelector('#inst-x');
+      if (x) x.onclick = dismiss;
+    } catch (e) {}
+  }
+
+  try { setInterval(tick, 900); } catch (e) {}
+  try { window.addEventListener('hashchange', function () { setTimeout(tick, 200); }); } catch (e) {}
+
+  /* ---------- هوك للتجربة ---------- */
+  window.__installDemo = function (k) {
+    var root = document.getElementById('app');
+    if (!root) return 'no-root';
+    window.__instForce = k;
+    if (k === 'banner') {
+      window.__instForce = '';
+      var old = document.getElementById('inst-banner'); if (old) old.remove();
+      try { localStorage.removeItem('lisan.installBannerAt'); } catch (e) {}
+      S.user = S.user || { email: 'demo@lisan.app', id: 'demo' };
+      window.__instForce = 'android';
+      tick();
+      window.__instForce = '';
+      return 'ok';
+    }
+    views['/install'](root);
+    return 'ok';
+  };
+})();
+} catch (e) { try { window.__insterr = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   قسم الحساب: تغيير كلمة السر + تسجيل الخروج (نفس تصميم الدعوة)
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views) return;
+  if (window.__acctReady) return;
+  window.__acctReady = 1;
+
+  function emailNow() { return (S.user && S.user.email) || ''; }
+
+  views['/account-password'] = function (root) {
+    if (!S.user) { go('/login'); return; }
+    try { window.__invCss && window.__invCss(); document.body.classList.add('inv-mode'); } catch (e) {}
+    var email = emailNow();
+    var svg = ''; try { svg = castSvg(castShowKey(currentPid()), 96); } catch (e) {}
+    root.innerHTML = '<div class="wrap inv-wrap">' +
+      '<div class="inv-hero"><div class="inv-face">' + svg + '</div></div>' +
+      '<h1 class="inv-title">' + t('Change your password', 'تغيير كلمة السر') + '</h1>' +
+      '<p class="inv-sub">' + t('Pick a new password for this account.', 'اختار باسوورد جديد للحساب ده.') + '</p>' +
+      '<div class="inv-mail">' + LOCKICON + '<span>' + esc(email) + '</span></div>' +
+      '<label class="inv-lbl" for="acc-p1">' + t('New password', 'الباسوورد الجديدة') + '</label>' +
+      '<div class="inv-in"><input id="acc-p1" type="password" autocomplete="new-password" placeholder=" ">' +
+      '<button class="inv-eye" id="acc-e1" type="button" aria-label="إظهار">👁</button></div>' +
+      '<div class="inv-bar" id="acc-bar" data-lv="0"><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<p class="inv-lv" id="acc-lv"></p>' +
+      '<label class="inv-lbl" for="acc-p2">' + t('Again', 'تاني مرة') + '</label>' +
+      '<div class="inv-in"><input id="acc-p2" type="password" autocomplete="new-password" placeholder=" ">' +
+      '<button class="inv-eye" id="acc-e2" type="button" aria-label="إظهار">👁</button></div>' +
+      '<ul class="inv-req" id="acc-req">' +
+      '<li data-k="len"><b>✓</b> ٨ حروف على الأقل</li>' +
+      '<li data-k="upper"><b>✓</b> حرف كبير (A-Z)</li>' +
+      '<li data-k="lower"><b>✓</b> حرف صغير (a-z)</li>' +
+      '<li data-k="num"><b>✓</b> رقم</li>' +
+      '<li data-k="sym"><b>✓</b> رمز زي ! أو @</li>' +
+      '<li data-k="same"><b>✓</b> الكتابتين زي بعض</li>' +
+      '</ul>' +
+      '<p class="inv-err" id="acc-err"></p>' +
+      '<div class="inv-cta"><button class="btn teal" id="acc-save" disabled>' + t('Change it', 'غيّر') + '</button></div>' +
+      '<p class="inv-foot">' + t('You stay signed in on this device.', 'هتفضل داخل على الجهاز ده.') + '</p>' +
+      '</div>';
+
+    var p1 = root.querySelector('#acc-p1'), p2 = root.querySelector('#acc-p2');
+    var bar = root.querySelector('#acc-bar'), lv = root.querySelector('#acc-lv');
+    var err = root.querySelector('#acc-err'), btn = root.querySelector('#acc-save');
+    [[p1, root.querySelector('#acc-e1')], [p2, root.querySelector('#acc-e2')]].forEach(function (pr) {
+      if (!pr[0] || !pr[1]) return;
+      pr[1].onclick = function () {
+        var show = pr[0].type === 'password';
+        pr[0].type = show ? 'text' : 'password';
+        pr[1].textContent = show ? '🙈' : '👁';
+      };
+    });
+    function upd() {
+      var v = String(p1.value || ''), v2 = String(p2.value || '');
+      var c = pwChecks(v), miss = pwMissing(v), sc = pwScore(v);
+      bar.setAttribute('data-lv', String(sc));
+      lv.textContent = v ? ('قوته: ' + pwLabel(sc)) : '';
+      lv.style.color = sc >= 4 ? '#0a8a63' : (sc >= 3 ? '#b8860b' : '#c0392b');
+      var same = v2.length > 0 && v === v2;
+      var map = { len: c.len, upper: c.upper, lower: c.lower, num: c.num, sym: c.sym, same: same };
+      root.querySelectorAll('#acc-req li').forEach(function (li) { li.classList.toggle('ok', !!map[li.getAttribute('data-k')]); });
+      btn.disabled = !(miss.length === 0 && same);
+      if (!btn.disabled) err.textContent = '';
+    }
+    p1.addEventListener('input', upd);
+    p2.addEventListener('input', upd);
+    btn.onclick = function () {
+      var v = String(p1.value || ''), v2 = String(p2.value || '');
+      var miss = pwMissing(v);
+      err.textContent = '';
+      if (miss.length) { err.textContent = 'الباسورد ناقصة: ' + miss.join('، ') + '.'; return; }
+      if (v !== v2) { err.textContent = 'الكتابتين مش زي بعض.'; return; }
+      btn.disabled = true; var old = btn.textContent; btn.textContent = 'بنغيّر…';
+      store.updatePassword(v).then(function () {
+        try { toast('اتغيرت كلمة السر ✓'); } catch (e) {}
+        go('/settings'); route();
+      }).catch(function (e) {
+        btn.disabled = false; btn.textContent = old;
+        var m = String((e && e.message) || '');
+        err.textContent = (typeof arError === 'function' && arError(m)) || 'مش قادر أغيّر الباسورد دلوقتي. جرّب تاني.';
+      });
+    };
+    upd();
+  };
+
+  window.__acctDemo = function (pw) {
+    try { if (!S.user) S.user = { email: 'mostafa.owner@lisan.app', id: 'demo' }; } catch (e) {}
+    var r = document.getElementById('app');
+    if (!r) return 'no-root';
+    views['/account-password'](r);
+    if (pw) {
+      var a = r.querySelector('#acc-p1'), b = r.querySelector('#acc-p2');
+      if (a) { a.value = pw; a.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (b) { b.value = pw; b.dispatchEvent(new Event('input', { bubbles: true })); }
+    }
+    return 'ok';
+  };
+
+  var LOCKICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+  /* ---------- كارت الحساب في الإعدادات ---------- */
+  var baseSet = views['/settings'];
+  if (baseSet) {
+    views['/settings'] = function (root) {
+      baseSet(root);
+      if (!S.user) return;
+      var n = 0;
+      (function wait() {
+        if (!document.body.contains(root)) return;
+        var first = root.querySelector('.card');
+        if (!first) { if (++n < 60) setTimeout(wait, 120); return; }
+        if (root.querySelector('#acct-card')) return;
+        var d = document.createElement('div');
+        d.id = 'acct-card'; d.className = 'card'; d.style.marginTop = '12px';
+        d.innerHTML = '<h3 style="margin:0 0 4px">' + t('Account', 'الحساب') + '</h3>' +
+          '<p class="tiny" style="margin:0 0 10px;direction:ltr;text-align:start">' + esc(emailNow()) + '</p>' +
+          '<button class="btn teal" id="acct-pw" style="width:100%">' + t('Change password', 'تغيير كلمة السر') + '</button>' +
+          '<button class="btn ghost" id="acct-out" style="width:100%;margin-top:8px">' + t('Sign out', 'تسجيل الخروج') + '</button>';
+        first.parentNode.insertBefore(d, first);
+        d.querySelector('#acct-pw').onclick = function () { go('/account-password'); };
+        d.querySelector('#acct-out').onclick = function () {
+          if (!confirm('متأكد إنك عايز تسجل خروج؟ هتحتاج لينك جديد على إيميلك عشان تدخل تاني.')) return;
+          try { store.signOut().then(function () { location.hash = '#/login'; route(); }); }
+          catch (e) { location.hash = '#/login'; route(); }
+        };
+      })();
+    };
+  }
+})();
+} catch (e) { try { window.__accterr = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   دخول من غير باسوورد: كود/لينك على الإيميل + شاشة ترحيب للدعوة
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views) return;
+  if (window.__otpReady) return;
+  window.__otpReady = 1;
+
+  function css() { try { window.__invCss && window.__invCss(); document.body.classList.add('inv-mode'); } catch (e) {} }
+  function mailRow(email) {
+    var LOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+    return '<div class="inv-mail">' + LOCK + '<span>' + esc(email || '') + '</span></div>';
+  }
+  function hero() {
+    var svg = '';
+    try { svg = castSvg(castShowKey(currentPid()), 96); } catch (e) {}
+    return '<div class="inv-hero"><div class="inv-face">' + svg + '</div></div>';
+  }
+  function notInvited(m) {
+    return /signups? not allowed|not authorized|user not found|invalid/i.test(String(m || ''));
+  }
+
+  /* ---------- شاشة الترحيب: اللي اتدعى دخل على طول ---------- */
+  views['/welcome'] = function (root) {
+    css();
+    var email = (S.user && S.user.email) || '';
+    root.innerHTML = '<div class="wrap inv-wrap">' + hero() +
+      '<div style="text-align:center"><span class="inv-badge">تم الدخول ✓</span></div>' +
+      '<h1 class="inv-title">أهلاً بيك في لسان</h1>' +
+      '<p class="inv-sub">حسابك جاهز — مش محتاج باسوورد. الجلسة هتفضل شغالة على الجهاز ده لحد ما تسجل خروج بنفسك.</p>' +
+      mailRow(email) +
+      '<div class="inv-pick">' +
+      '<button class="btn teal" id="w-go">يلا نبدأ</button>' +
+      '<button class="btn ghost" id="w-pw">عايز أحط باسوورد كمان</button>' +
+      '</div>' +
+      '<p class="inv-foot">تقدر تحط باسوورد في أي وقت من الإعدادات ← الحساب.</p></div>';
+    var g = root.querySelector('#w-go');
+    if (g) g.onclick = function () { go((S.profile && S.profile.level) ? '/app' : '/placement'); };
+    var p = root.querySelector('#w-pw');
+    if (p) p.onclick = function () { go('/account-password'); };
+  };
+
+  /* ---------- الدخول بكود/لينك على الإيميل ---------- */
+  views['/code'] = function (root) {
+    css();
+    var step = 1, email = '', busy = false;
+
+    function draw() {
+      root.innerHTML = '<div class="wrap inv-wrap">' + hero() +
+        '<h1 class="inv-title">' + (step === 1 ? 'الدخول بكود' : 'شوف إيميلك') + '</h1>' +
+        '<p class="inv-sub">' + (step === 1
+          ? 'اكتب إيميلك المدعوّ، وهنبعتلك كود من ٦ أرقام. من غير باسوورد.'
+          : 'بعتنالك كود على إيميلك. اكتبه تحت — أو الصق اللينك اللي في الإيميل لو مفيش كود.') + '</p>' +
+        (step === 1 ? '' : mailRow(email)) +
+        (step === 1
+          ? '<label class="inv-lbl" for="c-email">الإيميل</label>' +
+            '<div class="inv-in"><input id="c-email" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="you@mail.com"></div>'
+          : '<label class="inv-lbl" for="c-token">الكود أو اللينك</label>' +
+            '<div class="inv-in"><input id="c-token" type="text" inputmode="numeric" autocomplete="one-time-code" dir="ltr" placeholder="123456"></div>') +
+        '<p class="inv-err" id="c-err"></p>' +
+        '<div class="inv-cta"><button class="btn teal" id="c-go">' + (step === 1 ? 'ابعت الكود' : 'دخول') + '</button></div>' +
+        (step === 1
+          ? '<p class="inv-foot">الدخول بالدعوة بس. لو إيميلك مش مدعوّ، اطلب دعوة من صاحب الحساب.</p>'
+          : '<p class="inv-foot"><a href="#" id="c-back">غيّر الإيميل</a> · <a href="#" id="c-resend">ابعت الكود تاني</a></p>') +
+        '</div>';
+
+      var err = root.querySelector('#c-err');
+      var btn = root.querySelector('#c-go');
+      var inp = root.querySelector(step === 1 ? '#c-email' : '#c-token');
+      function setErr(m) { if (err) err.textContent = m || ''; }
+
+      function send() {
+        var v = String(inp.value || '').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { setErr('اكتب إيميل صح.'); return; }
+        email = v; busy = true; btn.disabled = true; btn.textContent = 'بنبعت…'; setErr('');
+        store.otpSend(v).then(function () {
+          busy = false; step = 2; draw();
+        }).catch(function (e) {
+          busy = false; btn.disabled = false; btn.textContent = 'ابعت الكود';
+          var m = String((e && e.message) || '');
+          setErr(notInvited(m) ? 'الإيميل ده مش مدعوّ. اطلب دعوة من صاحب الحساب.' : ('مش قادر أبعت الكود: ' + (m || 'جرّب تاني')));
+        });
+      }
+
+      function verify() {
+        var raw = String(inp.value || '').trim();
+        if (!raw) { setErr('اكتب الكود اللي في الإيميل.'); return; }
+        btn.disabled = true; btn.textContent = 'بندخل…'; setErr('');
+        var p;
+        if (/^https?:\/\//i.test(raw) || raw.indexOf('token_hash=') > -1 || raw.indexOf('access_token=') > -1) {
+          p = store.otpFromLink(raw);
+        } else {
+          p = store.otpVerify(email, raw.replace(/\s+/g, ''));
+        }
+        p.then(function () {
+          go((S.profile && S.profile.level) ? '/app' : '/placement');
+          route();
+        }).catch(function (e) {
+          btn.disabled = false; btn.textContent = 'دخول';
+          var m = String((e && e.message) || '');
+          setErr(/expired|invalid|otp/i.test(m) ? 'الكود غلط أو انتهت صلاحيته. اطلب كود جديد.' : ('مش قادر أدخل: ' + (m || 'جرّب تاني')));
+        });
+      }
+
+      if (btn) btn.onclick = function () { if (busy) return; step === 1 ? send() : verify(); };
+      if (inp) inp.onkeydown = function (ev) { if (ev && ev.key === 'Enter') { step === 1 ? send() : verify(); } };
+      var back = root.querySelector('#c-back');
+      if (back) back.onclick = function (ev) { if (ev) ev.preventDefault(); step = 1; draw(); };
+      var rs = root.querySelector('#c-resend');
+      if (rs) rs.onclick = function (ev) {
+        if (ev) ev.preventDefault();
+        store.otpSend(email).then(function () { setErr('بعتناه تاني ✓'); })
+          .catch(function () { setErr('مش قادر أبعت دلوقتي.'); });
+      };
+      try { setTimeout(function () { inp && inp.focus && inp.focus(); }, 250); } catch (e) {}
+    }
+    draw();
+  };
+
+  /* ---------- لينك «الدخول بكود» في شاشة الدخول ---------- */
+  var baseLogin = views['/login'];
+  if (baseLogin) {
+    views['/login'] = function (root) {
+      baseLogin(root);
+      var n = 0;
+      (function wait() {
+        if (!document.body.contains(root)) return;
+        var card = root.querySelector('.card');
+        if (!card) { if (++n < 60) setTimeout(wait, 120); return; }
+        if (root.querySelector('#to-code')) return;
+        var p = document.createElement('p');
+        p.className = 'tiny';
+        p.style.marginTop = '12px';
+        p.innerHTML = '<a href="#/code" id="to-code">الدخول بكود على الإيميل (من غير باسوورد)</a>';
+        card.appendChild(p);
+        p.querySelector('#to-code').onclick = function (ev) { if (ev) ev.preventDefault(); go('/code'); };
+      })();
+    };
+  }
+})();
+} catch (e) { try { window.__otperr = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   تفرقة واضحة: إيه اللي بيتداس وإيه اللي نص ثابت
+   ============================================================ */
+(function () {
+  if (window.__affordReady) return;
+  window.__affordReady = 1;
+  var CSS = '' +
+    /* النص الثابت: هادي، من غير إطار ولا خلفية ولا شكل زرار */
+    'h1,h2,h3,h4,p,li,label,span.muted,.muted,.tiny,.inv-sub,.inv-foot{text-underline-offset:2px}' +
+    '.card p,.card h1,.card h2,.card h3,.card li{color:inherit}' +
+    'p.muted,.muted{color:color-mix(in srgb,currentColor 62%,transparent)!important}' +
+    '.tiny{color:color-mix(in srgb,currentColor 55%,transparent)}' +
+    /* الزراير: مساحة لمس ٤٤px + حالة مضغوط + معطّل */
+    'button.btn,.btn{min-height:44px!important;border-radius:14px!important;transition:transform .08s ease,filter .15s ease,opacity .15s ease!important}' +
+    'button.btn:active,.btn:active{transform:scale(.975)!important;filter:brightness(.93)!important}' +
+    'button.btn:disabled,.btn:disabled,.btn[disabled]{opacity:.42!important;filter:grayscale(.35)!important;box-shadow:none!important}' +
+    'button.option,.option{min-height:48px!important;border-radius:14px!important;transition:transform .08s ease,filter .15s ease!important}' +
+    'button.option:active,.option:active{transform:scale(.985)!important;filter:brightness(.95)!important}' +
+    /* كل عنصر بيتداس: مؤشر واضح */
+    'button,[role="button"],a,.option,.lv-chip,.pill[role="button"]{cursor:pointer}' +
+    'button:focus-visible,a:focus-visible,.option:focus-visible{outline:2.5px solid var(--brand,#0a9)!important;outline-offset:2px!important}' +
+    /* اللينكات: لون التطبيق + خط تحت */
+    'a:not(.btn):not(.option){color:var(--brand,#0a8a63)!important;text-decoration:underline!important;text-decoration-thickness:1.5px!important;text-underline-offset:3px!important}' +
+    'a:not(.btn):not(.option):active{opacity:.7}' +
+    /* أيقونات بتتداس: دايرة بخلفية مختلفة */
+    '#cast-mate .cast-face{box-shadow:0 0 0 2px rgba(0,150,130,.28),0 6px 16px rgba(0,0,0,.10)!important}' +
+    '.appbar a,.appbar button{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px!important;background:rgba(0,0,0,.045)!important}' +
+    '.appbar a:active,.appbar button:active{background:rgba(0,0,0,.10)!important}' +
+    /* الكروت اللي بتتداس لازم تبان كارت، واللي مش بتتداس تبان نص */
+    '.card{box-shadow:0 1px 2px rgba(0,0,0,.04)}' +
+    'button.card,.card[role="button"]{border:1.5px solid rgba(0,150,130,.35)!important;box-shadow:0 4px 14px rgba(0,0,0,.06)!important}' +
+    /* الشيبس والتابات */
+    '.lv-chip{min-height:36px;display:inline-flex;align-items:center;justify-content:center;padding:0 12px;border-radius:99px}' +
+    '.lv-chip.now{background:rgba(0,150,130,.16)!important;box-shadow:inset 0 0 0 1.5px rgba(0,150,130,.5)}' +
+    /* الوضع الغامق */
+    '@media (prefers-color-scheme: dark){' +
+    '.appbar a,.appbar button{background:rgba(255,255,255,.09)!important}' +
+    '.appbar a:active,.appbar button:active{background:rgba(255,255,255,.18)!important}' +
+    'button.card,.card[role="button"]{border-color:rgba(120,230,200,.4)!important}' +
+    '}' +
+    'html[data-theme="dark"] .appbar a,html[data-theme="dark"] .appbar button{background:rgba(255,255,255,.09)!important}' +
+    'html[data-theme="dark"] p.muted,html[data-theme="dark"] .muted{color:rgba(255,255,255,.62)!important}' +
+    'html[data-theme="dark"] .tiny{color:rgba(255,255,255,.55)!important}' +
+    'html[data-theme="dark"] a:not(.btn):not(.option){color:#5fd3b0!important}';
+  try {
+    var s = document.createElement('style');
+    s.id = 'afford-css';
+    s.textContent = CSS;
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();
+} catch (e) { try { window.__afforderr = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   بنود الوِرد والأنفاس: كل بند بيفتح حاجة فعلية
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views || !views['/app']) return;
+  if (window.__wirdReady) return;
+  window.__wirdReady = 1;
+
+  var CSS = '' +
+    '.quest{position:relative;padding-inline-end:34px!important;border:1.5px solid rgba(0,150,130,.35)!important;border-radius:14px!important;cursor:pointer;transition:transform .08s ease,background .15s ease}' +
+    '.quest:active{transform:scale(.985);background:rgba(0,150,130,.06)}' +
+    '.quest.qd{border-color:rgba(0,150,130,.55)!important}' +
+    '.quest .q-go{position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);font-size:18px;opacity:.55;font-weight:800}' +
+    '.quest .q-cta{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:800;color:var(--brand,#0a8a63)}' +
+    '.nafas-card{cursor:pointer;transition:transform .08s ease}' +
+    '.nafas-card:active{transform:scale(.99)}' +
+    '.nafas-card .nf-go{position:absolute;inset-inline-end:12px;top:12px;font-size:16px;opacity:.45}' +
+    '.nafas-card{position:relative}';
+  try {
+    var s = document.createElement('style');
+    s.id = 'wird-css'; s.textContent = CSS;
+    (document.head || document.documentElement).appendChild(s);
+  } catch (e) {}
+
+  function routeFor(txt) {
+    var x = String(txt || '');
+    if (/راجع|مراجعة|مستحق/.test(x)) return '/quiz';
+    if (/قول|بصوت|اتكلم|تحدث/.test(x)) return '/conversation';
+    if (/كلمات جديدة|درس النهارده|اتعلم/.test(x)) return '/course';
+    if (/اسمع|استماع/.test(x)) return '/listen';
+    if (/اقرا|قراءة/.test(x)) return '/read';
+    return '/games';
+  }
+
+  function wire(root) {
+    var n = 0;
+    (function wait() {
+      if (!document.body.contains(root)) return;
+      var qs = root.querySelectorAll('.quest');
+      if (!qs.length) { if (++n < 40) setTimeout(wait, 150); return; }
+      Array.prototype.forEach.call(qs, function (q) {
+        if (q.getAttribute('data-wired')) return;
+        q.setAttribute('data-wired', '1');
+        var label = (q.querySelector('.q-t') || {}).textContent || q.textContent;
+        var dest = routeFor(label);
+        var done = q.classList.contains('qd');
+        q.setAttribute('role', 'button');
+        q.setAttribute('tabindex', '0');
+        if (!q.querySelector('.q-go')) {
+          var go = document.createElement('span');
+          go.className = 'q-go'; go.textContent = '‹';
+          q.appendChild(go);
+        }
+        var cta = q.querySelector('.q-cta');
+        if (!cta) {
+          var c = document.createElement('span');
+          c.className = 'q-cta';
+          c.textContent = done ? 'خلصان ✓ — افتح تاني' : 'ابدأ';
+          var body = q.querySelector('.q-body');
+          if (body) body.appendChild(c); else q.appendChild(c);
+        }
+        /* التوجيه بقى بتفويض على مستوى المستند (شوف تحت) — ده بيعيش بعد أي إعادة رسم */
+      });
+      var nf = root.querySelector('.nafas-card');
+      if (nf && !nf.getAttribute('data-wired')) {
+        nf.setAttribute('data-wired', '1');
+        nf.setAttribute('role', 'button');
+        nf.setAttribute('tabindex', '0');
+        if (!nf.querySelector('.nf-go')) {
+          var g2 = document.createElement('span');
+          g2.className = 'nf-go'; g2.textContent = '‹';
+          nf.appendChild(g2);
+        }
+        nf.onclick = function () { go('/progress'); route(); };
+      }
+    })();
+  }
+
+  /* تفويض واحد على المستند: بيشتغل مهما حصل إعادة رسم */
+  try {
+    document.addEventListener('click', function (ev) {
+      var el = ev.target;
+      if (!el || !el.closest) return;
+      var q = el.closest('.quest');
+      if (q) {
+        var lab = (q.querySelector('.q-t') || {}).textContent || q.textContent;
+        var d = routeFor(lab);
+        try { ev.preventDefault(); } catch (e) {}
+        go(d);
+        return;
+      }
+      if (el.closest('.nafas-card')) { go('/progress'); }
+    }, true);
+    document.addEventListener('keydown', function (ev) {
+      if (!ev || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+      var el = ev.target;
+      if (!el || !el.closest) return;
+      var q = el.closest('.quest');
+      if (q) { ev.preventDefault(); go(routeFor((q.querySelector('.q-t') || {}).textContent || q.textContent)); }
+    }, true);
+  } catch (e) {}
+
+  var base = views['/app'];
+  views['/app'] = function (root) {
+    base(root);
+    wire(root);
+  };
+})();
+} catch (e) { try { window.__wirdErr = String(e && e.message || e); } catch (x) {} }
+
+
+
+
+
 })();
 </script>
 
@@ -8927,7 +12257,6 @@ store.getSession().then(function (u) {
   window.addEventListener('hashchange', function(){ setTimeout(add, 60); });
 })();
 </script>
-
 <script>
 /* بانر «فيه تحديث»: بيقارن بصمة النسخة اللي على السيرفر باللي شغالة دلوقتي.
    كاش GitHub Pages بيمسك الصفحة ١٠ دقايق، وده اللي بيخلي الإصلاحات تتأخر عند المستخدم. */
@@ -8951,8 +12280,8 @@ store.getSession().then(function (u) {
     shown = true;
     var d = document.createElement('div');
     d.id = 'upd-bar';
-    d.style.cssText = 'position:fixed;inset-inline:10px;bottom:10px;z-index:9999;background:#0a8a63;color:#fff;border-radius:14px;padding:11px 13px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 26px rgba(0,0,0,.22);font:600 13px system-ui';
-    d.innerHTML = '<span style="flex:1">فيه تحديث جديد للتطبيق</span>' +
+    d.style.cssText = 'position:fixed;inset-inline:10px;bottom:10px;z-index:9999;background:#0a8a63;color:#fff;border-radius:14px;padding:12px 13px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 10px 26px rgba(0,0,0,.22);font:600 13px system-ui';
+    d.innerHTML = '<span style="flex:1 1 100%;min-width:0;line-height:1.7">فيه تحديث جديد للتطبيق</span>' +
       '<button id="upd-go" style="background:#fff;color:#0a8a63;border:0;border-radius:10px;padding:8px 12px;font-weight:800">حدّث</button>' +
       '<button id="upd-x" style="background:transparent;border:0;color:#fff;font-size:16px;padding:4px">✕</button>';
     document.body.appendChild(d);
@@ -8977,6 +12306,5 @@ store.getSession().then(function (u) {
   setInterval(check, 60000);
 })();
 </script>
-
 </body>
 </html>
