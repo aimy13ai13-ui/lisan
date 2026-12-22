@@ -8453,7 +8453,9 @@ function startGame(kind, words, root) {
         var pb = root.querySelector('#g-play'); if (pb) pb.onclick = say;
         say();
       }
-      root.querySelectorAll('[data-pick]').forEach(function (b) {
+      var hear = root.querySelector('#g-hear');
+    if (hear) hear.onclick = function () { try { SPEAK.say(it.en); } catch (e) {} };
+    root.querySelectorAll('[data-pick]').forEach(function (b) {
         b.onclick = function () {
           var ok = b.getAttribute('data-pick') === it.en;
           total++; if (ok) score++;
@@ -8526,8 +8528,10 @@ function startGame(kind, words, root) {
     var it = cRounds[ci];
     var isColor = !!it.css;
     var opts = shuffle([it].concat(pickN(isColor ? COLORS : SHAPES, 3, it)));
-    paint('<div class="card" style="text-align:center"><p class="tiny">' + t('Which one is ', 'أنهي واحد ') + esc(UI_LANG === 'en' ? it.en : it.ar) + '؟</p>' +
-      '<h2 style="margin:6px 0 14px">' + esc(it.ar) + '</h2>' +
+    var enWord = String(it.en || '').charAt(0).toUpperCase() + String(it.en || '').slice(1);
+    paint('<div class="card" style="text-align:center"><p class="tiny">' + t('Which one is ', 'أنهي واحد ') + esc(enWord) + '؟</p>' +
+      '<h2 style="margin:6px 0 8px;direction:ltr">' + esc(enWord) + '</h2>' +
+      '<button class="btn ghost small" id="g-hear" style="margin:0 auto 14px">🔊 ' + t('Hear it', 'اسمعها') + '</button>' +
       '<div class="row" style="gap:10px;flex-wrap:wrap;justify-content:center">' +
       opts.map(function (o) {
         var inner = o.css
@@ -8540,7 +8544,7 @@ function startGame(kind, words, root) {
         var ok = b.getAttribute('data-pick') === it.en;
         total++; if (ok) score++;
         var fb = root.querySelector('#g-fb');
-        if (fb) { fb.textContent = ok ? t('Right!', 'صح!') : t('The right one is ', 'الصح هو ') + it.ar; fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+        if (fb) { fb.textContent = ok ? t('Right!', 'صح!') : t('The right one is ', 'الصح هو ') + enWord; fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
         root.querySelectorAll('[data-pick]').forEach(function (x) { x.disabled = true; });
         setTimeout(function () { ci++; cNext(); }, ok ? 500 : 1100);
       };
@@ -8849,9 +8853,11 @@ store.getSession().then(function (u) {
   var TXT = 'Emoji artwork: Twemoji (https://github.com/jdecked/twemoji) — CC-BY 4.0. باقي الصور مرسومة خصيصًا.';
   function add(){
     try{
-      if (!document.getElementById('b-invite')) return;
+      if (location.hash.indexOf('/settings') < 0) { var st = document.getElementById('img-credit'); if (st) st.remove(); return; }
+      var inv = document.getElementById('b-invite');
+      if (!inv) return;
       if (document.getElementById('img-credit')) return;
-      var root = document.getElementById('root') || document.body;
+      var root = (inv.closest && inv.closest('.wrap')) || document.getElementById('root') || document.body;
       if (!root) return;
       var p = document.createElement('p');
       p.id = 'img-credit';
