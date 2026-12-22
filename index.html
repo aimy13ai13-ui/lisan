@@ -8823,5 +8823,30 @@ store.getSession().then(function (u) {
 });
 })();
 </script>
+
+<script>
+/* سطر الحقوق: تحت آخر كارت في الإعدادات */
+(function(){
+  var TXT = 'Emoji artwork: Twemoji (https://github.com/jdecked/twemoji) — CC-BY 4.0. باقي الصور مرسومة خصيصًا.';
+  function add(){
+    try{
+      if (!document.getElementById('b-invite')) return;
+      if (document.getElementById('img-credit')) return;
+      var root = document.getElementById('root') || document.body;
+      if (!root) return;
+      var p = document.createElement('p');
+      p.id = 'img-credit';
+      p.style.cssText = 'margin:16px 6px 26px;font-size:12px;line-height:1.8;opacity:.65;text-align:center';
+      p.textContent = TXT;
+      root.appendChild(p);
+    }catch(e){}
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    try{ new MutationObserver(add).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+    add();
+  });
+  window.addEventListener('hashchange', function(){ setTimeout(add, 60); });
+})();
+</script>
 </body>
 </html>
