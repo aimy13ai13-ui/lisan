@@ -5039,8 +5039,10 @@ function currentPid() {
 function profileCastKey(pid) {
   var id = String(pid || '');
   try { if (id) { var v = localStorage.getItem('lisan.cast.' + id); if (v) return v; } } catch (e) {}
-  try { if (id && id === currentPid()) { var g = localStorage.getItem('lisan.cast'); if (g) return g; } } catch (e) {}
-  if (id && id === currentPid() && S.profile && S.profile.cast) return S.profile.cast;
+  var cur = currentPid();
+  var mine = !id || id === cur;
+  try { if (mine) { var g = localStorage.getItem('lisan.cast'); if (g) return g; } } catch (e) {}
+  if (mine && S.profile && S.profile.cast) return S.profile.cast;
   return '';
 }
 function castKey() { return profileCastKey(currentPid()); }
@@ -8560,11 +8562,17 @@ function insertCastNoteNow(routeKey) {
     var moment = CAST_NOTE_ROUTES[routeKey];
     if (!moment || !window.CAST) return;
     var card = document.querySelector('#app .card');
-    if (!card || card.querySelector('.cast-note')) return;
+    if (!card) return;
     var k = castShowKey(currentPid());
+    var old = card.querySelector('.cast-note');
+    if (old) {
+      if (old.getAttribute('data-mate') === k) return;
+      old.remove();
+    }
     var m = (window.CAST.meta && window.CAST.meta[k]) || {};
     var d = document.createElement('div');
     d.className = 'cast-note';
+    d.setAttribute('data-mate', k);
     d.innerHTML = castSvg(k, 34) +
       '<div style="flex:1;min-width:0"><div class="tiny" style="font-weight:700">' + esc(m.name_ar || '') + '</div>' +
       '<div class="tiny" style="opacity:.85;line-height:1.45">' + esc(castLine(moment)) + '</div></div>';
