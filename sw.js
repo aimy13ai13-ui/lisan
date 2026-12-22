@@ -48,6 +48,22 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  /* صور كلمات الأطفال: cache-first — أول ما تتنزّل تفضل موجودة أوفلاين،
+     وفي نفس الوقت بنحدّثها في الخلفية لو النت شغال. */
+  const isKidImg = /\/assets\/img\//.test(url.pathname);
+  if (isKidImg) {
+    e.respondWith(
+      caches.match(req).then((hit) => {
+        const net = fetch(req).then((r) => {
+          if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+          return r;
+        }).catch(() => hit || Response.error());
+        return hit || net;
+      })
+    );
+    return;
+  }
+
   const isAsset = /\.(png|svg|webmanifest|js)$/i.test(url.pathname);
 
   if (req.mode === 'navigate' || isAsset) {
