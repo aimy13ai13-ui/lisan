@@ -5054,6 +5054,9 @@ function setCastKey(k) {
   try { if (pid) localStorage.setItem('lisan.cast.' + pid, k); } catch (e) {}
   try { localStorage.setItem('lisan.cast', k); } catch (e) {}
   S.profile = Object.assign({}, S.profile || {}, { cast: k });
+  /* الاختيار الجديد يبان فورًا: العائم والملاحظات بيعيدوا رسم نفسهم من نفس المصدر */
+  try { mountCompanion(); } catch (e) {}
+  try { setTimeout(function () { sayCast('hi', 5000); }, 300); } catch (e) {}
 }
 function castSvg(k, size) {
   var c = window.CAST || null; if (!c) return '';
