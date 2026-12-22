@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-g';
+var LISAN_BUILD = '2026-12-23-h';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -12484,6 +12484,124 @@ try {
   };
 })();
 } catch (e) { try { window.__dqErr = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   شاشة «فعّل الإشعارات» — للنسخة المثبتة بس ولحد ما الإذن يتاخد
+   ============================================================ */
+(function () {
+  if (window.__pushUiReady) return;
+  window.__pushUiReady = 1;
+  var SESSION_KEY = 'lisan.pushAskLater';
+
+  function standalone() {
+    try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; }
+  }
+  function perm() { try { return Notification.permission; } catch (e) { return 'unsupported'; } }
+  function laterThisSession() { try { return sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) { return false; } }
+
+  var CSS = '' +
+    '#pn-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;animation:pnFade .25s ease both}' +
+    '#pn-card{width:100%;max-width:400px;background:var(--page2,#fff);color:var(--ink,#111);border-radius:22px;padding:20px 18px 16px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3);animation:pnUp .3s ease both}' +
+    '#pn-card .pn-face{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:var(--brand-soft,#e9f6f2);display:flex;align-items:center;justify-content:center}' +
+    '#pn-card h2{margin:0 0 8px;font-size:20px;font-weight:800}' +
+    '#pn-card p{font-size:13px;line-height:1.8;opacity:.75;margin:0 0 14px}' +
+    '#pn-card .pn-list{text-align:start;font-size:12.5px;line-height:2;opacity:.8;margin:0 0 16px;padding-inline-start:18px}' +
+    '#pn-card .pn-go{width:100%;padding:15px;border-radius:16px;border:0;background:var(--brand,#0a8a63);color:#fff;font-size:16px;font-weight:800;min-height:50px;cursor:pointer}' +
+    '#pn-card .pn-go:active{transform:scale(.99);filter:brightness(.95)}' +
+    '#pn-card .pn-go[disabled]{opacity:.5}' +
+    '#pn-card .pn-later{width:100%;border:0;background:transparent;font-size:13px;opacity:.6;padding:12px;margin-top:4px;cursor:pointer}' +
+    '#pn-card .pn-note{font-size:11.5px;opacity:.6;margin-top:10px;line-height:1.7}' +
+    '@keyframes pnUp{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}' +
+    '@keyframes pnFade{from{opacity:0}to{opacity:1}}';
+  try { var st = document.createElement('style'); st.id = 'pn-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); } catch (e) {}
+
+  function close() { var b = document.getElementById('pn-bg'); if (b) b.remove(); }
+
+  function show(force) {
+    if (document.getElementById('pn-bg')) return;
+    if (!force) {
+      if (!standalone()) return;
+      if (perm() === 'granted') return;
+      if (laterThisSession()) return;
+    }
+    var p = perm();
+    var denied = (p === 'denied');
+    var face = '';
+    try { face = castSvg(castShowKey(currentPid()), 48); } catch (e) {}
+    var bg = document.createElement('div');
+    bg.id = 'pn-bg';
+    bg.innerHTML = '<div id="pn-card">' +
+      '<div class="pn-face">' + face + '</div>' +
+      '<h2>فعّل الإشعارات</h2>' +
+      '<p>' + (denied
+        ? 'الإشعارات مقفولة من إعدادات النظام. افتحها من إعدادات التليفون عشان يوصلك تذكير درس النهارده.'
+        : 'عشان يوصلك تذكير درس النهارده والستريك ووِرد النهارده — مرة واحدة في اليوم، من غير إزعاج.') + '</p>' +
+      (denied
+        ? '<ul class="pn-list"><li>افتح إعدادات التليفون</li><li>الإشعارات</li><li>اختار «لسان»</li><li>اسمح بالإشعارات</li></ul>' +
+          '<button class="pn-go" id="pn-again">حاول تاني</button>'
+        : '<button class="pn-go" id="pn-go">فعّل الإشعارات</button>') +
+      '<button class="pn-later" id="pn-later">بعدين</button>' +
+      '<p class="pn-note">التذكيرات اليومية بتتفعّل تدريجيًا.</p>' +
+      '</div>';
+    document.body.appendChild(bg);
+
+    var later = bg.querySelector('#pn-later');
+    if (later) later.onclick = function () { try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) {} close(); };
+
+    var go = bg.querySelector('#pn-go') || bg.querySelector('#pn-again');
+    if (go) go.onclick = function () {
+      go.disabled = true;
+      var old = go.textContent;
+      go.textContent = 'بنسأل الإذن…';
+      var ask = (typeof PUSH !== 'undefined' && PUSH.enable) ? PUSH.enable() : { then: function (f) { return f({ ok: false, reason: 'unsupported' }); } };
+      Promise.resolve(ask).then(function (r) {
+        if (r && r.ok) {
+          go.textContent = 'اتفعّلت ✓';
+          try { if (typeof toast === 'function') toast('تمام — هنبعتلك تذكير درس النهارده'); } catch (e) {}
+          setTimeout(close, 900);
+          return;
+        }
+        go.disabled = false;
+        go.textContent = old;
+        var note = bg.querySelector('.pn-note');
+        if (note) {
+          note.textContent = (r && r.reason === 'denied')
+            ? 'الإشعارات مرفوضة من النظام. افتحها من إعدادات التليفون.'
+            : 'مش قادر أفعّل الإشعارات دلوقتي. جرّب تاني بعد شوية.';
+          note.style.opacity = '.85';
+        }
+      });
+    };
+  }
+  window.__pushDemo = function (state) {
+    if (state === 'denied') {
+      /* بنحاكي الحالة المرفوضة للعرض بس */
+      var f = show(true);
+      var bg = document.getElementById('pn-bg');
+      if (bg) {
+        bg.querySelector('h2').textContent = 'فعّل الإشعارات';
+        bg.querySelector('p').textContent = 'الإشعارات مقفولة من إعدادات النظام. افتحها من إعدادات التليفون عشان يوصلك تذكير درس النهارده.';
+      }
+      return 'ok';
+    }
+    show(true);
+    return 'ok';
+  };
+
+  var base = views['/app'];
+  views['/app'] = function (root) {
+    base(root);
+    try {
+      if (!S.user) return;
+      setTimeout(function () {
+        try { if (document.body.contains(root) && location.hash === '#/app') show(false); } catch (e) {}
+      }, 2600);
+    } catch (e) {}
+  };
+})();
+} catch (e) { try { window.__pushUiErr = String(e && e.message || e); } catch (x) {} }
+
 
 
 
