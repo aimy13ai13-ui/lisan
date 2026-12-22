@@ -8926,7 +8926,9 @@ try {
   function g2say(w) { try { SPEAK.say(w); } catch (e) {} }
 
   /* ---------- إطار اللعبة ---------- */
+  var SESS = 0;
   function frame(root, title) {
+    var my = ++SESS;
     root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
       '<div class="row between" style="margin:4px 0 10px">' +
       '<span class="pill" id="g2-score">0/0</span>' +
@@ -8943,7 +8945,8 @@ try {
       score: function (s, tt) {
         var el = root.querySelector('#g2-score');
         if (el) el.textContent = s + '/' + tt;
-      }
+      },
+      alive: function () { return my === SESS && document.body.contains(root); }
     };
   }
 
@@ -8984,6 +8987,7 @@ try {
     var rounds = shuffle(pool).slice(0, 8), i = 0, score = 0;
     var f = frame(root, t('Arrange the letters', 'رتّب الحروف'));
     function next() {
+      if (!f.alive()) return;
       if (i >= rounds.length) return finish(root, t('Arrange the letters', 'رتّب الحروف'), score, rounds.length, 'scramble');
       var w = rounds[i], picked = [];
       var letters = shuffle(w.en.split(''));
@@ -9045,6 +9049,7 @@ try {
     var rounds = shuffle(src).slice(0, 8), i = 0, score = 0;
     var f = frame(root, t('Finish the sentence', 'كمّل الجملة'));
     function next() {
+      if (!f.alive()) return;
       if (i >= rounds.length) return finish(root, t('Finish the sentence', 'كمّل الجملة'), score, rounds.length, 'gap');
       var w = rounds[i];
       var opts = shuffle([w].concat(pickN(src.filter(function (x) { return x.en !== w.en; }), 2)));
@@ -9091,6 +9096,7 @@ try {
     var alpha = 'abcdefghijklmnopqrstuvwxyz'.split('');
     var f = frame(root, t('First letter', 'أول حرف'));
     function next() {
+      if (!f.alive()) return;
       if (i >= rounds.length) return finish(root, t('First letter', 'أول حرف'), score, rounds.length, 'first');
       var w = rounds[i], first = w.en.charAt(0);
       var opts = shuffle([first].concat(shuffle(alpha.filter(function (c) { return c !== first; })).slice(0, 3)));
@@ -9128,6 +9134,7 @@ try {
     var f = frame(root, t('True or false', 'صح ولا غلط بسرعة'));
     function stop() { if (timer) { clearInterval(timer); timer = null; } }
     function next() {
+      if (!f.alive()) return;
       if (i >= rounds.length) { stop(); return finish(root, t('True or false', 'صح ولا غلط بسرعة'), score, rounds.length, 'speed'); }
       var w = rounds[i];
       var right = Math.random() < 0.5;
@@ -9158,6 +9165,7 @@ try {
       f.body.querySelector('#g2-yes').onclick = function () { answer(true); };
       f.body.querySelector('#g2-no').onclick = function () { answer(false); };
       timer = setInterval(function () {
+        if (!f.alive()) { stop(); return; }
         left -= 0.1;
         if (bar) bar.style.width = Math.max(0, (left / 5) * 100) + '%';
         if (left <= 0) { stop(); var fb = f.body.querySelector('#g2-fb'); if (fb) { fb.textContent = t('Time is up', 'الوقت خلص'); fb.style.color = 'var(--red)'; } flash(card, false); setTimeout(function () { i++; next(); }, 800); }
@@ -9221,6 +9229,7 @@ try {
     var rounds = shuffle(pool).slice(0, 8), i = 0, score = 0;
     var f = frame(root, t('Listen and pick the picture', 'اسمع واختار الصورة'));
     function next() {
+      if (!f.alive()) return;
       if (i >= rounds.length) return finish(root, t('Listen and pick the picture', 'اسمع واختار الصورة'), score, rounds.length, 'listenpic');
       var w = rounds[i];
       var opts = shuffle([w].concat(pickN(pool.filter(function (x) { return x.en !== w.en; }), 3)));
@@ -9273,6 +9282,8 @@ try {
   }
 
   /* ---------- نضيف كروت الألعاب الجديدة لصفحة الألعاب ---------- */
+  try { window.addEventListener('hashchange', function () { SESS++; }); } catch (e) {}
+
   var base = views['/games'];
   views['/games'] = function (root) {
     base(root);
