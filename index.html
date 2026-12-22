@@ -5272,6 +5272,15 @@ function chatScreen(root, cfg) {
     }
   }).catch(function () { add('assistant', LISAN_WELCOME); });
 
+  /* طابور الإرسال: لو المستعلم بعت كذا رسالة ورا بعض، كل واحدة بتاخد ردها
+     بالترتيب، والزرار بيتقفل وقت ما فيه رد في الطريق. */
+  var pending = [], sending = false;
+  function setBusy(on) {
+    var b = $('#b-send');
+    if (b) { b.classList.toggle('busy', !!on); b.style.opacity = on ? '.75' : ''; }
+    var inp = $('#chat-input');
+    if (inp) inp.placeholder = on ? t('Sending... you can keep typing', 'بيبعت... تقدر تكمل كتابة') : cfg.placeholder;
+  }
   function send() {
     var input = $('#chat-input');
     var text = input.value.trim();
@@ -5279,13 +5288,21 @@ function chatScreen(root, cfg) {
     input.value = '';
     $('#chat-err').textContent = '';
     add('user', text);
+    store.addMessage(S.user.id, chatKind, { role: 'user', content: text }).catch(function () {});
+    pending.push(text);
+    if (!sending) drain();
+  }
+  function drain() {
+    if (!pending.length) { sending = false; setBusy(false); return; }
+    sending = true; setBusy(true);
+    pending.shift();
     box.insertAdjacentHTML('beforeend', '<div class="bubble a" id="thinking">...</div>');
     window.scrollTo(0, document.body.scrollHeight);
-
-    store.addMessage(S.user.id, chatKind, { role: 'user', content: text }).catch(function () {});
-    /* الرد بيتبني من تاريخ الجلسة المحلي + الرسالة الجديدة. قبل كده كان بيقرأ
-       من القاعدة بعد الكتابة على طول، فآخر رسالة كانت بتغيب عن الموديل. */
-    var history = conv.slice(-10).map(function (m) { return { role: m.role, content: m.content }; });
+    /* الرد بيتبني من تاريخ الجلسة المحلي، وفيه كل الرسايل اللي اتكتبت بالفعل. */
+    /* بنبعت للموديل لحد الرسالة اللي بنرد عليها بس — الرسايل اللي لسه في
+       الطابور بيتناقش معاها واحدة واحدة. */
+    var upto = Math.max(1, conv.length - pending.length);
+    var history = conv.slice(0, upto).slice(-12).map(function (m) { return { role: m.role, content: m.content }; });
     ensureLevelCtx().then(function (ctx) { return askAI(cfg.mode, level, topic, history, ctx); })
     .then(function (reply) {
       var th = $('#thinking');
@@ -5293,10 +5310,12 @@ function chatScreen(root, cfg) {
       add('assistant', reply);
       store.addMessage(S.user.id, chatKind, { role: 'assistant', content: reply }).catch(function () {});
       if (cfg.speakReplies && speakOn()) SPEAK.say(reply);
+      drain();
     }).catch(function (e) {
       var th = $('#thinking');
       if (th) th.remove();
       $('#chat-err').textContent = e.message || 'حصلت مشكلة.';
+      drain();
     });
   }
 
