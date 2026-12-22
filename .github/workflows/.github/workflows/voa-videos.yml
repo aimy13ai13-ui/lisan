@@ -1,0 +1,274 @@
+name: VOA videos into repo
+
+# Pulls "Let's Learn English" clips from VOA's own CDN, re-encodes them at a
+# fixed height, checks every output's duration against the source, and commits
+# the result so the app serves the video from this repo instead of the CDN.
+# VOA material is public domain; credit is written to the folder's ATTRIBUTION.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      lessons:
+        description: 'Lesson numbers: 1, or 1,2,3, or 1-10'
+        required: true
+        default: '1'
+      height:
+        description: 'Output height in pixels (480 for level 1, 360 for level 2)'
+        required: true
+        default: '480'
+      outdir:
+        description: 'Folder to write into'
+        required: true
+        default: 'videos/voa-lle1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: voa-videos
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Download, encode and verify
+        env:
+          LESSONS: ${{ inputs.lessons }}
+          HEIGHT: ${{ inputs.height }}
+          OUTDIR: ${{ inputs.outdir }}
+        run: |
+          python3 - "$LESSONS" "$HEIGHT" "$OUTDIR" <<'INGEST'
+          #!/usr/bin/env python3
+          """Pull one or more "Let's Learn English" videos from VOA's own CDN, re-encode
+          them at a fixed height, and only keep a file whose duration matches the source.
+
+          VOA Learning English is produced by the Voice of America (U.S. federal
+          government work, public domain). We keep their credit in ATTRIBUTION.md.
+
+          Usage: voa_ingest.py --lessons 1 --height 480 --outdir videos/voa-lle1
+          """
+          import argparse
+          import os
+          import re
+          import subprocess
+          import sys
+          import tempfile
+          import urllib.request
+
+          BASE = "https://learningenglish.voanews.com/a/"
+          PAGES = {
+              1: ("Lesson 1: Welcome!", "lets-learn-english-lesson-one/3111026.html"),
+              2: ("Lesson 2: Hello, I'm Anna!", "lets-learn-english-lesson-2-hello/3113733.html"),
+              3: ("Lesson 3: I'm Here!", "lets-learn-english-lesson-3-i-am-here/3126527.html"),
+              4: ("Lesson 4: What Is It?", "lets-learn-english-lesson-4/3168920.html"),
+              5: ("Lesson 5: Where Are You?", "lets-learn-english-lesson-5-where-are-you/3168971.html"),
+              6: ("Lesson 6: Where Is the Gym?", "lets-learn-english-lesson-6-where-is-the-gym/3225958.html"),
+              7: ("Lesson 7: What Are You Doing?", "lets-learn-english-lesson-7-what-are-you-doing/3240468.html"),
+              8: ("Lesson 8: Are You Busy?", "lets-learn-english-lesson-8-are-you-busy/3253185.html"),
+              9: ("Lesson 9: Is It Cold?", "lets-learn-english-lesson-9-is-it-cold/3261789.html"),
+              10: ("Lesson 10: Come Over to My Place", "lets-learn-english-lesson-10/3285228.html"),
+              11: ("Lesson 11: This Is My Neighborhood", "lets-learn-english-lesson-11-this-is-my-neighborhood/3293986.html"),
+              12: ("Lesson 12: Meet My Family", "lets-learn-english-lesson-12-meet-my-family/3301733.html"),
+              13: ("Lesson 13: Happy Birthday, William Shakespeare!", "lets-learn-english-lesson-13-happy-birthday-william-shakespeare/3312239.html"),
+              14: ("Lesson 14: How About This?", "lets-learn-english-lesson-14-how-about-this/3323771.html"),
+              15: ("Lesson 15: I Love People Watching!", "lets-learn-english-lesson-15-i-love-people-watching/3343720.html"),
+              16: ("Lesson 16: Where Are You From?", "lets-learn-english-lesson-16-where-are-you-from/3355849.html"),
+              17: ("Lesson 17: Are You Free on Friday?", "are-you-free-on-friday-lets-learn-english/3355785.html"),
+              18: ("Lesson 18: She Always Does That", "lets-learn-english-lesson-18-she-always-does-that/3357748.html"),
+              19: ("Lesson 19: When Do I Start?", "lets-learn-english-lesson-19-when-do-you-start/3357760.html"),
+              20: ("Lesson 20: What Can You Do?", "lets-learn-english-lesson-20-what-can-you-do/3384429.html"),
+              21: ("Lesson 21: Can You Come to the Party?", "lets-learn-english-lesson-21-can-you-come-to-the-party/3406732.html"),
+              22: ("Lesson 22: Next Summer…", "lets-learn-english-lesson-22/3397314.html"),
+              23: ("Lesson 23: What Do You Want?", "lets-learn-english-lesson-23-what-do-you-want/3413753.html"),
+              24: ("Lesson 24: Yesterday Was Amazing!", "lets-learn-english-lesson-24-yesterday-was-amazing/3439164.html"),
+              25: ("Lesson 25: Watch Out!", "lets-learn-english-lesson-25-watch-out/3431138.html"),
+              26: ("Lesson 26: This Game Is Fun!", "lets-learn-english-lesson-26-this-game-is-fun/3457248.html"),
+              27: ("Lesson 27: I Can't Come In", "lets-learn-english-lesson-27-i-cant-come-in/3457316.html"),
+              28: ("Lesson 28", "lets-learn-english-lesson-28-i-passed-it/3487865.html"),
+              29: ("Lesson 29: A Long Time Ago…", "lets-learn-english-lesson-29-a-long-time-ago/3509519.html"),
+              30: ("Lesson 30: Rolling on the River", "lets-learn-english-lesson-30-rolling-river/3522798.html"),
+              31: ("Lesson 31: Take Me Out to the Ball Game!", "lets-learn-english-lesson-31-take-me-out-to-the-ball-game/3535235.html"),
+              32: ("Lesson 32: Welcome to the Treehouse!", "lets-learn-english-lesson-32-welcome-treehouse/3547306.html"),
+              33: ("Lesson 33", "lesson-33-learning-americas-sport/3555047.html"),
+              34: ("Lesson 33: What Will I Do?", "lets-learn-english-lesson-34-what-will-i-do/3566043.html"),
+              35: ("Lesson 35: Let's Make Dinner!", "lets-learn-english-lesson-35-lets-make-dinner/3571922.html"),
+              36: ("Lesson 36: I Can Fix This!", "lets-learn-english-lesson-36-i-can-fix-this/3568962.html"),
+              37: ("Lesson 37: Let's Agree to Disagree!", "lets-learn-english-lesson-37-lets-agree-to-disagree/3574029.html"),
+              38: ("Lesson 38: She's My Best Friend!", "lets-learn-english-lesson-38-shes-my-best-friend/3591967.html"),
+              39: ("Lesson 39: It’s Unbelievable!", "lets-learn-english-lesson-39-its-unbelieveable/3598920.html"),
+              40: ("Lesson 40", "lets-learn-english-lesson-40-the-woods-are-alive/3630341.html"),
+              41: ("Lesson 41: Teamwork Works Best With a Team", "lets-learn-english-lesson-41-teamwork/3635015.html"),
+              42: ("Lesson 42: I Was Minding My Own Business", "lets-learn-english-lesson-42-i-was-minding-my-own-business/3647264.html"),
+              43: ("Lesson 43: Time for Plan B", "lets-learn-english-lesson-43-time-for-plan-b/3666458.html"),
+              44: ("Lesson 44: Making Healthy Choices", "lets-learn-english-lesson-44-making-healthy-choices/3688552.html"),
+              45: ("Lesson 45: This Land is Your Land", "lesson-45-this-land-is-your-land/3710209.html"),
+              46: ("Lesson 46: May I Borrow That?", "lets-learn-english-lesson-46-may-i-borrow-that/3723588.html"),
+              47: ("Lesson 47: How Can I Help?", "lets-learn-english-lesson-47-how-can-i-help/3737352.html"),
+              48: ("Lesson 48", "lets-learn-english-lesson-48-have-you-ever/3753664.html"),
+              49: ("Lesson 49: Operation Spy!", "lets-learn-english-lesson-49-operation-spy/3763537.html"),
+              50: ("Lesson 50: Back to School", "lets-learn-english-lesson-50-back-to-school/3771173.html"),
+              51: ("Lesson 51 Thumbnail", "lets-learn-english-lesson-51-a-good-habit/3773577.html"),
+              52: ("Lesson 52 Preview", "lets-learn-english-lesson-52-taking-chances/3805454.html"),
+          }
+
+          MAX_BYTES = 25 * 1024 * 1024  # the app refuses anything bigger
+
+
+          def parse_lessons(spec):
+              out = []
+              for part in str(spec).replace(" ", "").split(","):
+                  if not part:
+                      continue
+                  if "-" in part:
+                      a, b = part.split("-", 1)
+                      out.extend(range(int(a), int(b) + 1))
+                  else:
+                      out.append(int(part))
+              return sorted(set(out))
+
+
+          def fetch(url, binary=False):
+              req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (lisan-video-ingest)"})
+              with urllib.request.urlopen(req, timeout=120) as r:
+                  data = r.read()
+              return data if binary else data.decode("utf-8", "replace")
+
+
+          def pick_source(html, height):
+              urls = re.findall(r'https?://[^"\'<>\s]+\.mp4', html)
+              urls = [u for u in urls if "voa" in u]
+              for suffix in ("_%dp.mp4" % height, "_480p.mp4", "_720p.mp4", "_hq.mp4", "_mobile.mp4"):
+                  for u in urls:
+                      if u.endswith(suffix):
+                          return u
+              return urls[0] if urls else None
+
+
+          def duration(path):
+              r = subprocess.run(
+                  ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+                  capture_output=True, text=True,
+              )
+              try:
+                  return float(r.stdout.strip().split(",")[0])
+              except Exception:
+                  return 0.0
+
+
+          def encode(src, dst, height):
+              tmp = dst + ".part.mp4"
+              # CRF only: adding -maxrate/-bufsize truncated output before.
+              cmd = [
+                  "ffmpeg", "-y", "-v", "error", "-i", src,
+                  "-vf", "scale=-2:%d" % height,
+                  "-c:v", "libx264", "-preset", "veryfast", "-crf", "28",
+                  "-c:a", "aac", "-b:a", "64k", "-ac", "1",
+                  "-movflags", "+faststart", tmp,
+              ]
+              r = subprocess.run(cmd, capture_output=True, text=True, timeout=900)
+              if r.returncode != 0 or not os.path.exists(tmp):
+                  return "ffmpeg failed: " + (r.stderr or "")[:160]
+              if os.path.getsize(tmp) > MAX_BYTES:
+                  os.remove(tmp)
+                  return "too big: %d bytes" % os.path.getsize(tmp) if os.path.exists(tmp) else "too big"
+              os.replace(tmp, dst)
+              return None
+
+
+          def main():
+              # the workflow passes them positionally: lessons height outdir
+              if len(sys.argv) == 4 and not sys.argv[1].startswith("-"):
+                  sys.argv = [sys.argv[0], "--lessons", sys.argv[1], "--height", sys.argv[2], "--outdir", sys.argv[3]]
+              ap = argparse.ArgumentParser()
+              ap.add_argument("--lessons", required=True)
+              ap.add_argument("--height", type=int, default=480)
+              ap.add_argument("--outdir", required=True)
+              ap.add_argument("--force", action="store_true")
+              args = ap.parse_args()
+
+              os.makedirs(args.outdir, exist_ok=True)
+              rows, failures = [], []
+              for n in parse_lessons(args.lessons):
+                  if n not in PAGES:
+                      failures.append((n, "no page mapping"))
+                      continue
+                  title, slug = PAGES[n]
+                  out = os.path.join(args.outdir, "l%02d.mp4" % n)
+                  if os.path.exists(out) and not args.force:
+                      rows.append((n, title, "kept", duration(out), os.path.getsize(out), ""))
+                      continue
+                  try:
+                      html = fetch(BASE + slug)
+                      src_url = pick_source(html, args.height)
+                      if not src_url:
+                          failures.append((n, "no mp4 on the lesson page"))
+                          continue
+                      with tempfile.TemporaryDirectory() as td:
+                          src = os.path.join(td, "src.mp4")
+                          with open(src, "wb") as fh:
+                              fh.write(fetch(src_url, binary=True))
+                          src_dur = duration(src)
+                          err = encode(src, out, args.height)
+                          if err:
+                              failures.append((n, err))
+                              continue
+                          out_dur = duration(out)
+                          if src_dur <= 0 or abs(out_dur - src_dur) > max(1.0, src_dur * 0.01):
+                              os.remove(out)
+                              failures.append((n, "duration mismatch src=%.1f out=%.1f" % (src_dur, out_dur)))
+                              continue
+                          rows.append((n, title, "ok", out_dur, os.path.getsize(out), src_url))
+                          print("ok l%02d %.1fs %d bytes <- %s" % (n, out_dur, os.path.getsize(out), src_url))
+                  except Exception as exc:  # noqa: BLE001
+                      failures.append((n, "%s: %s" % (type(exc).__name__, exc)))
+                  sys.stdout.flush()
+
+              with open(os.path.join(args.outdir, "ATTRIBUTION.md"), "w", encoding="utf-8") as fh:
+                  fh.write(
+                      "# VOA Learning English - Let's Learn English, Level 1\n\n"
+                      "Every clip in this folder is produced by the Voice of America\n"
+                      "(VOA Learning English, https://learningenglish.voanews.com/p/5644.html).\n"
+                      "VOA material is a work of the U.S. federal government and is in the public domain.\n"
+                      "The files here were re-encoded to %dp and mono audio to keep them small;\n"
+                      "no content was changed or re-cut. No outside-agency material is included.\n"
+                      % args.height
+                  )
+
+              print("\nsummary: %d ok, %d failed" % (len(rows), len(failures)))
+              for n, why in failures:
+                  print("  failed l%02d: %s" % (n, why))
+              if not rows:
+                  sys.exit(1)
+
+
+          if __name__ == "__main__":
+              main()
+          INGEST
+
+      - name: Commit what passed verification
+        run: |
+          set -euo pipefail
+          git config user.name "lisan-video-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add "${{ inputs.outdir }}"
+          if git diff --cached --quiet; then
+            echo "nothing new to commit"
+            exit 0
+          fi
+          git commit -m "videos: VOA lessons ${{ inputs.lessons }} at ${{ inputs.height }}p"
+          git push origin main
+
+      - name: List the folder
+        run: |
+          ls -l "${{ inputs.outdir }}" | head -60
+          du -sh "${{ inputs.outdir }}"
