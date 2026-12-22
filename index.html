@@ -529,6 +529,21 @@ window.KIDS_READY = new Promise(function (resolve) {
   if (document.readyState !== 'loading') after();
   else document.addEventListener('DOMContentLoaded', after, { once: true });
 });
+/* شخصيات الطاقم: ملف واحد فيه الـSVG للثيمين، بيتحمّل بعد الرسم زي الـseed. */
+window.CAST_READY = new Promise(function (resolve) {
+  var done = false;
+  function finish(ok) { if (done) return; done = true; resolve(ok); }
+  function go() {
+    var sc = document.createElement('script');
+    sc.src = 'cast.js';
+    sc.async = true;
+    sc.onload = function () { finish(true); try { route(); } catch (e) {} };
+    sc.onerror = function () { finish(false); };
+    (document.head || document.documentElement).appendChild(sc);
+  }
+  if (document.readyState === 'complete') setTimeout(go, 0);
+  else window.addEventListener('load', go, { once: true });
+});
 window.SEED_READY = new Promise(function (resolve) {
   var done = false;
   function finish(ok) { if (done) return; done = true; resolve(ok); }
@@ -4952,6 +4967,75 @@ views['/rescue'] = function (root) {
   };
 };
 
+
+/* ============ شاشة اختيار الشخصية (كبار / أطفال) ============ */
+function castTheme() {
+  try {
+    var h = document.documentElement, b = document.body;
+    if (h.getAttribute('data-theme') === 'dark' || b.getAttribute('data-theme') === 'dark') return 'dark';
+    if (h.classList.contains('dark') || b.classList.contains('dark')) return 'dark';
+    if (h.getAttribute('data-mode') === 'dark') return 'dark';
+  } catch (e) {}
+  try { if (localStorage.getItem('lisan.theme') === 'dark') return 'dark'; } catch (e) {}
+  return 'light';
+}
+function castKey() {
+  try { var v = localStorage.getItem('lisan.cast'); if (v) return v; } catch (e) {}
+  return (S.profile && S.profile.cast) || '';
+}
+function setCastKey(k) {
+  try { localStorage.setItem('lisan.cast', k); } catch (e) {}
+  S.profile = Object.assign({}, S.profile || {}, { cast: k });
+}
+function castSvg(k, size) {
+  var c = window.CAST || null; if (!c) return '';
+  var th = castTheme();
+  var svg = (c[th] && c[th][k]) || (c.light && c.light[k]) || '';
+  if (!svg) return '';
+  return '<span style="display:inline-block;width:' + size + 'px;height:' + size + 'px;line-height:0">' +
+    svg.replace('<svg ', '<svg width="' + size + '" height="' + size + '" style="display:block" ') + '</span>';
+}
+views['/cast'] = function (root) {
+  if (!S.user) return needLogin(root);
+  var c = window.CAST || null;
+  if (!c || !c.order || !c.order.length) {
+    root.innerHTML = '<div class="wrap"><div class="card"><h2>الشخصيات لسه بتحمّل</h2>' +
+      '<button class="btn ghost" onclick="location.hash=\'/app\'">رجوع</button></div></div>';
+    return;
+  }
+  var cur = castKey();
+  function card(k) {
+    var m = (c.meta && c.meta[k]) || {};
+    var on = k === cur;
+    return '<button class="card" data-cast="' + esc(k) + '" style="text-align:center;padding:12px 8px;' +
+      (on ? 'border:2px solid var(--brand);background:var(--brand-soft);' : '') + '">' +
+      castSvg(k, 72) +
+      '<div style="font-weight:800;margin-top:8px">' + esc(m.name_ar || k) + '</div>' +
+      '<div class="tiny" style="opacity:.75">' + esc(m.role_ar || '') + '</div>' +
+      (on ? '<div class="tiny" style="color:var(--brand);font-weight:700;margin-top:4px">مختار</div>' : '') +
+      '</button>';
+  }
+  var adults = c.order.filter(function (k) { var x = (c.meta[k] || {}).section; return x === 'adult' || x === 'both'; });
+  var kids = c.order.filter(function (k) { var x = (c.meta[k] || {}).section; return x === 'kid' || x === 'both'; });
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><a class="btn ghost" style="min-height:38px;padding:6px 12px" href="#/app">‹ رجوع</a>' +
+    '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
+    '<h2 style="margin:0 0 4px">اختار الشخصية</h2>' +
+    '<p class="tiny" style="margin:0 0 12px">اللي هيكلمك في الدروس. اسمه هيفضل ظاهر معاك.</p>' +
+    '<h3 style="margin:12px 0 8px">كبار</h3>' +
+    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">' + adults.map(card).join('') + '</div>' +
+    '<h3 style="margin:18px 0 8px">أطفال</h3>' +
+    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">' + kids.map(card).join('') + '</div>' +
+    '</div>';
+  Array.prototype.forEach.call(root.querySelectorAll('[data-cast]'), function (b) {
+    b.onclick = function () {
+      setCastKey(b.getAttribute('data-cast'));
+      views['/cast'](root);
+      try { toast('تمام، ' + ((c.meta[b.getAttribute('data-cast')] || {}).name_ar || '') + ' معاك'); } catch (e) {}
+    };
+  });
+};
+
 views['/app'] = function (root) {
   if (!S.user) return needLogin(root);
   rescueCheck().then(function (st) {
@@ -4981,6 +5065,9 @@ views['/app'] = function (root) {
     '<p class="muted" style="margin:2px 0 0">' + t('Your level ', 'مستواك ') + esc(levelShown) + ' — ' + esc(levelLabel(level)) +
     ' · ' + t('station', esc(LISAN_W.maqam)) + ': ' + esc(GAME.maqamName ? GAME.maqamName(GAME.maqam()) : GAME.maqam().name) + '</p></div>' +
     '<span class="badge">' + esc(levelShown) + '</span></div></div>' +
+    '<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px">' + castSvg(castKey(), 40) +
+      '<a class="btn ghost" href="#/cast" style="min-height:34px;padding:4px 12px;font-size:13px">' +
+      esc((window.CAST && window.CAST.meta && window.CAST.meta[castKey()]) ? (window.CAST.meta[castKey()].name_ar + ' · غيّر') : 'اختار الشخصية') + '</a></div>' +
     GAME.streakCard() +
     GAME.questsCard() +
     '<div class="card" id="games-card"><div class="row between"><h3 style="margin:0">' + t('Games', 'ألعاب') + '</h3>' +
