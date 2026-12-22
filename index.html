@@ -6902,6 +6902,12 @@ function freeSourcesHtml() {
         '<span class="pill" style="min-width:34px;justify-content:center">BC</span>' +
         '<span style="flex:1;font-weight:600">' + esc(it.t) + '</span><span class="tiny">↗</span></a>';
     });
+    if (lv === 'A0') {
+      body += '<a href="https://www.usalearns.org/1st-free-online-english-course" target="_blank" rel="noopener noreferrer" style="display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--hair)">' +
+        '<span class="pill" style="min-width:34px;justify-content:center">US</span>' +
+        '<span style="flex:1;font-weight:600">USA Learns — First English Course</span><span class="tiny">↗</span></a>' +
+        '<p class="tiny" style="margin:8px 2px 0">كورس فيديو مجاني للمبتدئين من الصفر — ٢٠ وحدة، استماع وتحدث وقراءة وكتابة ومفردات. الوحدات بتفتح جوه موقعهم بحساب مجاني.</p>';
+    }
     var bx = (FREE_SOURCES.bcExtra || {})[lv];
     if (bx) {
       body += '<a href="' + bx.h + '" target="_blank" rel="noopener noreferrer" style="display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--hair)">' +
@@ -6923,6 +6929,7 @@ function freeSourcesHtml() {
   return '<div class="card" id="free-sources">' +
     '<h3 style="margin:0 0 6px">' + t('Free sources', 'مصادر مجانية') + '</h3>' +
     '<p class="tiny" style="margin:0 0 4px">' + t('Tap a level to open its lessons. VOA lessons play here; British Council and TED-Ed open on their own site.', 'دوس على المستوى يفتح دروسه. دروس VOA بتشتغل هنا، وبريتيش كانسل وTED-Ed بيفتحوا على موقعهم.') + '</p>' +
+    levelBlock('A0', 'A0 · USA Learns') +
     levelBlock('A1', 'A1 · VOA Let\'s Learn English 1') +
     levelBlock('A2', 'A2 · VOA Let\'s Learn English 2') +
     levelBlock('B1', 'B1 · British Council + TED-Ed') +
