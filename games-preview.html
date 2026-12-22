@@ -11725,6 +11725,126 @@ try {
 })();
 } catch (e) { try { window.__insterr = String(e && e.message || e); } catch (x) {} }
 
+try {
+/* ============================================================
+   قسم الحساب: تغيير كلمة السر + تسجيل الخروج (نفس تصميم الدعوة)
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views) return;
+  if (window.__acctReady) return;
+  window.__acctReady = 1;
+
+  function emailNow() { return (S.user && S.user.email) || ''; }
+
+  views['/account-password'] = function (root) {
+    if (!S.user) { go('/login'); return; }
+    try { document.body.classList.add('inv-mode'); } catch (e) {}
+    var email = emailNow();
+    var svg = ''; try { svg = castSvg(castShowKey(currentPid()), 96); } catch (e) {}
+    root.innerHTML = '<div class="wrap inv-wrap">' +
+      '<div class="inv-hero"><div class="inv-face">' + svg + '</div></div>' +
+      '<h1 class="inv-title">' + t('Change your password', 'تغيير كلمة السر') + '</h1>' +
+      '<p class="inv-sub">' + t('Pick a new password for this account.', 'اختار باسوورد جديد للحساب ده.') + '</p>' +
+      '<div class="inv-mail">' + LOCKICON + '<span>' + esc(email) + '</span></div>' +
+      '<label class="inv-lbl" for="acc-p1">' + t('New password', 'الباسوورد الجديدة') + '</label>' +
+      '<div class="inv-in"><input id="acc-p1" type="password" autocomplete="new-password" placeholder=" ">' +
+      '<button class="inv-eye" id="acc-e1" type="button" aria-label="إظهار">👁</button></div>' +
+      '<div class="inv-bar" id="acc-bar" data-lv="0"><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<p class="inv-lv" id="acc-lv"></p>' +
+      '<label class="inv-lbl" for="acc-p2">' + t('Again', 'تاني مرة') + '</label>' +
+      '<div class="inv-in"><input id="acc-p2" type="password" autocomplete="new-password" placeholder=" ">' +
+      '<button class="inv-eye" id="acc-e2" type="button" aria-label="إظهار">👁</button></div>' +
+      '<ul class="inv-req" id="acc-req">' +
+      '<li data-k="len"><b>✓</b> ٨ حروف على الأقل</li>' +
+      '<li data-k="upper"><b>✓</b> حرف كبير (A-Z)</li>' +
+      '<li data-k="lower"><b>✓</b> حرف صغير (a-z)</li>' +
+      '<li data-k="num"><b>✓</b> رقم</li>' +
+      '<li data-k="sym"><b>✓</b> رمز زي ! أو @</li>' +
+      '<li data-k="same"><b>✓</b> الكتابتين زي بعض</li>' +
+      '</ul>' +
+      '<p class="inv-err" id="acc-err"></p>' +
+      '<div class="inv-cta"><button class="btn teal" id="acc-save" disabled>' + t('Change it', 'غيّر') + '</button></div>' +
+      '<p class="inv-foot">' + t('You stay signed in on this device.', 'هتفضل داخل على الجهاز ده.') + '</p>' +
+      '</div>';
+
+    var p1 = root.querySelector('#acc-p1'), p2 = root.querySelector('#acc-p2');
+    var bar = root.querySelector('#acc-bar'), lv = root.querySelector('#acc-lv');
+    var err = root.querySelector('#acc-err'), btn = root.querySelector('#acc-save');
+    [[p1, root.querySelector('#acc-e1')], [p2, root.querySelector('#acc-e2')]].forEach(function (pr) {
+      if (!pr[0] || !pr[1]) return;
+      pr[1].onclick = function () {
+        var show = pr[0].type === 'password';
+        pr[0].type = show ? 'text' : 'password';
+        pr[1].textContent = show ? '🙈' : '👁';
+      };
+    });
+    function upd() {
+      var v = String(p1.value || ''), v2 = String(p2.value || '');
+      var c = pwChecks(v), miss = pwMissing(v), sc = pwScore(v);
+      bar.setAttribute('data-lv', String(sc));
+      lv.textContent = v ? ('قوته: ' + pwLabel(sc)) : '';
+      lv.style.color = sc >= 4 ? '#0a8a63' : (sc >= 3 ? '#b8860b' : '#c0392b');
+      var same = v2.length > 0 && v === v2;
+      var map = { len: c.len, upper: c.upper, lower: c.lower, num: c.num, sym: c.sym, same: same };
+      root.querySelectorAll('#acc-req li').forEach(function (li) { li.classList.toggle('ok', !!map[li.getAttribute('data-k')]); });
+      btn.disabled = !(miss.length === 0 && same);
+      if (!btn.disabled) err.textContent = '';
+    }
+    p1.addEventListener('input', upd);
+    p2.addEventListener('input', upd);
+    btn.onclick = function () {
+      var v = String(p1.value || ''), v2 = String(p2.value || '');
+      var miss = pwMissing(v);
+      err.textContent = '';
+      if (miss.length) { err.textContent = 'الباسورد ناقصة: ' + miss.join('، ') + '.'; return; }
+      if (v !== v2) { err.textContent = 'الكتابتين مش زي بعض.'; return; }
+      btn.disabled = true; var old = btn.textContent; btn.textContent = 'بنغيّر…';
+      store.updatePassword(v).then(function () {
+        try { toast('اتغيرت كلمة السر ✓'); } catch (e) {}
+        go('/settings'); route();
+      }).catch(function (e) {
+        btn.disabled = false; btn.textContent = old;
+        var m = String((e && e.message) || '');
+        err.textContent = (typeof arError === 'function' && arError(m)) || 'مش قادر أغيّر الباسورد دلوقتي. جرّب تاني.';
+      });
+    };
+    upd();
+  };
+
+  var LOCKICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+  /* ---------- كارت الحساب في الإعدادات ---------- */
+  var baseSet = views['/settings'];
+  if (baseSet) {
+    views['/settings'] = function (root) {
+      baseSet(root);
+      if (!S.user) return;
+      var n = 0;
+      (function wait() {
+        if (!document.body.contains(root)) return;
+        var first = root.querySelector('.card');
+        if (!first) { if (++n < 60) setTimeout(wait, 120); return; }
+        if (root.querySelector('#acct-card')) return;
+        var d = document.createElement('div');
+        d.id = 'acct-card'; d.className = 'card'; d.style.marginTop = '12px';
+        d.innerHTML = '<h3 style="margin:0 0 4px">' + t('Account', 'الحساب') + '</h3>' +
+          '<p class="tiny" style="margin:0 0 10px;direction:ltr;text-align:start">' + esc(emailNow()) + '</p>' +
+          '<button class="btn teal" id="acct-pw" style="width:100%">' + t('Change password', 'تغيير كلمة السر') + '</button>' +
+          '<button class="btn ghost" id="acct-out" style="width:100%;margin-top:8px">' + t('Sign out', 'تسجيل الخروج') + '</button>';
+        first.parentNode.insertBefore(d, first);
+        d.querySelector('#acct-pw').onclick = function () { go('/account-password'); };
+        d.querySelector('#acct-out').onclick = function () {
+          if (!confirm('متأكد إنك عايز تسجل خروج؟ هتحتاج لينك جديد على إيميلك عشان تدخل تاني.')) return;
+          try { store.signOut().then(function () { location.hash = '#/login'; route(); }); }
+          catch (e) { location.hash = '#/login'; route(); }
+        };
+      })();
+    };
+  }
+})();
+} catch (e) { try { window.__accterr = String(e && e.message || e); } catch (x) {} }
+
+
 })();
 </script>
 
