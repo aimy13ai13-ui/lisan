@@ -47,6 +47,8 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
+var LISAN_BUILD = '2026-12-23-a';
+
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
 try {
@@ -1949,7 +1951,7 @@ if ('serviceWorker' in navigator) {
     try { location.reload(); } catch (e) {}
   });
   function _swStart() {
-    navigator.serviceWorker.register('./sw.js?v=9', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('./sw.js?v=10', { updateViaCache: 'none' }).then(function (reg) {
       try { reg.update(); } catch (e) {}
       setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
       /* التطبيق المتسطّب بيرجع من الخلفية من غير reload: كل مرة يرجع فيها للشاشة
@@ -8925,5 +8927,56 @@ store.getSession().then(function (u) {
   window.addEventListener('hashchange', function(){ setTimeout(add, 60); });
 })();
 </script>
+
+<script>
+/* بانر «فيه تحديث»: بيقارن بصمة النسخة اللي على السيرفر باللي شغالة دلوقتي.
+   كاش GitHub Pages بيمسك الصفحة ١٠ دقايق، وده اللي بيخلي الإصلاحات تتأخر عند المستخدم. */
+(function () {
+  var BUILD = '2026-12-23-a';
+  var busy = false, shown = false;
+  function check() {
+    if (busy || shown) return;
+    busy = true;
+    fetch('./index.html?b=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (t) {
+        busy = false;
+        var m = /var LISAN_BUILD = '([^']+)'/.exec(t || '');
+        if (!m || m[1] === BUILD || shown) return;
+        show();
+      }).catch(function () { busy = false; });
+  }
+  function show() {
+    if (shown || document.getElementById('upd-bar')) return;
+    shown = true;
+    var d = document.createElement('div');
+    d.id = 'upd-bar';
+    d.style.cssText = 'position:fixed;inset-inline:10px;bottom:10px;z-index:9999;background:#0a8a63;color:#fff;border-radius:14px;padding:11px 13px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 26px rgba(0,0,0,.22);font:600 13px system-ui';
+    d.innerHTML = '<span style="flex:1">فيه تحديث جديد للتطبيق</span>' +
+      '<button id="upd-go" style="background:#fff;color:#0a8a63;border:0;border-radius:10px;padding:8px 12px;font-weight:800">حدّث</button>' +
+      '<button id="upd-x" style="background:transparent;border:0;color:#fff;font-size:16px;padding:4px">✕</button>';
+    document.body.appendChild(d);
+    document.getElementById('upd-go').onclick = function () {
+      try {
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          navigator.serviceWorker.getRegistrations().then(function (rs) {
+            rs.forEach(function (r) { try { r.unregister(); } catch (e) {} });
+            if (window.caches && caches.keys) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+            location.reload();
+          });
+          setTimeout(function () { location.reload(); }, 900);
+          return;
+        }
+      } catch (e) {}
+      location.reload();
+    };
+    document.getElementById('upd-x').onclick = function () { d.remove(); shown = true; };
+  }
+  window.addEventListener('load', function () { setTimeout(check, 2500); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(check, 800); });
+  setInterval(check, 60000);
+})();
+</script>
+
 </body>
 </html>
