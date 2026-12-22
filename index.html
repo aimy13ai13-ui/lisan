@@ -6956,17 +6956,8 @@ function freeSourcesHtml() {
         '<span style="flex:1;font-weight:600">USA Learns — 1st English Course</span><span class="tiny">↗</span></a>' +
         '<p class="tiny" style="margin:8px 2px 0">كورس فيديو مجاني للمبتدئين من الصفر — ٢٠ وحدة. عندهم كذا كورس تاني (English 1 Plus, 2nd English Course, Practice English and Reading) — كلهم في شريط المصادر تحت USA Learns.</p>';
     }
-    var bx = (FREE_SOURCES.bcExtra || {})[lv];
-    if (bx) {
-      body += '<a href="' + bx.h + '" target="_blank" rel="noopener noreferrer" style="display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--hair)">' +
-        '<span class="pill" style="min-width:34px;justify-content:center">BC</span>' +
-        '<span style="flex:1;font-weight:600">British Council · ' + esc(bx.t) + '</span><span class="tiny">↗</span></a>';
-    }
-    if (lv === 'B1') {
-      body += '<a href="' + FREE_SOURCES.teded + '" target="_blank" rel="noopener noreferrer" style="display:flex;gap:10px;align-items:center;padding:10px 2px">' +
-        '<span class="pill" style="min-width:34px;justify-content:center">TED</span>' +
-        '<span style="flex:1;font-weight:600">TED-Ed</span><span class="tiny">↗</span></a>';
-    }
+    /* مفيش صفوف بتودي صفحة مستوى أو صفحة سلسلة: كل صف هنا درس بعينه.
+       دروس TED-Ed وBritish Council الفيديو موجودة ككروت فيديو فوق، مش لينكات هنا. */
     if (!body) return '';
     var count = (VOA_VIDEOS[lv] || []).length;
     var sub = count ? (count + ' ' + t('videos', 'فيديو')) : t('opens their site', 'بيفتح على موقعهم');
