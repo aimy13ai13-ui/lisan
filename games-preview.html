@@ -12160,7 +12160,7 @@ try {
           if (body) body.appendChild(c); else q.appendChild(c);
         }
         function open() { go(dest); route(); }
-        q.addEventListener('click', open);
+        q.onclick = open;
         q.addEventListener('keydown', function (ev) { if (ev && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); open(); } });
       });
       var nf = root.querySelector('.nafas-card');
@@ -12173,7 +12173,7 @@ try {
           g2.className = 'nf-go'; g2.textContent = '‹';
           nf.appendChild(g2);
         }
-        nf.addEventListener('click', function () { go('/progress'); route(); });
+        nf.onclick = function () { go('/progress'); route(); };
       }
     })();
   }
