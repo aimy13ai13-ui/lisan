@@ -11811,6 +11811,19 @@ try {
     upd();
   };
 
+  window.__acctDemo = function (pw) {
+    try { if (!S.user) S.user = { email: 'mostafa.owner@lisan.app', id: 'demo' }; } catch (e) {}
+    var r = document.getElementById('app');
+    if (!r) return 'no-root';
+    views['/account-password'](r);
+    if (pw) {
+      var a = r.querySelector('#acc-p1'), b = r.querySelector('#acc-p2');
+      if (a) { a.value = pw; a.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (b) { b.value = pw; b.dispatchEvent(new Event('input', { bubbles: true })); }
+    }
+    return 'ok';
+  };
+
   var LOCKICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
   /* ---------- كارت الحساب في الإعدادات ---------- */
