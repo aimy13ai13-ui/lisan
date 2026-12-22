@@ -27,6 +27,14 @@
 @keyframes castPop{0%{transform:scale(1)}35%{transform:scale(1.14) rotate(-3deg)}70%{transform:scale(.97) rotate(2deg)}100%{transform:scale(1)}}
 @keyframes castBubble{to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion: reduce){#cast-mate .cast-face{animation:none}#cast-mate .cast-bubble.in{animation:none;opacity:1;transform:none}}
+.cast-note{display:flex;gap:10px;align-items:flex-start;padding:8px 0 10px;margin:0 0 10px;border-bottom:1px solid var(--hair)}
+#app>.wrap{animation:castPageIn .26s ease-out}
+@keyframes castPageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.cast-right{animation:castRight .5s ease-out}
+.cast-wrong{animation:castWrong .45s ease-out}
+@keyframes castRight{0%{transform:scale(1)}40%{transform:scale(1.015)}100%{transform:scale(1)}}
+@keyframes castWrong{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+@media (prefers-reduced-motion: reduce){#app>.wrap,.cast-right,.cast-wrong{animation:none}}
 </style>
 <script>
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
@@ -4052,7 +4060,13 @@ function gradeQuestions(host, qs) {
     if (fb) { fb.className = 'tiny ' + (right ? 'ok' : 'err'); fb.textContent = right ? 'صح' : ('الإجابة: ' + (q0.answer || '')); }
     if (inp) inp.disabled = true;
   });
-  try { sayCast(ok === (qs || []).length && (qs || []).length ? 'ok' : 'no'); } catch (e) {}
+  try {
+    var allOk = (qs || []).length && ok === (qs || []).length;
+    sayCast(allOk ? 'ok' : 'no');
+    host.classList.remove('cast-right', 'cast-wrong');
+    void host.offsetWidth;
+    host.classList.add(allOk ? 'cast-right' : 'cast-wrong');
+  } catch (e) {}
   return { ok: ok, total: (qs || []).length };
 }
 
@@ -5147,7 +5161,7 @@ views['/app'] = function (root) {
     '<p class="muted" style="margin:2px 0 0">' + t('Your level ', 'مستواك ') + esc(levelShown) + ' — ' + esc(levelLabel(level)) +
     ' · ' + t('station', esc(LISAN_W.maqam)) + ': ' + esc(GAME.maqamName ? GAME.maqamName(GAME.maqam()) : GAME.maqam().name) + '</p></div>' +
     '<span class="badge">' + esc(levelShown) + '</span></div></div>' +
-    '<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px">' + castSvg(castKey(), 40) +
+    '<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px">' +
       '<a class="btn ghost" href="#/cast" style="min-height:34px;padding:4px 12px;font-size:13px">' +
       esc((window.CAST && window.CAST.meta && window.CAST.meta[castKey()]) ? (window.CAST.meta[castKey()].name_ar + ' · غيّر شخصيتك') : 'اختار شخصيتك') + '</a></div>' +
     GAME.streakCard() +
@@ -8457,28 +8471,52 @@ var CAST_LINES = {
             levelup: ['دور جديد؟ عندي حكاية جديدة.', 'تعالى، الدور اللي بعده.'] },
   makka:  { hi: ['أنا مكة! يلا نلعب بالكلام.', 'هلا! هنتعلم كلمات جديدة؟'],
             ok: ['برافو عليك!', 'جامد أوي!'],
-            no: ['معلش، جرّب تاني.', 'قربت! فكر شوية.'] },
+            no: ['معلش، جرّب تاني.', 'قربت! فكر شوية.'],
+            start: ['يلا نبدأ! أنا مكة.', 'هات إيدك، نلعب بالكلمات.'],
+            done: ['خلصنا! برافو عليك.', 'شاطر! نلعب تاني بكرة؟'],
+            levelup: ['مستوى جديد! يلا نشوف.', 'حاجة جديدة، يلا!'] },
   logy:   { hi: ['أنا لوجي، هضحّكك وانت بتتعلم.', 'يلا بينا نلعب!'],
             ok: ['هههه برافو!', 'صح يا بطل!'],
-            no: ['معلش يا صاحبي، تاني.', 'مش مشكلة، جرّب.'] },
+            no: ['معلش يا صاحبي، تاني.', 'مش مشكلة، جرّب.'],
+            start: ['يلا بينا، أنا لوجي.', 'هضحّكك الأول وبعدين نبدأ.'],
+            done: ['خلصنا! هههه، كنت شاطر.', 'برافو يا بطل، خلصنا.'],
+            levelup: ['مستوى جديد، من غير هزار.', 'يلا نشوف الجديد.'] },
   farida: { hi: ['أنا فريدة، بحب القراية. تحب نقرا؟', 'أهلاً! هات كتابك.'],
             ok: ['برافو، قريت صح.', 'تمام، فهمت!'],
-            no: ['راجع السطر تاني.', 'معلش، اقرا بالراحة.'] },
+            no: ['راجع السطر تاني.', 'معلش، اقرا بالراحة.'],
+            start: ['هات كتابك، نبدأ.', 'أنا فريدة، تحب نقرا حاجة؟'],
+            done: ['قريت حلو النهاردة.', 'خلصنا القراية، برافو.'],
+            levelup: ['مستوى جديد فيه حكايات.', 'يلا نقرا الجديد.'] },
   fairuz: { hi: ['أنا فيروز، بنغني الكلمات.', 'أهلاً! نغنّيها مع بعض؟'],
             ok: ['أيوه! زي الأغنية.', 'برافو، صوتك حلو.'],
-            no: ['معلش، نعيد اللازمة.', 'تاني معايا.'] },
+            no: ['معلش، نعيد اللازمة.', 'تاني معايا.'],
+            start: ['يلا نغنّي الأول.', 'أنا فيروز، نبدأ بالأغنية.'],
+            done: ['خلصنا الأغنية! برافو.', 'غنيت حلو النهاردة.'],
+            levelup: ['مستوى جديد، أغنية جديدة.', 'يلا نغنّي الجديد.'] },
   ahmed:  { hi: ['أنا أحمد، بحب الكورة والكلام.', 'يلا نجيب جول!'],
             ok: ['جووول! صح.', 'برافو يا كابتن.'],
-            no: ['خارج بس، جرّب تاني.', 'معلش، الكورة بترجع.'] },
+            no: ['خارج بس، جرّب تاني.', 'معلش، الكورة بترجع.'],
+            start: ['يلا نجيب جول من أول خطوة.', 'أنا أحمد، يلا نبدأ.'],
+            done: ['جووول! خلصنا الماتش.', 'برافو يا كابتن، خلصنا.'],
+            levelup: ['ملعب جديد! يلا.', 'مستوى جديد، نفس الحماس.'] },
   adam:   { hi: ['أنا آدم. هنلعب كلمات؟', 'أهلاً! أنا آدم.'],
             ok: ['حلو! برافو.', 'صح صح!'],
-            no: ['معلش، تاني.', 'جرّب كمان مرة.'] },
+            no: ['معلش، تاني.', 'جرّب كمان مرة.'],
+            start: ['أنا آدم. نبدأ؟', 'يلا نلعب شوية كلمات.'],
+            done: ['خلصنا! أنا مبسوط.', 'برافو! كلمات كتير اتعلمتها.'],
+            levelup: ['حاجة جديدة! يلا.', 'مستوى جديد، يلا بينا.'] },
   younis: { hi: ['أنا يونس. كلمة كلمة.', 'أهلاً، هنتعلم بالراحة.'],
             ok: ['تمام!', 'برافو.'],
-            no: ['معلش، تاني.', 'قربت.'] },
+            no: ['معلش، تاني.', 'قربت.'],
+            start: ['كلمة كلمة، يلا.', 'أنا يونس، نبدأ بالراحة.'],
+            done: ['خلصنا. تمام.', 'برافو، كلمة كلمة.'],
+            levelup: ['مستوى جديد، بالراحة.', 'يلا نشوف الجديد.'] },
   anas:   { hi: ['أنا أنس. هنذاكر حاجة سهلة.', 'أهلاً! يلا نبدأ.'],
             ok: ['برافو عليك!', 'صح كده.'],
-            no: ['معلش، فكر تاني.', 'جرّب مرة كمان.'] }
+            no: ['معلش، فكر تاني.', 'جرّب مرة كمان.'],
+            start: ['أنا أنس. نبدأ بحاجة سهلة.', 'يلا نذاكر شوية.'],
+            done: ['خلصنا! برافو عليك.', 'صح كده، خلصنا.'],
+            levelup: ['مستوى جديد، سهل.', 'يلا نشوف الجديد.'] }
 };
 CAST_LINES['younis-kids'] = CAST_LINES.younis;
 CAST_LINES['anas-kids'] = CAST_LINES.anas;
@@ -8512,6 +8550,24 @@ function sayCast(moment, ms) {
     b.classList.remove('in'); void b.offsetWidth; b.classList.add('in');
     clearTimeout(sayCast._t);
     sayCast._t = setTimeout(function () { b.hidden = true; }, ms || 4200);
+  } catch (e) {}
+}
+var CAST_NOTE_ROUTES = { '/course': 'start', '/lesson': 'hi', '/listen': 'hi', '/chat': 'hi', '/progress': 'ok', '/exam': 'hi', '/levels': 'hi' };
+function insertCastNote(routeKey) {
+  try {
+    var moment = CAST_NOTE_ROUTES[routeKey];
+    if (!moment) return;
+    var card = document.querySelector('#app .card');
+    if (!card || card.querySelector('.cast-note')) return;
+    if (!window.CAST) return;
+    var k = castShowKey(currentPid());
+    var m = (window.CAST.meta && window.CAST.meta[k]) || {};
+    var d = document.createElement('div');
+    d.className = 'cast-note';
+    d.innerHTML = castSvg(k, 34) +
+      '<div style="flex:1;min-width:0"><div class="tiny" style="font-weight:700">' + esc(m.name_ar || '') + '</div>' +
+      '<div class="tiny" style="opacity:.85;line-height:1.45">' + esc(castLine(moment)) + '</div></div>';
+    card.insertBefore(d, card.firstChild);
   } catch (e) {}
 }
 function mountCompanion() {
@@ -8554,6 +8610,7 @@ function route() {
   }
   translateDom(root);
   try { mountCompanion(); } catch (e) {}
+  try { insertCastNote(key); } catch (e) {}
   watchDom();
   /* الترس لازم يبقى موجود في كل شاشة وانت داخل: لو الشاشة عملت هيدر بنفسها
      ومحطتش الترس، بنحطه هنا مرة واحدة فوق على اليمين. */
