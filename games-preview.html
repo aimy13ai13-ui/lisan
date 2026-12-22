@@ -9921,6 +9921,426 @@ try {
 
 } catch (e) { try { window.__g3err = String(e && e.message || e); } catch (x) {} }
 
+try {
+
+/* ============================================================
+   ألعاب مهارات (دفعة ٢أ): صحّح الغلط، حروف ناقصة، سلسلة الكلمات،
+   صنّف، رتّب الحكاية، بينجو الكلمات.
+   ============================================================ */
+(function () {
+  if (typeof views === 'undefined' || !views || !views['/games']) return;
+
+  var SESS = 0;
+  var IMG = null;
+  function imgMap() {
+    if (IMG) return IMG;
+    IMG = {};
+    try {
+      var seeds = window.COURSE_SEEDS || {};
+      Object.keys(seeds).forEach(function (k) {
+        ((seeds[k] || {}).lessons || []).forEach(function (l) {
+          (l.steps || []).forEach(function (st) {
+            if (!st || st.kind !== 'teach') return;
+            (st.items || []).forEach(function (it) {
+              var en = String((it && it.en) || '').toLowerCase().trim();
+              if (en && it.image_key && !IMG[en]) IMG[en] = it.image_key;
+            });
+          });
+        });
+      });
+    } catch (e) {}
+    return IMG;
+  }
+  var CATS = {
+    'فواكه': ['apple', 'banana', 'orange', 'grape', 'melon', 'peach', 'lemon'],
+    'حيوانات': ['cat', 'dog', 'bird', 'cow', 'horse', 'sheep', 'duck', 'lion', 'fish'],
+    'مواصلات': ['bus', 'car', 'bike', 'train', 'plane', 'metro', 'boat', 'taxi'],
+    'أدوات': ['pen', 'book', 'bag', 'phone', 'key', 'cup', 'plate', 'spoon']
+  };
+  function words(cb) {
+    var who = (S.learner && S.learner.id) ? S.learner : (S.profile || {});
+    var lvl = levelIdForProfile(who);
+    COURSE.load(lvl).then(function (d) {
+      var map = imgMap(), out = [], seen = {}, sents = [], convs = [];
+      ((d && d.conversations) || []).forEach(function (c) {
+        var turns = (c.turns || []).map(function (tn) { return { en: String(tn.en || '').trim(), ar: String(tn.ar || '').trim() }; })
+          .filter(function (x) { return x.en.length > 4; });
+        if (turns.length >= 3) convs.push(turns);
+        turns.forEach(function (x) { if (x.en.length > 8 && x.en.length < 90) sents.push(x); });
+      });
+      function take(it) {
+        var en = String((it && it.en) || '').toLowerCase().trim();
+        if (!en || seen[en] || !/^[a-z' -]+$/.test(en)) return;
+        seen[en] = 1;
+        out.push({
+          en: en, ar: (it && it.ar) || '',
+          img: (it && it.image_key) || map[en] || '',
+          emoji: (typeof GAME_EMOJI !== 'undefined' && GAME_EMOJI[en]) || ''
+        });
+      }
+      ((d && d.lessons) || []).forEach(function (l) {
+        (l.steps || []).forEach(function (st) { if (st && st.kind === 'teach') (st.items || []).forEach(take); });
+      });
+      if (d && Array.isArray(d.glosses)) d.glosses.forEach(take);
+      cb({ all: out, sents: sents, convs: convs });
+    }).catch(function () { cb({ all: [], sents: [], convs: [] }); });
+  }
+  function cap(w) { return String(w || '').charAt(0).toUpperCase() + String(w || '').slice(1); }
+  function pic(w, h) {
+    h = h || 110;
+    if (w.img) return kidImgBox(w.img, w.en, h);
+    if (w.emoji) return '<div style="height:' + h + 'px;display:flex;align-items:center;justify-content:center;font-size:' + Math.round(h * 0.6) + 'px;line-height:1">' + w.emoji + '</div>';
+    return '';
+  }
+  function say(w) { try { SPEAK.say(w); } catch (e) {} }
+  function flash(el, ok) { if (!el) return; el.classList.remove('g2ok', 'g2no'); void el.offsetWidth; el.classList.add(ok ? 'g2ok' : 'g2no'); }
+
+  function frame(root, title) {
+    var my = ++SESS;
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="row between" style="margin:4px 0 10px"><span class="pill" id="g4-score">0/0</span>' +
+      '<button class="btn ghost small" id="g4-quit">' + t('Back', 'رجوع') + '</button></div>' +
+      '<div id="g4-body"></div></div>';
+    var q = root.querySelector('#g4-quit');
+    if (q) q.onclick = function () { go('/games'); route(); };
+    try { var back = root.querySelector('.appbar a, a[href="#/games"]'); if (back) back.onclick = function (ev) { if (ev) ev.preventDefault(); go('/games'); route(); return false; }; } catch (e) {}
+    return {
+      body: root.querySelector('#g4-body'),
+      score: function (s, tt) { var el = root.querySelector('#g4-score'); if (el) el.textContent = s + '/' + tt; },
+      alive: function () { return my === SESS && document.body.contains(root); }
+    };
+  }
+  function finish(root, title, score, total, id) {
+    var pct = total ? Math.round(score * 100 / total) : 0, line = '';
+    try { line = castLine(pct >= 70 ? 'ok' : 'no'); } catch (e) {}
+    try {
+      if (G.remote && store.awardQuiz) {
+        store.awardQuiz(G.profileId, 'game:' + id + ':' + dayKey(), score).then(function (r) { G.coins += (r && r.coins_awarded) || 0; }).catch(function () {});
+      }
+    } catch (e) {}
+    root.innerHTML = '<div class="wrap">' + appbar(title, '/games') +
+      '<div class="card" style="text-align:center"><h2>' + t('Well played!', 'برافو!') + '</h2>' +
+      '<p class="muted">' + t('You got ', 'جبت ') + score + '/' + total + '</p>' +
+      (line ? '<p class="tiny">' + esc(line) + '</p>' : '') +
+      '<button class="btn teal" id="g4-again">' + t('Play again', 'العب تاني') + '</button>' +
+      '<button class="btn ghost" id="g4-other" style="margin-top:8px">' + t('Other games', 'ألعاب تانية') + '</button></div></div>';
+    var a = root.querySelector('#g4-again'); if (a) a.onclick = function () { start(id, root); };
+    var b = root.querySelector('#g4-other'); if (b) b.onclick = function () { go('/games'); route(); };
+  }
+
+  /* ---------- ٧) صحّح الغلط ---------- */
+  function gSpot(root, data) {
+    var pool = data.sents.filter(function (s) { return s.en.split(' ').length >= 4; });
+    if (pool.length < 3) return finish(root, t('Fix the mistake', 'صحّح الغلط'), 0, 0, 'spot');
+    var rounds = shuffle(pool).slice(0, 6), i = 0, score = 0;
+    var f = frame(root, t('Fix the mistake', 'صحّح الغلط'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Fix the mistake', 'صحّح الغلط'), score, rounds.length, 'spot');
+      var s = rounds[i];
+      var toks = s.en.replace(/\s+/g, ' ').trim().split(' ');
+      var wrongAt = 1 + Math.floor(Math.random() * Math.max(1, toks.length - 2));
+      var orig = toks[wrongAt];
+      var swap = shuffle(data.all.filter(function (w) { return w.en !== orig.toLowerCase() && w.en.indexOf(' ') < 0; }))[0];
+      if (!swap) return finish(root, t('Fix the mistake', 'صحّح الغلط'), score, rounds.length, 'spot');
+      var shown = toks.slice(); shown[wrongAt] = cap(swap.en);
+      f.body.innerHTML = '<div class="card"><p class="tiny" style="margin:0 0 8px">' + t('Tap the word that is wrong', 'دوس على الكلمة الغلط') + '</p>' +
+        '<p class="tiny" style="margin:0 0 10px">' + esc(s.ar || '') + '</p>' +
+        '<div style="direction:ltr;display:flex;flex-wrap:wrap;gap:6px">' +
+        shown.map(function (w2, n) {
+          return '<button class="btn ghost" data-w="' + n + '" style="' + (n === wrongAt ? '' : '') + '">' + esc(w2) + '</button>';
+        }).join('') + '</div><p class="tiny" id="g4-fb" style="margin:10px 0 0"></p></div>';
+      var card = f.body.querySelector('.card');
+      f.body.querySelectorAll('[data-w]').forEach(function (b) {
+        b.onclick = function () {
+          var n = Number(b.getAttribute('data-w'));
+          var ok = n === wrongAt;
+          f.body.querySelectorAll('[data-w]').forEach(function (x) { x.disabled = true; });
+          flash(ok ? b : card, ok);
+          if (ok) score++;
+          var fb = f.body.querySelector('#g4-fb');
+          if (fb) { fb.textContent = ok ? ('✓ ' + s.en) : (t('The wrong word was ', 'الكلمة الغلط هي ') + orig); fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+          f.score(score, rounds.length);
+          setTimeout(function () { i++; next(); }, ok ? 900 : 1600);
+        };
+      });
+    }
+    next();
+  }
+
+  /* ---------- ٨) حروف ناقصة ---------- */
+  function gMissing(root, data) {
+    var pool = data.all.filter(function (w) { return /^[a-z]{4,8}$/.test(w.en); });
+    if (pool.length < 4) return finish(root, t('Missing letters', 'حروف ناقصة'), 0, 0, 'missing');
+    var rounds = shuffle(pool).slice(0, 8), i = 0, score = 0;
+    var f = frame(root, t('Missing letters', 'حروف ناقصة'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Missing letters', 'حروف ناقصة'), score, rounds.length, 'missing');
+      var w = rounds[i], w2 = w.en.split('');
+      var holes = w2.length <= 5 ? 1 : 2;
+      var idxs = shuffle(w2.map(function (_, n) { return n; })).slice(0, holes);
+      var ans = '';
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + pic(w, 120) +
+        (w.ar ? '<p style="margin:4px 0 0">' + esc(w.ar) + '</p>' : '') +
+        '<p class="tiny" style="margin:8px 0 6px">' + t('Write the missing letters', 'اكتب الحروف الناقصة') + '</p>' +
+        '<div style="direction:ltr;font-size:26px;letter-spacing:4px;margin:8px 0 12px">' +
+        w2.map(function (ch, n) { return idxs.indexOf(n) >= 0 ? '<span style="color:var(--brand)">_</span>' : esc(ch); }).join('') + '</div>' +
+        '<input id="g4-in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="' + holes + '" style="width:120px;text-align:center;direction:ltr;font-size:20px;padding:8px;border:1px solid var(--hair2);border-radius:10px" />' +
+        '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn teal" id="g4-go">' + t('Check', 'تحقّق') + '</button></div>' +
+        '<p class="tiny" id="g4-fb" style="margin:10px 0 0"></p></div>';
+      var want = idxs.sort(function (a, b) { return a - b; }).map(function (n) { return w2[n]; }).join('');
+      var inp = f.body.querySelector('#g4-in');
+      f.body.querySelector('#g4-go').onclick = function () {
+        var v = String(inp.value || '').toLowerCase().replace(/[^a-z]/g, '');
+        if (v === want) {
+          score++; say(w.en);
+          var fb = f.body.querySelector('#g4-fb');
+          if (fb) { fb.textContent = '✓ ' + cap(w.en); fb.style.color = 'var(--ok)'; }
+          f.score(score, rounds.length);
+          setTimeout(function () { i++; next(); }, 800);
+        } else {
+          flash(inp, false);
+          var fb2 = f.body.querySelector('#g4-fb');
+          if (fb2) { fb2.textContent = t('Try again', 'جرّب تاني'); fb2.style.color = 'var(--red)'; }
+        }
+      };
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter') f.body.querySelector('#g4-go').click(); };
+    }
+    next();
+  }
+
+  /* ---------- ٩) سلسلة الكلمات ---------- */
+  function gChain(root, data) {
+    var pool = data.all.filter(function (w) { return /^[a-z]{3,7}$/.test(w.en); });
+    if (pool.length < 6) return finish(root, t('Word chain', 'سلسلة الكلمات'), 0, 0, 'chain');
+    var f = frame(root, t('Word chain', 'سلسلة الكلمات'));
+    var score = 0, total = 6, cur = shuffle(pool)[0];
+    function next() {
+      if (!f.alive()) return;
+      if (score >= total) return finish(root, t('Word chain', 'سلسلة الكلمات'), score, total, 'chain');
+      var last = cur.en.charAt(cur.en.length - 1);
+      var good = pool.filter(function (w) { return w.en.charAt(0) === last && w.en !== cur.en; });
+      if (!good.length) { cur = shuffle(pool)[0]; return next(); }
+      var opts = shuffle([good[0]].concat(shuffle(pool.filter(function (w) { return w.en.charAt(0) !== last && w.en !== good[0].en; })).slice(0, 3)));
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + pic(cur, 110) +
+        '<p style="margin:6px 0 0;direction:ltr;font-size:20px">' + esc(cap(cur.en)) + '</p>' +
+        '<p class="tiny" style="margin:6px 0 10px">' + t('Pick a word that starts with the last letter', 'اختار كلمة بتبدأ بآخر حرف') + ' <b style="direction:ltr">' + last.toUpperCase() + '</b></p>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">' +
+        opts.map(function (o) { return '<button class="btn ghost" data-pick="' + esc(o.en) + '" style="min-width:100px;direction:ltr">' + esc(cap(o.en)) + '</button>'; }).join('') +
+        '</div><p class="tiny" id="g4-fb" style="margin:12px 0 0"></p></div>';
+      var card = f.body.querySelector('.card');
+      f.body.querySelectorAll('[data-pick]').forEach(function (b) {
+        b.onclick = function () {
+          var pick = b.getAttribute('data-pick');
+          var ok = pick.charAt(0) === last;
+          f.body.querySelectorAll('[data-pick]').forEach(function (x) { x.disabled = true; });
+          flash(ok ? b : card, ok);
+          if (ok) {
+            score++; say(pick);
+            cur = pool.filter(function (w) { return w.en === pick; })[0] || cur;
+          }
+          f.score(score, total);
+          setTimeout(next, ok ? 700 : 1200);
+        };
+      });
+    }
+    next();
+  }
+
+  /* ---------- ١٠) صنّف ---------- */
+  function gSort(root, data) {
+    var buckets = Object.keys(CATS);
+    var items = [];
+    buckets.forEach(function (c) {
+      CATS[c].forEach(function (w) {
+        var hit = data.all.filter(function (x) { return x.en === w; })[0];
+        if (hit) items.push({ w: hit, cat: c });
+      });
+    });
+    if (items.length < 6) return finish(root, t('Sort it', 'صنّف'), 0, 0, 'sort');
+    items = shuffle(items).slice(0, 8);
+    var i = 0, score = 0;
+    var f = frame(root, t('Sort it', 'صنّف'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= items.length) return finish(root, t('Sort it', 'صنّف'), score, items.length, 'sort');
+      var it = items[i];
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + pic(it.w, 130) +
+        '<p style="margin:6px 0 0;direction:ltr">' + esc(cap(it.w.en)) + '</p>' +
+        '<p class="tiny" style="margin:6px 0 10px">' + t('Which group?', 'ينتمي لأنهي مجموعة؟') + '</p>' +
+        '<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">' +
+        buckets.map(function (c) { return '<button class="btn ghost" data-cat="' + esc(c) + '" style="min-width:100px">' + esc(c) + '</button>'; }).join('') +
+        '</div><p class="tiny" id="g4-fb" style="margin:12px 0 0"></p></div>';
+      var card = f.body.querySelector('.card');
+      f.body.querySelectorAll('[data-cat]').forEach(function (b) {
+        b.onclick = function () {
+          var ok = b.getAttribute('data-cat') === it.cat;
+          f.body.querySelectorAll('[data-cat]').forEach(function (x) { x.disabled = true; });
+          flash(ok ? b : card, ok);
+          if (ok) { score++; say(it.w.en); }
+          var fb = f.body.querySelector('#g4-fb');
+          if (fb) { fb.textContent = ok ? '✓ ' + it.cat : (t('It belongs to ', 'بينتمي لـ ') + it.cat); fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+          f.score(score, items.length);
+          setTimeout(function () { i++; next(); }, ok ? 700 : 1300);
+        };
+      });
+    }
+    next();
+  }
+
+  /* ---------- ١١) رتّب الحكاية ---------- */
+  function gStory(root, data) {
+    var pool = data.convs.filter(function (c) { return c.length >= 3; });
+    if (!pool.length) return finish(root, t('Order the story', 'رتّب الحكاية'), 0, 0, 'story');
+    var rounds = shuffle(pool).slice(0, 4), i = 0, score = 0;
+    var f = frame(root, t('Order the story', 'رتّب الحكاية'));
+    function next() {
+      if (!f.alive()) return;
+      if (i >= rounds.length) return finish(root, t('Order the story', 'رتّب الحكاية'), score, rounds.length, 'story');
+      var conv = rounds[i].slice(0, 4);
+      var order = shuffle(conv.map(function (_, n) { return n; }));
+      var picked = [];
+      function render() {
+        f.body.innerHTML = '<div class="card"><p class="tiny" style="margin:0 0 10px">' + t('Put the lines in the right order', 'رتّب الجمل بالترتيب الصح') + '</p>' +
+          '<div id="g4-line" style="min-height:40px">' + picked.map(function (n, k) {
+            return '<div class="row" style="justify-content:space-between;gap:8px;margin-bottom:6px"><span style="direction:ltr;text-align:left">' + (k + 1) + '. ' + esc(conv[n].en) + '</span><button class="btn ghost small" data-undo="' + k + '">✕</button></div>';
+          }).join('') + '</div>' +
+          '<div style="margin-top:10px">' + order.map(function (n) {
+            var used = picked.indexOf(n) >= 0;
+            return '<button class="btn ghost" data-n="' + n + '" style="display:block;width:100%;text-align:left;direction:ltr;margin-bottom:6px;' + (used ? 'opacity:.3' : '') + '">' + esc(conv[n].en) + '</button>';
+          }).join('') + '</div><p class="tiny" id="g4-fb" style="margin:10px 0 0"></p></div>';
+        f.body.querySelectorAll('[data-n]').forEach(function (b) {
+          b.onclick = function () {
+            if (b.style.opacity) return;
+            picked.push(Number(b.getAttribute('data-n')));
+            render();
+            if (picked.length === conv.length) {
+              var ok = picked.every(function (n, k) { return n === k; });
+              var fb = f.body.querySelector('#g4-fb');
+              if (fb) { fb.textContent = ok ? '✓' : t('Not quite — the right order is above', 'مش بالظبط'); fb.style.color = ok ? 'var(--ok)' : 'var(--red)'; }
+              flash(f.body.querySelector('#g4-line'), ok);
+              if (ok) { score++; try { SPEAK.say(conv[0].en); } catch (e) {} }
+              setTimeout(function () { if (!ok) picked = []; i++; next(); }, ok ? 900 : 1600);
+            }
+          };
+        });
+        f.body.querySelectorAll('[data-undo]').forEach(function (el) {
+          el.onclick = function () { picked.splice(Number(el.getAttribute('data-undo')), 1); render(); };
+        });
+      }
+      render();
+    }
+    next();
+  }
+
+  /* ---------- ١٢) بينجو الكلمات ---------- */
+  function gBingo(root, data) {
+    var pool = shuffle(data.all.filter(function (w) { return w.en.length <= 9; })).slice(0, 9);
+    if (pool.length < 6) return finish(root, t('Word bingo', 'بينجو الكلمات'), 0, 0, 'bingo');
+    var f = frame(root, t('Word bingo', 'بينجو الكلمات'));
+    var marked = {}, calls = 0, target = 5;
+    function draw() {
+      var done = Object.keys(marked).length;
+      f.body.innerHTML = '<div class="card"><p class="tiny" style="margin:0 0 8px">' + t('Listen, then tap the word you hear', 'اسمع، وبعدين دوس على الكلمة اللي سمعتها') + '</p>' +
+        '<button class="btn teal" id="g4-play" style="width:100%;margin-bottom:10px">🔊 ' + t('Say a word', 'قول كلمة') + '</button>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;direction:ltr">' +
+        pool.map(function (w) {
+          var on = marked[w.en];
+          return '<button class="btn ghost" data-w="' + esc(w.en) + '" style="height:56px;padding:2px;direction:ltr;font-size:13px;' + (on ? 'background:var(--brand-soft,#dfe6ff)' : '') + '">' + esc(w.en) + '</button>';
+        }).join('') + '</div><p class="tiny" id="g4-fb" style="margin:10px 0 0">' + done + '/' + target + '</p></div>';
+      var current = null;
+      f.body.querySelector('#g4-play').onclick = function () {
+        var left = pool.filter(function (w) { return !marked[w.en]; });
+        if (!left.length) return;
+        current = left[Math.floor(Math.random() * left.length)];
+        say(current.en);
+        var fb = f.body.querySelector('#g4-fb');
+        if (fb) { fb.textContent = t('Which word did you hear?', 'سمعت أنهي كلمة؟'); fb.style.color = ''; }
+      };
+      f.body.querySelectorAll('[data-w]').forEach(function (b) {
+        b.onclick = function () {
+          var w = b.getAttribute('data-w');
+          var fb = f.body.querySelector('#g4-fb');
+          if (!current) { if (fb) { fb.textContent = t('Tap "Say a word" first', 'دوس «قول كلمة» الأول'); fb.style.color = 'var(--red)'; } return; }
+          if (w === current.en) {
+            marked[w] = 1; calls++;
+            flash(b, true);
+            f.score(Object.keys(marked).length, target);
+            if (fb) { fb.textContent = '✓ ' + cap(w); fb.style.color = 'var(--ok)'; }
+            current = null;
+            setTimeout(function () {
+              draw();
+              if (Object.keys(marked).length >= target) finish(root, t('Word bingo', 'بينجو الكلمات'), Object.keys(marked).length, target, 'bingo');
+            }, 600);
+          } else {
+            flash(b, false);
+            if (fb) { fb.textContent = t('Not this one, listen again', 'مش دي، اسمع تاني'); fb.style.color = 'var(--red)'; }
+          }
+        };
+      });
+    }
+    draw();
+  }
+
+  var RUN = { spot: gSpot, missing: gMissing, chain: gChain, sort: gSort, story: gStory, bingo: gBingo };
+
+  function start(id, root) {
+    var fn = RUN[id];
+    if (!fn) return;
+    root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+      '<div class="card" style="text-align:center"><p class="muted">' + t('Getting words...', 'بنجهّز الكلمات...') + '</p></div></div>';
+    words(function (data) {
+      if (!data.all.length) {
+        root.innerHTML = '<div class="wrap">' + appbar(t('Games', 'ألعاب'), '/games') +
+          '<div class="card"><h2>' + t('Not enough words yet', 'الكلمات لسه مش كفاية') + '</h2></div></div>';
+        return;
+      }
+      fn(root, data);
+    });
+  }
+
+  function LIST() {
+    return [
+      { id: 'spot', icon: '🔧', name: t('Fix the mistake', 'صحّح الغلط'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'missing', icon: '✏️', name: t('Missing letters', 'حروف ناقصة'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'chain', icon: '🔗', name: t('Word chain', 'سلسلة الكلمات'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'sort', icon: '🗂️', name: t('Sort it', 'صنّف'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'story', icon: '📖', name: t('Order the story', 'رتّب الحكاية'), note: t('6 minutes', '٦ دقايق') },
+      { id: 'bingo', icon: '🎯', name: t('Word bingo', 'بينجو الكلمات'), note: t('6 minutes', '٦ دقايق') }
+    ];
+  }
+
+  try { window.addEventListener('hashchange', function () { SESS++; }); } catch (e) {}
+
+  var base = views['/games'];
+  views['/games'] = function (root) {
+    base(root);
+    var n = 0;
+    (function wait() {
+      var first = root.querySelector('[data-game],[data-g2],[data-g3]');
+      if (!first) { if (++n < 80) setTimeout(wait, 120); return; }
+      if (root.querySelector('#g4-list')) return;
+      var box = document.createElement('div');
+      box.id = 'g4-list';
+      box.innerHTML = '<h3 style="margin:18px 0 8px">' + t('Skills', 'مهارات') + '</h3>' +
+        LIST().map(function (g) {
+          return '<button class="option" data-g4="' + g.id + '" style="text-align:start;margin-bottom:10px">' +
+            '<div class="row between"><span style="font-size:20px">' + g.icon + ' <b>' + esc(g.name) + '</b></span>' +
+            '<span class="pill">' + esc(g.note) + '</span></div></button>';
+        }).join('');
+      first.parentNode.appendChild(box);
+      box.querySelectorAll('[data-g4]').forEach(function (b) {
+        b.onclick = function () { start(b.getAttribute('data-g4'), root); };
+      });
+    })();
+  };
+  window.__g4ok = true;
+})();
+
+} catch (e) { try { window.__g4err = String(e && e.message || e); } catch (x) {} }
+
+
 })();
 </script>
 
