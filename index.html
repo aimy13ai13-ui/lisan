@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-b';
+var LISAN_BUILD = '2026-12-23-c';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -1994,7 +1994,7 @@ if ('serviceWorker' in navigator) {
     try { location.reload(); } catch (e) {}
   });
   function _swStart() {
-    navigator.serviceWorker.register('./sw.js?v=11', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('./sw.js?v=12', { updateViaCache: 'none' }).then(function (reg) {
       try { reg.update(); } catch (e) {}
       setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
       /* التطبيق المتسطّب بيرجع من الخلفية من غير reload: كل مرة يرجع فيها للشاشة
@@ -12200,9 +12200,15 @@ try {
       var q = el.closest('.quest');
       if (q) {
         var lab = (q.querySelector('.q-t') || {}).textContent || q.textContent;
-        var d = routeFor(lab);
         try { ev.preventDefault(); } catch (e) {}
-        go(d);
+        /* «كلمات جديدة» لازم تفتح درس النهارده نفسه (بالـid) — /course لوحده بيقول «الدرس مش موجود» */
+        if (/كلمات جديدة|درس النهارده/.test(lab)) {
+          var bl = document.getElementById('b-lesson');
+          if (bl) { bl.click(); return; }
+          go('/levels');
+          return;
+        }
+        go(routeFor(lab));
         return;
       }
       if (el.closest('.nafas-card')) { go('/progress'); }
@@ -12212,7 +12218,16 @@ try {
       var el = ev.target;
       if (!el || !el.closest) return;
       var q = el.closest('.quest');
-      if (q) { ev.preventDefault(); go(routeFor((q.querySelector('.q-t') || {}).textContent || q.textContent)); }
+      if (q) {
+        ev.preventDefault();
+        var lab2 = (q.querySelector('.q-t') || {}).textContent || q.textContent;
+        if (/كلمات جديدة|درس النهارده/.test(lab2)) {
+          var bl2 = document.getElementById('b-lesson');
+          if (bl2) { bl2.click(); return; }
+          go('/levels'); return;
+        }
+        go(routeFor(lab2));
+      }
     }, true);
   } catch (e) {}
 
