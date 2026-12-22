@@ -12363,13 +12363,13 @@ try {
 
   var CSS = '' +
     '#dq-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9998;display:flex;align-items:flex-end;justify-content:center;padding:12px;animation:dqFade .25s ease both}' +
-    '#dq-card{width:100%;max-width:420px;background:var(--page2,#fff);color:var(--ink,#111);border-radius:20px;padding:16px 16px 14px;box-shadow:0 18px 48px rgba(0,0,0,.28);animation:dqUp .3s ease both}' +
+    '#dq-card{width:100%;max-width:420px;max-height:min(82vh,560px);overflow:auto;background:var(--page2,#fff);color:var(--ink,#111);border-radius:20px;padding:14px 14px 12px;box-shadow:0 18px 48px rgba(0,0,0,.28);animation:dqUp .3s ease both;-webkit-overflow-scrolling:touch}' +
     '#dq-card .dq-h{display:flex;gap:10px;align-items:center;margin-bottom:6px}' +
     '#dq-card .dq-face{width:44px;height:44px;border-radius:50%;background:var(--brand-soft,#e9f6f2);display:flex;align-items:center;justify-content:center;flex:0 0 auto}' +
     '#dq-card .dq-t{font-weight:800;font-size:14px;margin:0}' +
     '#dq-card .dq-s{font-size:11.5px;opacity:.65;margin:2px 0 0}' +
     '#dq-card .dq-q{font-size:20px;font-weight:800;margin:12px 0 10px;text-align:center;direction:ltr}' +
-    '#dq-card .dq-o{display:block;width:100%;text-align:center;padding:13px;border-radius:14px;border:1.5px solid rgba(0,0,0,.12);background:transparent;font-size:15px;font-weight:700;margin-bottom:8px;cursor:pointer;min-height:46px}' +
+    '#dq-card .dq-o{display:block;width:100%;text-align:center;padding:11px;border-radius:13px;border:1.5px solid rgba(0,0,0,.12);background:transparent;font-size:15px;font-weight:700;margin-bottom:7px;cursor:pointer;min-height:44px}' +
     '#dq-card .dq-o:active{transform:scale(.985)}' +
     '#dq-card .dq-o.ok{border-color:#0a8a63;background:rgba(10,138,99,.14)}' +
     '#dq-card .dq-o.no{border-color:#c0392b;background:rgba(192,57,43,.10)}' +
@@ -12402,10 +12402,13 @@ try {
     var words = pickWords();
     if (words.length < 4) return;
     var w = words[Math.floor(Math.random() * words.length)];
+    var pool = words.filter(function (x) { return x.en !== w.en && Math.abs(x.en.length - w.en.length) <= 3; });
+    if (pool.length < 2) pool = words.filter(function (x) { return x.en !== w.en; });
     var others = [];
-    while (others.length < 2) {
-      var o = words[Math.floor(Math.random() * words.length)];
-      if (o.en !== w.en && others.every(function (x) { return x.en !== o.en; })) others.push(o);
+    var guard = 0;
+    while (others.length < 2 && guard++ < 200) {
+      var o = pool[Math.floor(Math.random() * pool.length)];
+      if (o && o.en !== w.en && others.every(function (x) { return x.en !== o.en; })) others.push(o);
     }
     var opts = [w].concat(others).sort(function () { return Math.random() - 0.5; });
 
@@ -12442,11 +12445,12 @@ try {
         try { if (typeof toast === 'function') toast(ok ? 'برافو! نَفَس النهارده اتحسب ✓' : 'معلش — نَفَس النهارده اتحسب برضه ✓'); } catch (e) {}
         setTimeout(function () {
           bg.remove();
+          try { window.dispatchEvent(new CustomEvent('lisan:modal-free')); } catch (e) {}
         }, 1100);
       };
     });
     var later = bg.querySelector('#dq-later');
-    if (later) later.onclick = function () { markDone(); bg.remove(); };
+    if (later) later.onclick = function () { markDone(); bg.remove(); try { window.dispatchEvent(new CustomEvent('lisan:modal-free')); } catch (e) {} };
   }
 
   var base = views['/app'];
@@ -12520,6 +12524,7 @@ try {
 
   function show(force) {
     if (document.getElementById('pn-bg')) return;
+    if (!force && document.getElementById('dq-bg')) { setTimeout(function () { show(false); }, 2500); return; }
     if (!force) {
       if (!standalone()) return;
       if (perm() === 'granted') return;
@@ -12597,6 +12602,7 @@ try {
       setTimeout(function () {
         try { if (document.body.contains(root) && location.hash === '#/app') show(false); } catch (e) {}
       }, 2600);
+      try { window.addEventListener('lisan:modal-free', function () { setTimeout(function () { show(false); }, 900); }); } catch (e) {}
     } catch (e) {}
   };
 })();
