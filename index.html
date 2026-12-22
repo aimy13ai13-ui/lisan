@@ -799,7 +799,7 @@ var UI_LANG = (function () {
     var v = localStorage.getItem('lisan.lang');
     if (v === 'en' || v === 'ar') return v;
   } catch (e) {}
-  return 'en';   /* الواجهة بتفتح إنجليزي، والعربي من الإعدادات */
+  return 'ar';   /* الواجهة بتفتح عربي افتراضي، والإنجليزي من الإعدادات */
 })();
 function t(en, ar) { return UI_LANG === 'ar' ? ar : en; }
 function applyLang() {
@@ -874,6 +874,12 @@ function kidCharId(pid) {
   return '';
 }
 function kidCharImg(pid, size, radius) {
+  var r0 = radius === undefined ? '50%' : radius;
+  var ck = (typeof profileCastKey === 'function') ? profileCastKey(pid) : '';
+  if (ck && window.CAST && window.CAST.light && window.CAST.light[ck]) {
+    return '<span style="display:inline-block;width:' + size + 'px;height:' + size + 'px;border-radius:' + r0 +
+      ';background:var(--brand-soft);overflow:hidden;flex:none;line-height:0">' + castSvg(ck, size) + '</span>';
+  }
   var C = window.KID_CHARS, id = kidCharId(pid);
   if (!C || !id || !C[id]) return '';
   var r = radius === undefined ? '50%' : radius;
@@ -5000,11 +5006,20 @@ function castTheme() {
   try { if (localStorage.getItem('lisan.theme') === 'dark') return 'dark'; } catch (e) {}
   return 'light';
 }
-function castKey() {
-  try { var v = localStorage.getItem('lisan.cast'); if (v) return v; } catch (e) {}
-  return (S.profile && S.profile.cast) || '';
+function currentPid() {
+  return String((S.learner && S.learner.id) || (S.user && S.user.id) || '');
 }
+function profileCastKey(pid) {
+  var id = String(pid || '');
+  try { if (id) { var v = localStorage.getItem('lisan.cast.' + id); if (v) return v; } } catch (e) {}
+  try { if (id && id === currentPid()) { var g = localStorage.getItem('lisan.cast'); if (g) return g; } } catch (e) {}
+  if (id && id === currentPid() && S.profile && S.profile.cast) return S.profile.cast;
+  return '';
+}
+function castKey() { return profileCastKey(currentPid()); }
 function setCastKey(k) {
+  var pid = currentPid();
+  try { if (pid) localStorage.setItem('lisan.cast.' + pid, k); } catch (e) {}
   try { localStorage.setItem('lisan.cast', k); } catch (e) {}
   S.profile = Object.assign({}, S.profile || {}, { cast: k });
 }
@@ -5111,7 +5126,7 @@ views['/app'] = function (root) {
     '<div class="appbar"><span class="brand mark">' + BRAND_SVG + '</span>' + streakTop() + userPill() + '</div>' +
     tabs('/app') + demoBanner() + installBanner() +
     '<div class="card hero-card"><div class="row between">' +
-    '<div><div class="row" style="gap:8px;align-items:center"><span class="hero-tongue" aria-hidden="true">' + (activeKid() && kidCharImg(activeKid().id, 52, '18px') ? kidCharImg(activeKid().id, 52, '18px') : TONGUE_SVG) + '</span>' +
+    '<div><div class="row" style="gap:8px;align-items:center"><span class="hero-tongue" aria-hidden="true">' + (kidCharImg((S.learner && S.learner.id) || (S.user && S.user.id) || '', 52, '18px') || TONGUE_SVG) + '</span>' +
     '<h2 style="margin:0">' + t('Hello ', 'أهلاً ') + esc(name) + '</h2></div>' +
     '<p class="muted" style="margin:2px 0 0">' + t('Your level ', 'مستواك ') + esc(levelShown) + ' — ' + esc(levelLabel(level)) +
     ' · ' + t('station', esc(LISAN_W.maqam)) + ': ' + esc(GAME.maqamName ? GAME.maqamName(GAME.maqam()) : GAME.maqam().name) + '</p></div>' +
@@ -6345,16 +6360,15 @@ views['/settings'] = function (root) {
           '<button class="btn ' + (cur === 'girl' ? 'teal' : 'ghost') + '" data-kidtheme="girl" style="flex:1;background:' + (cur === 'girl' ? '#cf4a85' : '') + '">' + t('Pink', 'وردي') + '</button>' +
           '</div>';
       }
+      var castNow = profileCastKey(pid);
+      var castMeta = (window.CAST && window.CAST.meta && window.CAST.meta[castNow]) || null;
       html += '<h3 style="margin:' + (kid ? '14px' : '0') + ' 0 4px">' + t('Your character', 'شخصيتك') + '</h3>' +
-        '<p class="tiny" style="margin:0 0 10px">' + t('This is your picture across the app, and the voice that guides you in lessons.', 'دي صورتك في التطبيق كله، وهي اللي بتوجّهك في الدروس.') + '</p>' +
-        '<div class="row" style="gap:8px;flex-wrap:wrap">' +
-        (window.KID_CHARS ? ['b1','b2','b3','b4','g1','g2','g3','g4'].map(function (cid) {
-          if (!window.KID_CHARS[cid]) return '';
-          var on = kidCharId(pid) === cid;
-          return '<button data-kidchar="' + cid + '" aria-label="' + cid + '" style="padding:0;border:3px solid ' + (on ? 'var(--brand)' : 'transparent') + ';border-radius:16px;background:none;cursor:pointer;line-height:0">' +
-            '<img alt="" src="' + window.KID_CHARS[cid] + '" style="width:56px;height:56px;object-fit:contain;border-radius:13px;background:var(--brand-soft)" /></button>';
-        }).join('') : '<span class="tiny">' + t('Loading characters...', 'بنحمّل الشخصيات...') + '</span>') +
-        '</div></div>';
+        '<a href="#/cast" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit;margin:0 0 4px">' +
+        (castNow ? castSvg(castNow, 56) : '<span style="width:56px;height:56px;border-radius:50%;background:var(--brand-soft);display:inline-block;flex:0 0 auto"></span>') +
+        '<div style="flex:1;min-width:0"><div style="font-weight:800">' + esc(castMeta ? castMeta.name_ar : t('No character yet', 'لسه مفيش شخصية')) + '</div>' +
+        '<div class="tiny" style="opacity:.75">' + esc(castMeta ? (castMeta.role_ar || '') : t('Pick who talks to you in the lessons.', 'اختار مين يكلمك في الدروس.')) + '</div></div>' +
+        '<span class="pill">' + t('Change', 'غيّر') + '</span></a>' +
+        '</div>';
       return html;
     })() +
 
