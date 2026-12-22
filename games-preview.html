@@ -8881,21 +8881,57 @@ try {
   }
 
   /* ---------- كلمات اللعبة: من محتوى المستوى + الصور ---------- */
+  /* خريطة كلمة → صورة من كل المستويات: صور الأطفال بتتستخدم لأي كلمة بنفس الاسم
+     (كده كلمات الكبار اللي ليها صورة في assets/img بتاخد صورتها بدل الإيموجي). */
+  var IMG_BY_WORD = null;
+  function buildImgMap(d) {
+    if (IMG_BY_WORD) return IMG_BY_WORD;
+    IMG_BY_WORD = {};
+    try {
+      var seeds = (window.COURSE_SEEDS || {});
+      Object.keys(seeds).forEach(function (k) {
+        ((seeds[k] || {}).lessons || []).forEach(function (l) {
+          (l.steps || []).forEach(function (st) {
+            if (!st || st.kind !== 'teach') return;
+            (st.items || []).forEach(function (it) {
+              var en = String((it && it.en) || '').toLowerCase().trim();
+              if (en && it.image_key && !IMG_BY_WORD[en]) IMG_BY_WORD[en] = it.image_key;
+            });
+          });
+        });
+      });
+    } catch (e) {}
+    return IMG_BY_WORD;
+  }
   function g2Words(cb) {
     var who = (S.learner && S.learner.id) ? S.learner : (S.profile || {});
     var lvl = levelIdForProfile(who);
     COURSE.load(lvl).then(function (d) {
+      var imgMap = buildImgMap(d);
+      var sents = [];
+      ((d && d.conversations) || []).forEach(function (c) {
+        (c.turns || []).forEach(function (tn) {
+          var en = String((tn && tn.en) || '').trim();
+          if (en.length > 8 && en.length < 90 && tn.ar) sents.push({ en: en, ar: String(tn.ar).trim() });
+        });
+      });
       var out = [], seen = {};
       function take(it) {
         var en = String((it && it.en) || '').toLowerCase().trim();
         if (!en || en.indexOf(' ') >= 0 || seen[en]) return;
         seen[en] = 1;
+        var sent = null;
+        if (sents.length) {
+          var re = new RegExp('(^|[^a-z])' + en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z]|$)', 'i');
+          for (var si = 0; si < sents.length; si++) { if (re.test(sents[si].en)) { sent = sents[si]; break; } }
+        }
         out.push({
           en: en,
           ar: (it && it.ar) || '',
-          img: (it && it.image_key) || '',
+          img: (it && it.image_key) || (imgMap[en] || ''),
           emoji: (typeof GAME_EMOJI !== 'undefined' && GAME_EMOJI[en]) || '',
-          sent: (it && (it.sentence_en || it.sentence)) || ''
+          sent: sent ? sent.en : '',
+          sentAr: sent ? sent.ar : ''
         });
       }
       ((d && d.lessons) || []).forEach(function (l) {
@@ -8992,8 +9028,9 @@ try {
       var w = rounds[i], picked = [];
       var letters = shuffle(w.en.split(''));
       f.body.innerHTML = '<div class="card" style="text-align:center">' +
-        (w.img ? g2img(w, 130) : '') +
-        '<p class="tiny" style="margin:8px 0 4px">' + t('Put the letters in order', 'رتّب الحروف بالترتيب') + '</p>' +
+        g2img(w, 120) +
+        (w.ar ? '<p style="margin:2px 0 0;font-size:16px">' + esc(w.ar) + '</p>' : '') +
+        '<p class="tiny" style="margin:6px 0 4px">' + t('Put the letters in order', 'رتّب الحروف بالترتيب') + '</p>' +
         '<h2 id="g2-built" style="margin:4px 0 10px;direction:ltr;letter-spacing:2px">—</h2>' +
         '<div class="row" id="g2-letters" style="gap:8px;flex-wrap:wrap;justify-content:center">' +
         letters.map(function (ch, k) {
@@ -9055,13 +9092,19 @@ try {
       var opts = shuffle([w].concat(pickN(src.filter(function (x) { return x.en !== w.en; }), 2)));
       var q = '';
       if (useSentence) {
-        var re = new RegExp('\\b' + w.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
-        q = esc(w.sent.replace(re, '_____'));
+        var raw = String(w.sent || '');
+        var at = raw.toLowerCase().indexOf(String(w.en).toLowerCase());
+        if (at >= 0) {
+          q = esc(raw.slice(0, at)) +
+            '<span style="display:inline-block;min-width:70px;border-bottom:2px solid var(--brand);margin:0 6px;vertical-align:baseline">&nbsp;</span>' +
+            esc(raw.slice(at + w.en.length));
+        } else q = esc(raw);
       }
       f.body.innerHTML = '<div class="card" style="text-align:center">' +
         (useSentence ? '' : g2img(w, 130)) +
-        '<p class="tiny" style="margin:8px 0 6px">' + t('Which word fits?', 'أنهي كلمة تكمل؟') + '</p>' +
-        (useSentence ? '<p style="direction:ltr;text-align:left;font-size:17px;line-height:1.7">' + q + '</p>'
+        '<p class="tiny" style="margin:8px 0 6px">' + t('Which word fits the sentence?', 'أنهي كلمة تكمّل الجملة؟') + '</p>' +
+        (useSentence ? '<p style="direction:ltr;text-align:left;font-size:18px;line-height:1.9;margin:4px 0 0">' + q + '</p>' +
+          (w.sentAr ? '<p class="tiny" style="margin:6px 0 0">' + esc(w.sentAr) + '</p>' : '')
           : '<p style="font-size:18px;margin:6px 0 0">' + esc(w.ar || '') + '</p>') +
         '<div class="row" id="g2-opts" style="gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">' +
         opts.map(function (o) {
@@ -9100,8 +9143,9 @@ try {
       if (i >= rounds.length) return finish(root, t('First letter', 'أول حرف'), score, rounds.length, 'first');
       var w = rounds[i], first = w.en.charAt(0);
       var opts = shuffle([first].concat(shuffle(alpha.filter(function (c) { return c !== first; })).slice(0, 3)));
-      f.body.innerHTML = '<div class="card" style="text-align:center">' + g2img(w, 140) +
-        '<p class="tiny" style="margin:10px 0 6px">' + t('Which letter does it start with?', 'بيبدأ بأنهي حرف؟') + '</p>' +
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + g2img(w, 130) +
+        (w.ar ? '<p style="margin:4px 0 0;font-size:16px">' + esc(w.ar) + '</p>' : '') +
+        '<p class="tiny" style="margin:8px 0 6px">' + t('Which letter does it start with?', 'بيبدأ بأنهي حرف؟') + '</p>' +
         '<div class="row" id="g2-opts" style="gap:10px;justify-content:center">' +
         opts.map(function (c) {
           return '<button class="btn ghost" data-pick="' + c + '" style="width:56px;height:56px;padding:0;direction:ltr;font-size:22px;text-transform:uppercase">' + c + '</button>';
@@ -9140,7 +9184,8 @@ try {
       var right = Math.random() < 0.5;
       var shown = right ? w : (shuffle(pool.filter(function (x) { return x.en !== w.en; }))[0] || w);
       var left = 5.0;
-      f.body.innerHTML = '<div class="card" style="text-align:center">' + g2img(w, 140) +
+      f.body.innerHTML = '<div class="card" style="text-align:center">' + g2img(w, 130) +
+        (w.ar ? '<p style="margin:2px 0 0;font-size:15px">' + esc(w.ar) + '</p>' : '') +
         '<h2 id="g2-word" style="margin:8px 0 4px;direction:ltr">' + esc(cap(shown.en)) + '</h2>' +
         '<div class="progress" style="margin:8px 0 12px"><span id="g2-bar" style="width:100%"></span></div>' +
         '<div class="row" style="gap:10px;justify-content:center">' +
@@ -9189,7 +9234,7 @@ try {
         deck.map(function (c, k) {
           var shown = c.open;
           var inner = !shown ? '<span style="font-size:26px">?</span>'
-            : c.face === 'img' ? g2pic(c.w, 74)
+            : c.face === 'img' ? '<span style="display:block">' + g2pic(c.w, 58) + '</span>' + (c.w.ar ? '<span class="tiny" style="display:block;font-size:10px">' + esc(c.w.ar) + '</span>' : '')
             : '<b style="direction:ltr;font-size:15px">' + esc(cap(c.w.en)) + '</b>';
           return '<button class="btn ghost g2card" data-c="' + k + '" style="height:96px;padding:4px;' + (shown ? 'border-color:var(--brand)' : '') + '">' + inner + '</button>';
         }).join('') + '</div><p class="tiny" id="g2-fb" style="margin:10px 0 0"></p></div>';
