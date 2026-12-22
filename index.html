@@ -4634,6 +4634,9 @@ function examSection(root, d, exam, idx) {
   if (!EXAM_RUN[exam.id]) EXAM_RUN[exam.id] = { scores: {} };
   var run = EXAM_RUN[exam.id];
   var step = sectionAsStep(sec);
+  /* كل محاولة بترتيب مختلف، عشان الإعادة تبقى تمرين مش حفظ ترتيب */
+  if (step.items && step.items.length > 1) step.items = shuffle(step.items.slice());
+  if (step.questions && step.questions.length > 1) step.questions = shuffle(step.questions.slice());
   root.innerHTML = '<div class="wrap">' +
     '<div class="appbar"><a class="btn ghost" style="min-height:38px;padding:6px 12px" href="#/levels">‹ خروج</a>' +
     '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
@@ -6114,6 +6117,8 @@ views['/settings'] = function (root) {
     '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
     '<h2 style="margin:4px 0 14px">' + t('Settings', 'الإعدادات') + '</h2>' +
     tabs('/settings') +
+    '<div class="card" id="retake-card"><h3 style="margin:0 0 4px">اختبار المستوى</h3>' +
+    '<div id="retake-body"><p class="tiny" style="margin:0">بنحمّل حالة الاختبار…</p></div></div>' +
     '<div class="card" id="profiles-card"><h3 style="margin:0 0 4px">' + t('Profiles', 'الحسابات') + '</h3>' +
     '<p class="tiny" style="margin:0 0 10px">' + t('Tap a name to switch. Everything you do belongs to the profile that is active.', 'دوس على أي اسم تبدّل. كل حاجة بتتعمل بتتحسب على الحساب اللي شغال.') + '</p>' +
     '<div id="profile-rows"></div>' +
@@ -6390,6 +6395,7 @@ views['/settings'] = function (root) {
   };
   var db = $('#b-del-acc');
   if (db) db.onclick = function () { go('/delete-account'); };
+  fillRetakeCard();
 };
 var GLOSS_CACHE = {};
 function glossFor(w) {
@@ -6500,6 +6506,40 @@ function tappedReviewCard() {
     '<span class="pill">' + due.length + ' ' + t('due', 'مستحقة') + '</span></div>' +
     '<p class="tiny" style="margin:4px 0 8px">' + t('Say the meaning before you open it. If you knew it, it leaves the list.', 'قول المعنى قبل ما تفتحه. لو عرفتها بتخرج من القائمة.') + '</p>' +
     rows + '</div>';
+}
+
+/* حالة اختبار المستوى + زرار الإعادة، في صفحة الحساب */
+function fillRetakeCard() {
+  var box = document.getElementById('retake-body');
+  if (!box || !S.user) return;
+  var who = (S.learner && S.learner.id) ? S.learner : (S.profile || {});
+  COURSE.load(levelIdForProfile(who)).then(function (d) {
+    if (!document.getElementById('retake-body')) return;
+    var st = stageList(d);
+    var lvlExam = st.levelExam;
+    if (!lvlExam) {
+      box.innerHTML = '<p class="tiny" style="margin:0">مفيش اختبار مستوى للمستوى ده لسه.</p>';
+      return;
+    }
+    var rec = examRecord(lvlExam.id);
+    var passed = examPassed(lvlExam.id);
+    var left = retakeTimeLeft(rec, lvlExam.retake_hours);
+    box.innerHTML =
+      '<p class="tiny" style="margin:0 0 6px">' + esc(lvlExam.title_ar || 'اختبار المستوى') + ' · ' +
+      esc(String(lvlExam.items_total || '')) + ' درجة · النجاح ' + esc(String(lvlExam.pass_mark || '')) + '</p>' +
+      '<p class="tiny" style="margin:0 0 8px">' +
+      (passed ? 'عديته ✓' : 'لسه ما عديتهوش') +
+      (rec && rec.best ? ' · أحسن نتيجة ' + esc(String(rec.best)) : '') +
+      (rec && rec.tries && rec.tries.length ? ' · محاولات: ' + rec.tries.length : '') + '</p>' +
+      (left > 0
+        ? '<p class="tiny" style="margin:0">الإعادة بعد ' + hoursLeft(left) + ' ساعة</p>'
+        : '<button class="btn teal" id="b-retake" style="width:100%">إعادة اختبار المستوى</button>' +
+          '<p class="tiny" style="margin:6px 0 0">الأسئلة بتتخلط كل محاولة، والدرجات بتتحسب من جديد. الاختبار مش بياكل من رصيد المحادثة.</p>');
+    var b = document.getElementById('b-retake');
+    if (b) b.onclick = function () { EXAM_RUN[lvlExam.id] = { scores: {} }; go('/exam/' + lvlExam.id + '/0'); };
+  }).catch(function () {
+    if (box) box.innerHTML = '<p class="tiny" style="margin:0">مش قادر أحمّل حالة الاختبار دلوقتي.</p>';
+  });
 }
 
 views['/progress'] = function (root) {
