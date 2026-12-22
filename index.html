@@ -535,7 +535,7 @@ window.SEED_READY = new Promise(function (resolve) {
   function go() {
     /* الاسم فيه هاش المحتوى: كل نسخة جديدة ليها اسم جديد، فالSW بيكاشها للأبد
        من غير ما تحتاج تفريغ كاش، ولو النسخة الجديدة مش موجودة بنرجع للي قبلها. */
-    var names = ['course-seed.9b9bf7b5.js', 'course-seed.90f4a81d.js', 'course-seed.930d2ffb.js', 'course-seed.423ef984.js', 'course-seed.f900062d.js', 'course-seed.509c9316.js', 'course-seed.566c7429.js', 'course-seed.628d8e73.js', 'course-seed.d04109cf.js', 'course-seed.4ce9bb79.js', 'course-seed.13e6052d.js', 'course-seed.73c9c3d3.js', 'course-seed.5c04a4aa.js', 'course-seed.5dfa723e.js', 'course-seed.5a711c38.js', 'course-seed.js'];
+    var names = ['course-seed.6f50ca90.js', 'course-seed.9b9bf7b5.js', 'course-seed.90f4a81d.js', 'course-seed.930d2ffb.js', 'course-seed.423ef984.js', 'course-seed.f900062d.js', 'course-seed.509c9316.js', 'course-seed.566c7429.js', 'course-seed.628d8e73.js', 'course-seed.d04109cf.js', 'course-seed.4ce9bb79.js', 'course-seed.13e6052d.js', 'course-seed.73c9c3d3.js', 'course-seed.5c04a4aa.js', 'course-seed.5dfa723e.js', 'course-seed.5a711c38.js', 'course-seed.js'];
     /* الاسم الأول في اللستة هو النسخة الحالية، واللي بعده احتياطي.
        لو كلهم فشلوا (مثلاً النامنج اتغير)، بنجيب اسم النسخة من seed-manifest.json. */
     var fromManifest = false;
@@ -4066,13 +4066,14 @@ function mountStep(host, step, done) {
     host.innerHTML = '<div class="wcard-grid">' + items.map(function (it, i) {
       return '<div class="wcard" data-card="' + i + '">' +
         '<button class="wcard" data-i="' + i + '" style="width:100%;text-align:inherit;border:0;background:transparent;padding:0;font:inherit;color:inherit">' +
+        (it.image_key ? '<img src="' + esc(it.image_key) + '" alt="" loading="lazy" style="width:100%;max-height:120px;object-fit:contain;margin-bottom:8px" onerror="this.style.display=\'none\'">' : '') +
         '<span class="en">' + esc(it.en) + '</span>' +
         '<span class="tiny">' + esc(it.ar || '') + (it.ipa ? ' · ' + esc(it.ipa) : '') + '</span>' +
         (roleTag(it) ? '<span style="display:block;margin-top:6px">' + roleTag(it) + '</span>' : '') +
         '</button>' +
-        (it.example_en ? '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--hair)">' +
-          '<div class="en tiny" style="font-size:14px;line-height:1.5">' + esc(it.example_en) + '</div>' +
-          (it.example_ar ? '<div class="tiny" style="opacity:.8">' + esc(it.example_ar) + '</div>' : '') +
+        ((it.example_en || it.sentence_en) ? '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--hair)">' +
+          '<div class="en tiny" style="font-size:14px;line-height:1.5">' + esc(it.example_en || it.sentence_en) + '</div>' +
+          ((it.example_ar || it.sentence_ar) ? '<div class="tiny" style="opacity:.8">' + esc(it.example_ar || it.sentence_ar) + '</div>' : '') +
           '<button class="btn ghost" data-ex="' + i + '" style="min-height:32px;padding:4px 10px;margin-top:6px;font-size:12px">🔊 اسمع الجملة</button>' +
           '</div>' : '') +
         '</div>';
@@ -4084,7 +4085,7 @@ function mountStep(host, step, done) {
       b.onclick = function (ev) {
         if (ev && ev.stopPropagation) ev.stopPropagation();
         var it = items[+b.getAttribute('data-ex')];
-        if (it && it.example_en) TTS.say(it.example_en);
+        if (it && (it.example_en || it.sentence_en)) TTS.say(it.example_en || it.sentence_en);
       };
     });
     q('[data-done]', host).onclick = function () { finish({ quality: 1, self: true }); };
@@ -4127,7 +4128,7 @@ function mountStep(host, step, done) {
     if (step.mode !== 'produce') {
       host.innerHTML = (ar && conv.setting_ar ? '<div class="note" style="margin:0 0 10px">' + esc(conv.setting_ar) + '</div>' : '') +
         turns.map(function (t) {
-          return '<div class="bubble"><b class="tiny">' + (t.speaker === 'learner' ? 'انت' : esc(conv.other_label_ar || conv.title_ar || 'الموقف')) + '</b>' +
+          return '<div class="bubble"><b class="tiny">' + (t.speaker === 'learner' ? (ar ? 'انت' : 'You') : esc(ar ? (conv.other_label_ar || conv.title_ar || 'الموقف') : (conv.other_label_en || 'Other'))) + '</b>' +
             '<div class="en" data-en' + (ar ? '' : ' style="display:none"') + '>' + glossify(t.en || '') + '</div>' +
             (ar && t.ar ? '<div class="tiny" data-ar style="display:none">' + esc(t.ar) + '</div>' : '') + '</div>';
         }).join('') +
@@ -4161,7 +4162,7 @@ function mountStep(host, step, done) {
             '<div data-input><input type="text" data-txt dir="ltr" placeholder="Type your line in English" autocomplete="off">' +
             '<button class="btn teal" data-send style="margin-top:8px">قلتها</button></div>' +
             '<p class="tiny" data-live></p>'
-          : '<div class="bubble"><b class="tiny">' + esc(conv.other_label_ar || conv.title_ar || 'الموقف') + '</b>' +
+          : '<div class="bubble"><b class="tiny">' + esc(ar ? (conv.other_label_ar || conv.title_ar || 'الموقف') : (conv.other_label_en || 'Other')) + '</b>' +
             '<div class="en" data-en' + (ar ? '' : ' style="display:none"') + '>' + esc(t.en || '') + '</div>' +
             (ar && t.ar ? '<div class="tiny">' + esc(t.ar) + '</div>' : '') + '</div>' +
             '<button class="btn ghost" data-next style="margin-top:8px">🔊 اسمعها وكمّل</button>');
