@@ -12159,9 +12159,7 @@ try {
           var body = q.querySelector('.q-body');
           if (body) body.appendChild(c); else q.appendChild(c);
         }
-        function open() { go(dest); route(); }
-        q.onclick = open;
-        q.addEventListener('keydown', function (ev) { if (ev && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); open(); } });
+        /* التوجيه بقى بتفويض على مستوى المستند (شوف تحت) — ده بيعيش بعد أي إعادة رسم */
       });
       var nf = root.querySelector('.nafas-card');
       if (nf && !nf.getAttribute('data-wired')) {
@@ -12177,6 +12175,30 @@ try {
       }
     })();
   }
+
+  /* تفويض واحد على المستند: بيشتغل مهما حصل إعادة رسم */
+  try {
+    document.addEventListener('click', function (ev) {
+      var el = ev.target;
+      if (!el || !el.closest) return;
+      var q = el.closest('.quest');
+      if (q) {
+        var lab = (q.querySelector('.q-t') || {}).textContent || q.textContent;
+        var d = routeFor(lab);
+        try { ev.preventDefault(); } catch (e) {}
+        go(d);
+        return;
+      }
+      if (el.closest('.nafas-card')) { go('/progress'); }
+    }, true);
+    document.addEventListener('keydown', function (ev) {
+      if (!ev || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+      var el = ev.target;
+      if (!el || !el.closest) return;
+      var q = el.closest('.quest');
+      if (q) { ev.preventDefault(); go(routeFor((q.querySelector('.q-t') || {}).textContent || q.textContent)); }
+    }, true);
+  } catch (e) {}
 
   var base = views['/app'];
   views['/app'] = function (root) {
