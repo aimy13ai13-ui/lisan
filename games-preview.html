@@ -8844,7 +8844,30 @@ store.getSession().then(function (u) {
   }
   route();
 });
+})();
+</script>
 
+<script>
+/* سطر الحقوق: تحت آخر كارت في الإعدادات */
+(function(){
+  var TXT = 'Emoji artwork: Twemoji (https://github.com/jdecked/twemoji) — CC-BY 4.0. باقي الصور مرسومة خصيصًا.';
+  function add(){
+    try{
+      if (location.hash.indexOf('/settings') < 0) { var st = document.getElementById('img-credit'); if (st) st.remove(); return; }
+      var inv = document.getElementById('b-invite');
+      if (!inv) return;
+      if (document.getElementById('img-credit')) return;
+      var root = (inv.closest && inv.closest('.wrap')) || document.getElementById('root') || document.body;
+      if (!root) return;
+      var p = document.createElement('p');
+      p.id = 'img-credit';
+      p.style.cssText = 'margin:16px 6px 26px;font-size:12px;line-height:1.8;opacity:.65;text-align:center';
+      p.textContent = TXT;
+      root.appendChild(p);
+    }catch(e){}
+  }
+  
+try {
 
 /* ============================================================
    ألعاب إضافية (٦): كلها بتعلّم إنجليزي، الكلمة المستهدفة إنجليزي
@@ -8852,7 +8875,7 @@ store.getSession().then(function (u) {
    ونطق إنجليزي، والنتيجة بتتسجل في نفس نظام النقاط.
    ============================================================ */
 (function () {
-  if (typeof views === 'undefined' || !views || !views['/games']) return;
+  if (!window.views || !views['/games']) return;
   if (views['/games'].__g2) return;
 
   /* ستايل الحركة: نبضة صح، رجّة غلط */
@@ -8868,14 +8891,16 @@ store.getSession().then(function (u) {
     document.head.appendChild(st);
   } catch (e) {}
 
-  var LIST = [
-    { id: 'scramble', icon: '🔤', name: t('Arrange the letters', 'رتّب الحروف'), note: t('5 minutes', '٥ دقايق') },
-    { id: 'gap', icon: '🧩', name: t('Finish the sentence', 'كمّل الجملة'), note: t('5 minutes', '٥ دقايق') },
-    { id: 'first', icon: '🅰️', name: t('First letter', 'أول حرف'), note: t('4 minutes', '٤ دقايق') },
-    { id: 'speed', icon: '⚡', name: t('True or false', 'صح ولا غلط بسرعة'), note: t('4 minutes', '٤ دقايق') },
-    { id: 'imgmem', icon: '🧠', name: t('Picture memory', 'ذاكرة بالصور'), note: t('6 minutes', '٦ دقايق') },
-    { id: 'listenpic', icon: '👂', name: t('Listen and pick the picture', 'اسمع واختار الصورة'), note: t('5 minutes', '٥ دقايق') }
-  ];
+  function LIST() {
+    return [
+      { id: 'scramble', icon: '🔤', name: t('Arrange the letters', 'رتّب الحروف'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'gap', icon: '🧩', name: t('Finish the sentence', 'كمّل الجملة'), note: t('5 minutes', '٥ دقايق') },
+      { id: 'first', icon: '🅰️', name: t('First letter', 'أول حرف'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'speed', icon: '⚡', name: t('True or false', 'صح ولا غلط بسرعة'), note: t('4 minutes', '٤ دقايق') },
+      { id: 'imgmem', icon: '🧠', name: t('Picture memory', 'ذاكرة بالصور'), note: t('6 minutes', '٦ دقايق') },
+      { id: 'listenpic', icon: '👂', name: t('Listen and pick the picture', 'اسمع واختار الصورة'), note: t('5 minutes', '٥ دقايق') }
+    ];
+  }
 
   /* ---------- كلمات اللعبة: من محتوى المستوى + الصور ---------- */
   function g2Words(cb) {
@@ -9264,7 +9289,7 @@ store.getSession().then(function (u) {
       var box = document.createElement('div');
       box.id = 'g2-list';
       box.innerHTML = '<h3 style="margin:18px 0 8px">' + t('More games', 'ألعاب جديدة') + '</h3>' +
-        LIST.map(function (g) {
+        LIST().map(function (g) {
           return '<button class="option" data-g2="' + g.id + '" style="text-align:start;margin-bottom:10px">' +
             '<div class="row between"><span style="font-size:20px">' + g.icon + ' <b>' + esc(g.name) + '</b></span>' +
             '<span class="pill">' + esc(g.note) + '</span></div></button>';
@@ -9276,31 +9301,11 @@ store.getSession().then(function (u) {
     })();
   };
   views['/games'].__g2 = 1;
+  window.__g2ok = true;
 })();
 
-})();
-</script>
-
-<script>
-/* سطر الحقوق: تحت آخر كارت في الإعدادات */
-(function(){
-  var TXT = 'Emoji artwork: Twemoji (https://github.com/jdecked/twemoji) — CC-BY 4.0. باقي الصور مرسومة خصيصًا.';
-  function add(){
-    try{
-      if (location.hash.indexOf('/settings') < 0) { var st = document.getElementById('img-credit'); if (st) st.remove(); return; }
-      var inv = document.getElementById('b-invite');
-      if (!inv) return;
-      if (document.getElementById('img-credit')) return;
-      var root = (inv.closest && inv.closest('.wrap')) || document.getElementById('root') || document.body;
-      if (!root) return;
-      var p = document.createElement('p');
-      p.id = 'img-credit';
-      p.style.cssText = 'margin:16px 6px 26px;font-size:12px;line-height:1.8;opacity:.65;text-align:center';
-      p.textContent = TXT;
-      root.appendChild(p);
-    }catch(e){}
-  }
-  document.addEventListener('DOMContentLoaded', function(){
+} catch (e) { try { window.__g2err = String(e && e.message || e); } catch (x) {} }
+document.addEventListener('DOMContentLoaded', function(){
     try{ new MutationObserver(add).observe(document.body,{childList:true,subtree:true}); }catch(e){}
     add();
   });
