@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-i';
+var LISAN_BUILD = '2026-12-23-j';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -12330,6 +12330,7 @@ try {
       seed();
       var n = run();
       if (n > (G.streak || 0)) { G.streak = n; if (n > (G.longest || 0)) G.longest = n; }
+      paint(Math.max(G.streak || 0, n));
     } catch (e) {}
   }
   window.__streakTouch = touch;
@@ -12340,6 +12341,7 @@ try {
     views[path] = function (root, arg) {
       applyLocal();
       var r = base(root, arg);
+      try { paint(Math.max(G.streak || 0, run())); } catch (e) {}
       /* لو الحساب لسه بيحمّل، بنعيد التطبيق بعد ما البيانات توصل */
       setTimeout(function () { if (document.body.contains(root)) applyLocal(); }, 900);
       return r;
