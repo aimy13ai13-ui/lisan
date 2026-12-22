@@ -6833,12 +6833,20 @@ var FREE_SOURCES = {
     { t: "Lesson 30: Dream a Little Dream", h: "https://learningenglish.voanews.com/a/lets-learn-english-level-2-lesson-30/4465315.html" },
   ],
   bc: [
-    { lvl: 'A1', h: "https://learnenglish.britishcouncil.org/english-levels/understand-your-english-level/a1-elementary", ids: ["a0", "a1"] },
-    { lvl: 'A2', h: "https://learnenglish.britishcouncil.org/english-levels/understand-your-english-level/a2-pre-intermediate", ids: ["a2"] },
-    { lvl: 'B1', h: "https://learnenglish.britishcouncil.org/english-levels/understand-your-english-level/b1-intermediate", ids: ["b1"] },
-    { lvl: 'B2', h: "https://learnenglish.britishcouncil.org/english-levels/understand-your-english-level/b2-upper-intermediate", ids: ["b2"] },
-    { lvl: 'C1', h: "https://learnenglish.britishcouncil.org/english-levels/understand-your-english-level/c1-advanced", ids: ["c1", "c2"] },
+    { lvl: 'A1', h: "https://learnenglish.britishcouncil.org/free-resources/speaking/a1", ids: ["a0", "a1"] },
+    { lvl: 'A2', h: "https://learnenglish.britishcouncil.org/free-resources/speaking/a2", ids: ["a2"] },
+    { lvl: 'B1', h: "https://learnenglish.britishcouncil.org/free-resources/speaking/b1", ids: ["b1"] },
+    { lvl: 'B2', h: "https://learnenglish.britishcouncil.org/free-resources/speaking/b2", ids: ["b2"] },
+    { lvl: 'C1', h: "https://learnenglish.britishcouncil.org/free-resources/listening/c1", ids: ["c1", "c2"] },
   ],
+  bcExtra: {
+    A0: { t: 'Starting Out (video series)', h: "https://learnenglish.britishcouncil.org/free-resources/general/video-series/starting-out" },
+    A1: { t: 'Starting Out (video series)', h: "https://learnenglish.britishcouncil.org/free-resources/general/video-series/starting-out" },
+    A2: { t: 'Starting Out (video series)', h: "https://learnenglish.britishcouncil.org/free-resources/general/video-series/starting-out" },
+    B1: { t: 'Video series', h: "https://learnenglish.britishcouncil.org/free-resources/general/video-series" },
+    B2: { t: 'Video zone', h: "https://learnenglish.britishcouncil.org/free-resources/general/video-zone" },
+    C1: { t: 'Video zone', h: "https://learnenglish.britishcouncil.org/free-resources/general/video-zone" },
+  },
   teded: 'https://ed.ted.com/lessons'
 };
 
@@ -6888,6 +6896,12 @@ function freeSourcesHtml() {
         '<span class="pill" style="min-width:34px;justify-content:center">BC</span>' +
         '<span style="flex:1;font-weight:600">British Council · ' + lv + '</span><span class="tiny">↗</span></a>';
     }).join('');
+    var bx = (FREE_SOURCES.bcExtra || {})[lv];
+    if (bx) {
+      body += '<a href="' + bx.h + '" target="_blank" rel="noopener noreferrer" style="display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--hair)">' +
+        '<span class="pill" style="min-width:34px;justify-content:center">BC</span>' +
+        '<span style="flex:1;font-weight:600">British Council · ' + esc(bx.t) + '</span><span class="tiny">↗</span></a>';
+    }
     if (lv === 'B1') {
       body += '<a href="' + FREE_SOURCES.teded + '" target="_blank" rel="noopener noreferrer" style="display:flex;gap:10px;align-items:center;padding:10px 2px">' +
         '<span class="pill" style="min-width:34px;justify-content:center">TED</span>' +
