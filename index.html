@@ -6951,44 +6951,69 @@ function skillOf(v) {
   return 'Speaking';
 }
 
-/* مهام المهارات: محتوى مكتوب بالمستوى، مش فيديو. مفتوح جوه كارت المستوى. */
-var SKILL_TASKS = {"A1": {"Reading": [{"t": "نص قصير: يومي", "text": "My name is Sara. I live in Cairo with my family. I get up at seven. I eat bread and cheese for breakfast. I go to work by bus. In the evening, I study English for twenty minutes. I sleep at eleven.", "qs": [{"q": "فين سارة بتسكن؟", "o": ["In Cairo", "In Alexandria", "In Giza"], "a": 0}, {"q": "بتفطر إيه؟", "o": ["Bread and cheese", "Rice and fish", "Tea and cake"], "a": 0}, {"q": "بتروح الشغل بإيه؟", "o": ["By bus", "By car", "On foot"], "a": 0}]}], "Writing": [{"t": "مهمة كتابة: عرّفني بنفسك", "brief": "اكتب ٣ جمل إنجليزي عن نفسك: اسمك، مكانك، وحاجة بتحبها. استخدم I'm / I live / I like.", "minWords": 12, "model": "I'm Omar. I live in Cairo. I like football and tea."}], "Grammar": [{"t": "قاعدة: am / is / are", "explain": "بنستخدم am مع I، وis مع he/she/it، وare مع you/we/they. مثال: I am ready. She is here. They are late. الاختصار: I'm / she's / they're.", "items": [{"q": "I ___ a student.", "o": ["am", "is", "are"], "a": 0}, {"q": "She ___ at home.", "o": ["am", "is", "are"], "a": 1}, {"q": "They ___ happy.", "o": ["am", "is", "are"], "a": 2}]}], "Vocabulary": [{"t": "كلمات: أوض البيت", "items": [{"en": "kitchen", "ar": "مطبخ"}, {"en": "bedroom", "ar": "أوضة نوم"}, {"en": "bathroom", "ar": "حمام"}, {"en": "door", "ar": "باب"}, {"en": "window", "ar": "شباك"}, {"en": "table", "ar": "ترابيزة"}, {"en": "chair", "ar": "كرسي"}, {"en": "key", "ar": "مفتاح"}, {"en": "light", "ar": "نور"}, {"en": "floor", "ar": "أرضية"}]}], "Listening": []}};
+/* مهام المهارات: محتوى مكتوب بالمستوى (قراءة/كتابة/قواعد/مفردات/استماع) — مش فيديو. */
+var SKILL_TASKS = {"A1": {"Reading": [{"t": "نص قصير: يومي", "text": "My name is Sara. I live in Cairo with my family. I get up at seven. I eat bread and cheese for breakfast. I go to work by bus. In the evening, I study English for twenty minutes. I sleep at eleven.", "qs": [{"q": "فين سارة بتسكن؟", "o": ["In Cairo", "In Alexandria", "In Giza"], "a": 0}, {"q": "بتفطر إيه؟", "o": ["Bread and cheese", "Rice and fish", "Tea and cake"], "a": 0}, {"q": "بتروح الشغل بإيه؟", "o": ["By bus", "By car", "On foot"], "a": 0}]}, {"t": "نص قصير: في السوق", "text": "Nadia works in a small shop near the market. She starts at nine and finishes at six. On Friday she does not work. She visits her mother, and they cook fish together.", "qs": [{"q": "نادية بتبدأ الشغل الساعة كام؟", "o": ["At nine", "At six", "At ten"], "a": 0}, {"q": "بتعمل إيه يوم الجمعة؟", "o": ["She visits her mother", "She works in the shop", "She travels to Cairo"], "a": 0}, {"q": "فين بتشتغل؟", "o": ["In a small shop near the market", "In a school", "At home"], "a": 0}]}], "Writing": [{"t": "مهمة كتابة: عرّفني بنفسك", "brief": "اكتب ٣ جمل إنجليزي عن نفسك: اسمك، مكانك، وحاجة بتحبها. استخدم I'm / I live / I like.", "minWords": 12, "must": [{"re": "\\bI'?m\\b|\\bI am\\b", "say": "جملة فيها I'm أو I am"}, {"re": "\\bI live\\b", "say": "جملة فيها I live"}, {"re": "\\bI like\\b", "say": "جملة فيها I like"}], "model": "I'm Omar. I live in Cairo. I like football and tea."}, {"t": "مهمة كتابة: يومك", "brief": "اكتب ٣ جمل عن يومك: بتصحى الساعة كام، بتاكل إيه، وبتعمل إيه بالليل.", "minWords": 12, "must": [{"re": "\\bget up\\b|\\beat\\b|\\bhave\\b", "say": "جملة فيها get up أو eat"}, {"re": "\\bI\\b", "say": "جمل تبدأ بـ I"}], "model": "I get up at seven. I eat bread and cheese. I study English in the evening."}], "Grammar": [{"t": "قاعدة: am / is / are", "explain": "بنستخدم am مع I، وis مع he/she/it، وare مع you/we/they. أمثلة: I am ready. She is here. They are late. الاختصار: I'm / she's / they're.", "items": [{"q": "I ___ a student.", "o": ["am", "is", "are"], "a": 0}, {"q": "She ___ at home.", "o": ["am", "is", "are"], "a": 1}, {"q": "They ___ happy.", "o": ["am", "is", "are"], "a": 2}, {"q": "We ___ from Egypt.", "o": ["am", "is", "are"], "a": 2}]}, {"t": "قاعدة: a / an", "explain": "بنستخدم a قبل الكلمة اللي بتبدأ بصوت ساكن (a book, a teacher)، وan قبل الكلمة اللي بتبدأ بصوت متحرك (an apple, an egg).", "items": [{"q": "I have ___ apple.", "o": ["a", "an"], "a": 1}, {"q": "She is ___ teacher.", "o": ["a", "an"], "a": 0}, {"q": "He eats ___ egg every day.", "o": ["a", "an"], "a": 1}]}], "Vocabulary": [{"t": "كلمات في جمل: أوض البيت", "items": [{"q": "We cook in the ______.", "o": ["kitchen", "bedroom", "window"], "a": 0, "ar": "بنطبخ في المطبخ."}, {"q": "I sleep in the ______.", "o": ["bedroom", "kitchen", "door"], "a": 0, "ar": "بنام في أوضة النوم."}, {"q": "Open the ______, please. It is hot.", "o": ["window", "floor", "key"], "a": 0, "ar": "افتح الشباك، الجو حر."}, {"q": "Close the ______ when you leave.", "o": ["door", "light", "chair"], "a": 0, "ar": "اقفل الباب لما تخرج."}, {"q": "We eat at the ______.", "o": ["table", "floor", "window"], "a": 0, "ar": "بناكل على الترابيزة."}, {"q": "Sit on the ______.", "o": ["chair", "key", "light"], "a": 0, "ar": "اقعد على الكرسي."}, {"q": "I open the door with my ______.", "o": ["key", "table", "bathroom"], "a": 0, "ar": "بفتح الباب بالمفتاح."}, {"q": "Turn on the ______. It is dark.", "o": ["light", "floor", "door"], "a": 0, "ar": "ولّع النور، الدنيا ضلمة."}]}], "Listening": [{"t": "استماع: Welcome! (VOA – Level 1, Lesson 1)", "src": "videos/voa-lle1/l01.mp4", "note": "اسمع المحادثة بين بيت وآنا. المقطع كامل زي ما هو، وتقدر تسمعه أكتر من مرة قبل ما تجاوب.", "qs": [{"q": "مين اللي بيسأل: Are you Anna?", "o": ["Pete", "Anna", "Sara"], "a": 0}, {"q": "إزاي بتتكتب Anna؟", "o": ["A-N-N-A", "A-N-A", "A-N-E"], "a": 0}, {"q": "عنوان الشقة الجديدة إيه؟", "o": ["1400 Irving Street", "1400 Anna Street", "400 Irving Street"], "a": 0}], "transcript": "Pete: Hi! Are you Anna?\nAnna: Yes! Hi there! Are you Pete?\nPete: I am Pete.\nAnna: Nice to meet you.\nAnna: Let's try that again. I'm Anna. Nice to meet you.\nPete: I'm Pete. \"Anna\"? Is that A-N-A?\nAnna: No. A-N-N-A.\nPete: Well, Anna with two \"n's\" ... Welcome to ... 1400 Irving Street!\nAnna: My new apartment! Yes!"}]}};
+function skBlock(g, qi, q, extra) {
+  /* rotate the choices so the right answer is not always the first one */
+  var n = q.o.length, shift = (qi + 1) % n, opts = [], k;
+  for (k = 0; k < n; k++) opts.push(q.o[(k + shift) % n]);
+  var ans = (q.a - shift + n) % n;
+  return '<div style="margin-top:12px" data-res="">' +
+    '<p style="margin:0 0 6px"' + (extra || ' dir="ltr"') + '><strong>' + esc(q.q) + '</strong></p>' +
+    opts.map(function (o, oi) {
+      return '<button class="option" dir="ltr" style="text-align:left" data-sk="' + g + '" data-q="' + qi + '" data-o="' + oi + '" data-a="' + ans + '">' + esc(o) + '</button>';
+    }).join('') + '</div>';
+}
+function skScore(det) {
+  var sp = det.querySelector('[data-score]');
+  if (!sp) return;
+  var groups = det.querySelectorAll('[data-res]');
+  var ok = 0, done = 0;
+  Array.prototype.forEach.call(groups, function (g) {
+    var r = g.getAttribute('data-res');
+    if (r === '1') { ok++; done++; } else if (r === '0') { done++; }
+  });
+  sp.textContent = 'نتيجتك: ' + ok + '/' + groups.length + (done < groups.length ? ' · فاضل ' + (groups.length - done) : '');
+}
 function skillTasksHtml(lv) {
   var pack = SKILL_TASKS[lv];
   if (!pack) return '';
   var out = '';
-  ['Reading', 'Writing', 'Grammar', 'Vocabulary'].forEach(function (k) {
+  ['Reading', 'Writing', 'Grammar', 'Vocabulary', 'Listening'].forEach(function (k) {
     (pack[k] || []).forEach(function (task, ti) {
       var inner = '';
       if (k === 'Reading') {
-        inner += '<p class="en" dir="ltr" style="text-align:left;line-height:1.8;margin:6px 0">' + esc(task.text) + '</p>';
-        task.qs.forEach(function (q, qi) {
-          inner += '<div style="margin-top:10px"><p style="margin:0 0 6px" dir="ltr"><strong>' + (qi + 1) + '. ' + esc(q.q) + '</strong></p>' +
-            q.o.map(function (o, oi) {
-              return '<button class="option" dir="ltr" style="text-align:left" data-sk="1" data-q="' + qi + '" data-o="' + oi + '" data-a="' + q.a + '">' + esc(o) + '</button>';
-            }).join('') + '</div>';
-        });
+        inner += '<p dir="ltr" style="text-align:left;line-height:1.85;margin:6px 0">' + esc(task.text) + '</p>';
+        task.qs.forEach(function (q, qi) { inner += skBlock(k + ti, qi, q); });
+        inner += '<p class="tiny" data-score style="margin:10px 0 0"></p>';
       }
       if (k === 'Writing') {
         inner += '<p style="margin:6px 0">' + esc(task.brief) + '</p>' +
-          '<textarea data-wt="Writing' + ti + '" rows="3" style="width:100%;margin-top:6px" placeholder="اكتب هنا"></textarea>' +
-          '<div class="row" style="gap:8px;margin-top:6px"><button class="btn ghost small" data-model="Writing' + ti + '">شوف نموذج</button>' +
-          '<span class="tiny" data-wc="Writing' + ti + '">0 كلمة</span></div>' +
-          '<p class="tiny" data-mdl="Writing' + ti + '" style="display:none;margin:6px 0 0"></p>';
+          '<textarea data-wt="W' + ti + '" rows="3" style="width:100%;margin-top:6px;padding:10px;border:1px solid var(--hair);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit" placeholder="اكتب هنا بالإنجليزي"></textarea>' +
+          '<div class="row" style="gap:8px;margin-top:8px;align-items:center"><button class="btn small" data-check="W' + ti + '">صحّح لي</button>' +
+          '<button class="btn ghost small" data-model="W' + ti + '">شوف نموذج</button>' +
+          '<span class="tiny" data-wc="W' + ti + '">0 كلمة</span></div>' +
+          '<div class="tiny" data-fb="W' + ti + '" style="display:none;margin-top:8px;line-height:1.9"></div>' +
+          '<p class="tiny" data-mdl="W' + ti + '" style="display:none;margin:8px 0 0;line-height:1.7"></p>';
       }
       if (k === 'Grammar') {
-        inner += '<p style="margin:6px 0">' + esc(task.explain) + '</p>';
-        task.items.forEach(function (q, qi) {
-          inner += '<div style="margin-top:10px"><p style="margin:0 0 6px" dir="ltr"><strong>' + esc(q.q) + '</strong></p>' +
-            q.o.map(function (o, oi) {
-              return '<button class="option" dir="ltr" style="text-align:left" data-sk="1" data-q="g' + qi + '" data-o="' + oi + '" data-a="' + q.a + '">' + esc(o) + '</button>';
-            }).join('') + '</div>';
-        });
+        inner += '<p style="margin:6px 0;line-height:1.9">' + esc(task.explain) + '</p>';
+        task.items.forEach(function (q, qi) { inner += skBlock('G' + ti, qi, q); });
+        inner += '<p class="tiny" data-score style="margin:10px 0 0"></p>';
       }
       if (k === 'Vocabulary') {
-        inner += '<ul style="margin:6px 0;padding-inline-start:18px">' + task.items.map(function (it) {
-          return '<li style="margin:3px 0"><span dir="ltr">' + esc(it.en) + '</span> — ' + esc(it.ar) + '</li>';
-        }).join('') + '</ul>';
+        task.items.forEach(function (it, qi) {
+          inner += skBlock('V' + ti, qi, { q: it.q, o: it.o, a: it.a });
+        });
+        inner += '<p class="tiny" data-score style="margin:10px 0 0"></p>';
+      }
+      if (k === 'Listening') {
+        inner += '<audio controls preload="none" src="' + esc(task.src) + '" style="width:100%;margin:6px 0 4px"></audio>' +
+          '<p class="tiny" style="margin:0 0 4px">' + esc(task.note) + '</p>';
+        task.qs.forEach(function (q, qi) { inner += skBlock('L' + ti, qi, q); });
+        inner += '<p class="tiny" data-score style="margin:10px 0 0"></p>' +
+          '<details style="margin-top:8px"><summary class="tiny" style="cursor:pointer">النص المكتوب (بعد ما تجاوب)</summary>' +
+          '<pre class="tiny" dir="ltr" style="white-space:pre-wrap;text-align:left;line-height:1.7;margin:6px 0 0">' + esc(task.transcript) + '</pre></details>';
       }
       out += '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">' +
         SKILL_AR[k] + ' · ' + esc(task.t) + '</summary>' + inner + '</details>';
@@ -6996,7 +7021,32 @@ function skillTasksHtml(lv) {
   });
   if (!out) return '';
   return '<div style="margin-top:16px;border-top:1px solid var(--hair);padding-top:10px">' +
-    '<strong style="font-size:15px">مهام المهارات</strong>' + out + '</div>';
+    '<strong style="font-size:15px">مهام المهارات</strong>' +
+    '<p class="tiny" style="margin:4px 0 0">كل مهارة فيها مهمة حقيقية وتصحيح فوري. المستوى كامل: قراءة · كتابة · قواعد · مفردات · استماع.</p>' + out + '</div>';
+}
+function skWritingCheck(key) {
+  var ta = document.querySelector('[data-wt="' + key + '"]');
+  var fb = document.querySelector('[data-fb="' + key + '"]');
+  if (!ta || !fb) return;
+  var text = (ta.value || '').trim();
+  var words = text.split(/\s+/).filter(Boolean);
+  var task = null;
+  Object.keys(SKILL_TASKS).forEach(function (lv) {
+    (SKILL_TASKS[lv].Writing || []).forEach(function (w, i) { if ('W' + i === key) task = w; });
+  });
+  if (!task) return;
+  var lines = [];
+  var okW = words.length >= task.minWords;
+  lines.push((okW ? '✓' : '✗') + ' عدد الكلمات: ' + words.length + ' من ' + task.minWords + ' على الأقل');
+  (task.must || []).forEach(function (m) {
+    var hit = new RegExp(m.re, 'i').test(text);
+    lines.push((hit ? '✓' : '✗') + ' ' + m.say);
+  });
+  lines.push((/^[A-Z]/.test(text) ? '✓' : '✗') + ' تبدأ بحرف كبير (Capital letter)');
+  lines.push((/[.!?]\s*$/.test(text) ? '✓' : '✗') + ' تنتهي بنقطة');
+  var good = lines.filter(function (l) { return l.charAt(0) === '✓'; }).length;
+  fb.innerHTML = lines.join('<br>') + '<br><strong>' + (good === lines.length ? 'تمام! الكتابة مظبوطة.' : 'قرّب: صلّح النقط اللي عليها ✗ وابعت تاني.') + '</strong>';
+  fb.style.display = 'block';
 }
 
 views['/videos'] = function (root) {
@@ -7060,27 +7110,33 @@ views['/videos'] = function (root) {
     '</div>';
 };
 
-/* تفاعل مهام المهارات: تصحيح فوري + عدّاد كلمات + نموذج الكتابة */
+/* تفاعل مهام المهارات: تصحيح فوري + نتيحة لكل مهارة + عدّاد كلمات + نموذج */
 document.addEventListener('click', function (ev) {
   var b = ev.target.closest ? ev.target.closest('[data-sk]') : null;
   if (b) {
-    var box = b.parentElement, qi = b.getAttribute('data-q'), a = Number(b.getAttribute('data-a')), o = Number(b.getAttribute('data-o'));
+    var box = b.parentElement, qi = b.getAttribute('data-q');
+    var a = Number(b.getAttribute('data-a')), o = Number(b.getAttribute('data-o'));
     Array.prototype.forEach.call(box.querySelectorAll('[data-q="' + qi + '"]'), function (x) {
       x.disabled = true;
       if (Number(x.getAttribute('data-o')) === a) x.classList.add('correct');
     });
     if (o !== a) b.classList.add('wrong');
+    box.setAttribute('data-res', o === a ? '1' : '0');
+    var det = b.closest('details');
+    if (det) skScore(det);
     return;
   }
+  var ck = ev.target.closest ? ev.target.closest('[data-check]') : null;
+  if (ck) { skWritingCheck(ck.getAttribute('data-check')); return; }
   var m = ev.target.closest ? ev.target.closest('[data-model]') : null;
   if (m) {
     var key = m.getAttribute('data-model');
     var p = document.querySelector('[data-mdl="' + key + '"]');
     var task = null;
     Object.keys(SKILL_TASKS).forEach(function (lv) {
-      (SKILL_TASKS[lv].Writing || []).forEach(function (w, i) { if ('Writing' + i === key) task = w; });
+      (SKILL_TASKS[lv].Writing || []).forEach(function (w, i) { if ('W' + i === key) task = w; });
     });
-    if (p && task) { p.textContent = task.model; p.setAttribute('dir', 'ltr'); p.style.display = 'block'; }
+    if (p && task) { p.textContent = 'نموذج: ' + task.model; p.setAttribute('dir', 'ltr'); p.style.textAlign = 'left'; p.style.display = 'block'; }
   }
 });
 document.addEventListener('input', function (ev) {
