@@ -8783,7 +8783,7 @@ function route() {
   var parts = hash.split('/').filter(Boolean);
   var key = parts.length ? '/' + parts[0] : '/';
   var arg = parts.length > 1 ? parts[1] : '';
-  if (S.user && needsInstall() && key !== '/install') {
+  if (S.user && needsInstall() && key !== '/install' && key !== '/reset' && key !== '/link-error') {
     if (location.hash !== '#/install') { location.hash = '#/install'; return; }
   }
   var fn = views[key] || views['/'];
@@ -8866,6 +8866,20 @@ store.getSession().then(function (u) {
   try {
     var qs0 = new URLSearchParams(location.search || '');
     var th = qs0.get('token_hash'), qty = qs0.get('type');
+    var cd0 = qs0.get('code');
+    if (cd0 && !th) {
+      loadSupabase().then(function (c) { return c.auth.exchangeCodeForSession(cd0); }).then(function (r) {
+        if (r && r.error) throw r.error;
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
+        location.hash = '#/reset';
+        route();
+      }).catch(function () {
+        window.__linkErr = 'code_failed';
+        location.hash = '#/link-error';
+        route();
+      });
+      return;
+    }
     if (th && qty) {
       loadSupabase().then(function (c) { return c.auth.verifyOtp({ token_hash: th, type: qty }); }).then(function (r) {
         if (r && r.error) throw r.error;
