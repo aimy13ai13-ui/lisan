@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-o';
+var LISAN_BUILD = '2026-12-23-p';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -12460,7 +12460,7 @@ try {
     '.wk-m>span:first-child{width:52px;opacity:.65;flex:none}' +
     '.wk-m>b{width:26px;text-align:left;flex:none;font-variant-numeric:tabular-nums}' +
     '.wk-bar{flex:1;height:8px;border-radius:99px;background:var(--brand-soft,#eef1f6);overflow:hidden;display:block}' +
-    '.wk-bar>i{display:block;height:100%;border-radius:99px;min-width:3px}' +
+    '.wk-bar>i{display:block;height:100%;border-radius:99px;min-width:0;width:0}' +
     '.rest-line{color:var(--brand,#0a8a63);font-weight:600}' +
     '.rest-line.used{opacity:.6;font-weight:500}';
   try { var st = document.createElement('style'); st.id = 'wk-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); } catch (e) {}
@@ -12493,7 +12493,7 @@ try {
       var max = function (k) { var m = 1; rows.forEach(function (r) { if (r[k] > m) m = r[k]; }); return m; };
       var md = max('days'), mg = max('games'), mw = max('words');
       var bar = function (v, m, c) {
-        var pct = Math.max(4, Math.round(100 * v / m));
+        var pct = v > 0 ? Math.max(6, Math.round(100 * v / m)) : 0;
         return '<span class="wk-bar"><i style="width:' + pct + '%;background:' + c + '"></i></span>';
       };
       host.innerHTML = rows.map(function (r) {
