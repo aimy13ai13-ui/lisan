@@ -535,7 +535,7 @@ window.SEED_READY = new Promise(function (resolve) {
   function go() {
     /* الاسم فيه هاش المحتوى: كل نسخة جديدة ليها اسم جديد، فالSW بيكاشها للأبد
        من غير ما تحتاج تفريغ كاش، ولو النسخة الجديدة مش موجودة بنرجع للي قبلها. */
-    var names = ['course-seed.f900062d.js', 'course-seed.509c9316.js', 'course-seed.566c7429.js', 'course-seed.628d8e73.js', 'course-seed.d04109cf.js', 'course-seed.4ce9bb79.js', 'course-seed.13e6052d.js', 'course-seed.73c9c3d3.js', 'course-seed.5c04a4aa.js', 'course-seed.5dfa723e.js', 'course-seed.5a711c38.js', 'course-seed.js'];
+    var names = ['course-seed.90f4a81d.js', 'course-seed.930d2ffb.js', 'course-seed.423ef984.js', 'course-seed.f900062d.js', 'course-seed.509c9316.js', 'course-seed.566c7429.js', 'course-seed.628d8e73.js', 'course-seed.d04109cf.js', 'course-seed.4ce9bb79.js', 'course-seed.13e6052d.js', 'course-seed.73c9c3d3.js', 'course-seed.5c04a4aa.js', 'course-seed.5dfa723e.js', 'course-seed.5a711c38.js', 'course-seed.js'];
     function tryNext() {
       if (!names.length) { finish(false); return; }
       var sc = document.createElement('script');
@@ -545,7 +545,19 @@ window.SEED_READY = new Promise(function (resolve) {
       sc.onerror = tryNext;
       (document.head || document.documentElement).appendChild(sc);
     }
-    tryNext();
+    var started = false;
+    function start() { if (started) return; started = true; tryNext(); }
+    /* مانيفست صغير في الريبو بيقول اسم الـseed الحالي: تحديث المحتوى بعد كده
+       مايحتاجش لمس index.html ولا كوميت عليه. لو المانيفست مش جاي، بنكمل باللستة. */
+    try {
+      fetch('seed-manifest.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (m) {
+          var f = m && m.file;
+          if (f && /^course-seed\.[0-9a-f]{8}\.js$/.test(String(f)) && names.indexOf(f) < 0) names.unshift(f);
+          start();
+        })['catch'](function () { start(); });
+    } catch (e) { start(); }
   }
   function after() { setTimeout(go, 0); }
   if (document.readyState === 'complete') after();
@@ -3993,6 +4005,14 @@ function gradeQuestions(host, qs) {
   return { ok: ok, total: (qs || []).length };
 }
 
+/* ---- قواعد الاستماع: A0–B1 معاهم ترجمة عربي، ومن B2 وطالع مفيش عربي خالص
+   قريب من الصوت، والنص الإنجليزي اختياري ومش ظاهر افتراضيًا. ---- */
+function stepLevelId(step) {
+  var m = String((step && step.lesson_id) || '').match(/^(.*)-l\d+$/);
+  return m ? m[1] : '';
+}
+function arabicOk(levelId) { return !/^(b2|c1|c2)-/i.test(String(levelId || '')); }
+
 /* ---- اللاعب: كل نوع خطوة بيترسم هنا ---- */
 function mountStep(host, step, done) {
   TTS.stop();
@@ -4012,18 +4032,21 @@ function mountStep(host, step, done) {
   if (kind === 'listen') {
     var lines = step.script || [];
     var lq = step.questions || [];
+    var lvAr = arabicOk(stepLevelId(step));
     host.innerHTML = lines.map(function (l, i) {
-      return '<div class="bubble" data-line="' + i + '"><b>' + esc(l.speaker || '') + '</b> <span class="en">' + esc(l.en || '') + '</span>' +
-        '<div class="tiny" data-ar style="display:none">' + esc(l.ar || '') + '</div></div>';
+      return '<div class="bubble" data-line="' + i + '"><b>' + esc(l.speaker || '') + '</b> ' +
+        '<span class="en" data-en' + (lvAr ? '' : ' style="display:none"') + '>' + esc(l.en || '') + '</span>' +
+        (lvAr ? '<div class="tiny" data-ar style="display:none">' + esc(l.ar || '') + '</div>' : '') + '</div>';
     }).join('') +
       '<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">' + playBtn +
-      '<button class="btn ghost" data-text style="min-height:40px;padding:8px 14px">ورّيني النص</button></div>' +
+      '<button class="btn ghost" data-text style="min-height:40px;padding:8px 14px">' + (lvAr ? 'ورّيني العربي' : 'النص الإنجليزي') + '</button></div>' +
       questionsHtml(lq) +
       (lq.length ? '<button class="btn teal" data-check style="margin-top:6px">صحّح</button>'
                  : '<button class="btn teal" data-done style="margin-top:6px">خلصت السماع</button>');
     q('[data-play]', host).onclick = function () { TTS.seq(lines.map(function (l) { return l.en; })); };
     q('[data-text]', host).onclick = function () {
       Array.prototype.forEach.call(host.querySelectorAll('[data-ar]'), function (d) { d.style.display = 'block'; });
+      Array.prototype.forEach.call(host.querySelectorAll('[data-en]'), function (d) { d.style.display = 'block'; });
     };
     if (lq.length) q('[data-check]', host).onclick = function () {
       var r = gradeQuestions(host, lq);
@@ -4035,12 +4058,35 @@ function mountStep(host, step, done) {
 
   if (kind === 'teach') {
     var items = step.items || [];
+    function roleTag(it) {
+      var r = String((it && it.role) || '');
+      if (r === 'recycled') return '<span class="pill" style="background:var(--brand-soft);color:var(--brand)">من درس قديم</span>';
+      if (r === 'review') return '<span class="pill" style="background:#fff3d6;color:#8a5a00">مراجعة</span>';
+      return '';
+    }
     host.innerHTML = '<div class="wcard-grid">' + items.map(function (it, i) {
-      return '<button class="wcard" data-i="' + i + '"><span class="en">' + esc(it.en) + '</span>' +
-        '<span class="tiny">' + esc(it.ar || '') + (it.ipa ? ' · ' + esc(it.ipa) : '') + '</span></button>';
+      return '<div class="wcard" data-card="' + i + '">' +
+        '<button class="wcard" data-i="' + i + '" style="width:100%;text-align:inherit;border:0;background:transparent;padding:0;font:inherit;color:inherit">' +
+        '<span class="en">' + esc(it.en) + '</span>' +
+        '<span class="tiny">' + esc(it.ar || '') + (it.ipa ? ' · ' + esc(it.ipa) : '') + '</span>' +
+        (roleTag(it) ? '<span style="display:block;margin-top:6px">' + roleTag(it) + '</span>' : '') +
+        '</button>' +
+        (it.example_en ? '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--hair)">' +
+          '<div class="en tiny" style="font-size:14px;line-height:1.5">' + esc(it.example_en) + '</div>' +
+          (it.example_ar ? '<div class="tiny" style="opacity:.8">' + esc(it.example_ar) + '</div>' : '') +
+          '<button class="btn ghost" data-ex="' + i + '" style="min-height:32px;padding:4px 10px;margin-top:6px;font-size:12px">🔊 اسمع الجملة</button>' +
+          '</div>' : '') +
+        '</div>';
     }).join('') + '</div><button class="btn teal" data-done style="margin-top:12px">خلصت الكلمات</button>';
-    Array.prototype.forEach.call(host.querySelectorAll('.wcard'), function (b) {
-      b.onclick = function () { var it = items[+b.getAttribute('data-i')]; if (it) { TTS.say(it.en); b.classList.add('on'); } };
+    Array.prototype.forEach.call(host.querySelectorAll('[data-i]'), function (b) {
+      b.onclick = function () { var it = items[+b.getAttribute('data-i')]; if (it) { TTS.say(it.en); } };
+    });
+    Array.prototype.forEach.call(host.querySelectorAll('[data-ex]'), function (b) {
+      b.onclick = function (ev) {
+        if (ev && ev.stopPropagation) ev.stopPropagation();
+        var it = items[+b.getAttribute('data-ex')];
+        if (it && it.example_en) TTS.say(it.example_en);
+      };
     });
     q('[data-done]', host).onclick = function () { finish({ quality: 1, self: true }); };
     return;
@@ -4077,21 +4123,23 @@ function mountStep(host, step, done) {
       return;
     }
     var turns = conv.turns.slice().sort(function (a, b) { return (a.n || 0) - (b.n || 0); });
+    var ar = arabicOk(stepLevelId(step));
 
     if (step.mode !== 'produce') {
-      host.innerHTML = (conv.setting_ar ? '<div class="note" style="margin:0 0 10px">' + esc(conv.setting_ar) + '</div>' : '') +
+      host.innerHTML = (ar && conv.setting_ar ? '<div class="note" style="margin:0 0 10px">' + esc(conv.setting_ar) + '</div>' : '') +
         turns.map(function (t) {
-          return '<div class="bubble"><b class="tiny">' + (t.speaker === 'learner' ? 'انت' : esc(conv.title_ar || 'الموقف')) + '</b>' +
-            '<div class="en">' + glossify(t.en || '') + '</div>' +
-            (t.ar ? '<div class="tiny" data-ar style="display:none">' + esc(t.ar) + '</div>' : '') + '</div>';
+          return '<div class="bubble"><b class="tiny">' + (t.speaker === 'learner' ? 'انت' : esc(conv.other_label_ar || conv.title_ar || 'الموقف')) + '</b>' +
+            '<div class="en" data-en' + (ar ? '' : ' style="display:none"') + '>' + glossify(t.en || '') + '</div>' +
+            (ar && t.ar ? '<div class="tiny" data-ar style="display:none">' + esc(t.ar) + '</div>' : '') + '</div>';
         }).join('') +
         '<div class="row" style="gap:8px;flex-wrap:wrap;margin:8px 0">' +
         '<button class="btn ghost" data-play>🔊 اسمع المحادثة</button>' +
-        '<button class="btn ghost" data-text>ورّيني العربي</button></div>' +
+        '<button class="btn ghost" data-text>' + (ar ? 'ورّيني العربي' : 'النص الإنجليزي') + '</button></div>' +
         '<button class="btn teal" data-done>خلصت السماع</button>';
       q('[data-play]', host).onclick = function () { TTS.seq(turns.map(function (t) { return t.en; })); };
       q('[data-text]', host).onclick = function () {
         Array.prototype.forEach.call(host.querySelectorAll('[data-ar]'), function (d) { d.style.display = 'block'; });
+        Array.prototype.forEach.call(host.querySelectorAll('[data-en]'), function (d) { d.style.display = 'block'; });
       };
       q('[data-done]', host).onclick = function () { finish({ quality: 1, self: true }); };
       return;
@@ -4110,12 +4158,13 @@ function mountStep(host, step, done) {
       var isMe = t.speaker === 'learner';
       host.innerHTML = '<p class="tiny" style="margin:0 0 8px">لفة ' + (li + 1) + ' من ' + turns.length + '</p>' +
         (isMe
-          ? '<div class="note" style="margin:0 0 10px">' + esc(t.hint_ar || 'قول اللي انت عايزه') + '</div>' +
+          ? '<div class="note" style="margin:0 0 10px">' + esc(ar ? (t.hint_ar || 'قول اللي انت عايزه') : (t.hint_en || 'Say your line in English')) + '</div>' +
             '<div data-input><input type="text" data-txt dir="ltr" placeholder="Type your line in English" autocomplete="off">' +
             '<button class="btn teal" data-send style="margin-top:8px">قلتها</button></div>' +
             '<p class="tiny" data-live></p>'
-          : '<div class="bubble"><b class="tiny">' + esc(conv.title_ar || 'الموقف') + '</b><div class="en">' + esc(t.en || '') + '</div>' +
-            (t.ar ? '<div class="tiny">' + esc(t.ar) + '</div>' : '') + '</div>' +
+          : '<div class="bubble"><b class="tiny">' + esc(conv.other_label_ar || conv.title_ar || 'الموقف') + '</b>' +
+            '<div class="en" data-en' + (ar ? '' : ' style="display:none"') + '>' + esc(t.en || '') + '</div>' +
+            (ar && t.ar ? '<div class="tiny">' + esc(t.ar) + '</div>' : '') + '</div>' +
             '<button class="btn ghost" data-next style="margin-top:8px">🔊 اسمعها وكمّل</button>');
       if (isMe) {
         learnerN++;
