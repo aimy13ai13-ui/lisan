@@ -8553,13 +8553,18 @@ function sayCast(moment, ms) {
   } catch (e) {}
 }
 var CAST_NOTE_ROUTES = { '/course': 'start', '/lesson': 'hi', '/listen': 'hi', '/chat': 'hi', '/progress': 'ok', '/exam': 'hi', '/levels': 'hi' };
-function insertCastNote(routeKey) {
+function insertCastNote(routeKey, tries) {
+  tries = tries || 0;
   try {
     var moment = CAST_NOTE_ROUTES[routeKey];
     if (!moment) return;
+    if (!window.CAST || !document.querySelector('#app .card')) {
+      /* الشاشات اللي بتبني نفسها بعد تحميل الـseed: بنحاول تاني بدل ما نستسلم */
+      if (tries < 8) setTimeout(function () { insertCastNote(routeKey, tries + 1); }, 450);
+      return;
+    }
     var card = document.querySelector('#app .card');
-    if (!card || card.querySelector('.cast-note')) return;
-    if (!window.CAST) return;
+    if (card.querySelector('.cast-note')) return;
     var k = castShowKey(currentPid());
     var m = (window.CAST.meta && window.CAST.meta[k]) || {};
     var d = document.createElement('div');
@@ -8568,6 +8573,9 @@ function insertCastNote(routeKey) {
       '<div style="flex:1;min-width:0"><div class="tiny" style="font-weight:700">' + esc(m.name_ar || '') + '</div>' +
       '<div class="tiny" style="opacity:.85;line-height:1.45">' + esc(castLine(moment)) + '</div></div>';
     card.insertBefore(d, card.firstChild);
+    if (tries < 8 && !document.querySelector('.cast-note')) {
+      setTimeout(function () { insertCastNote(routeKey, tries + 1); }, 600);
+    }
   } catch (e) {}
 }
 function mountCompanion() {
