@@ -39,6 +39,12 @@
 [data-stage]{animation:castStepIn .3s ease-out}
 @keyframes castStepIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){[data-stage]{animation:none}}
+.kid-img{position:relative;display:flex;align-items:center;justify-content:center;margin:0 0 8px;border-radius:12px;background:var(--brand-soft);overflow:hidden}
+.kid-img img{width:100%;height:100%;object-fit:contain;display:none}
+.kid-img.has-img img{display:block}
+.kid-img.has-img .kid-img-ph{display:none}
+.kid-img-ph{font-weight:800;font-size:34px;color:var(--brand);opacity:.55;text-transform:uppercase}
+.kid-img-empty{background:transparent}
 </style>
 <script>
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
@@ -4074,6 +4080,70 @@ function gradeQuestions(host, qs) {
   return { ok: ok, total: (qs || []).length };
 }
 
+/* ---- صور كلمات الأطفال: المسار + بديل + تحميل مسبق لمستوى واحد بس ---- */
+function kidImgPath(key) {
+  var k = String(key || '');
+  if (!k) return '';
+  var base = k.replace(/^img\//, '');
+  return 'assets/img/' + base;
+}
+function kidImgFallback(key) {
+  var k = String(key || '');
+  return k ? (k.indexOf('img/') === 0 ? k : 'img/' + k) : '';
+}
+function kidImgBox(key, word, height) {
+  var h = height || 110;
+  if (!key) {
+    return '<div class="kid-img kid-img-empty" style="height:' + h + 'px"></div>';
+  }
+  var first = String(word || '').trim().slice(0, 1).toUpperCase();
+  return '<div class="kid-img" style="height:' + h + 'px">' +
+    '<span class="kid-img-ph">' + esc(first) + '</span>' +
+    '<img alt="" loading="lazy" src="' + esc(kidImgPath(key)) + '" data-alt="' + esc(kidImgFallback(key)) + '"' +
+    ' onload="this.parentNode.classList.add(\'has-img\')"' +
+    ' onerror="kidImgErr(this)">' +
+    '</div>';
+}
+function kidImgErr(img) {
+  try {
+    var alt = img.getAttribute('data-alt');
+    if (alt && !img.getAttribute('data-tried')) {
+      img.setAttribute('data-tried', '1');
+      img.src = alt;
+      return;
+    }
+    img.remove();
+  } catch (e) {}
+}
+/* بنحمّل صور المستوى اللي المستخدم فيه بس، واحدة واحدة وبهجمة محدودة */
+var KID_IMG_DONE = {};
+function preloadKidImages(levelId) {
+  try {
+    var lv = (window.COURSE_SEEDS || {})[levelId];
+    if (!lv || KID_IMG_DONE[levelId]) return;
+    KID_IMG_DONE[levelId] = 1;
+    var keys = [];
+    (lv.lessons || []).forEach(function (l) {
+      (l.steps || []).forEach(function (st) {
+        if (st.kind !== 'teach') return;
+        (st.items || []).forEach(function (it) {
+          if (it.image_key && keys.indexOf(it.image_key) < 0) keys.push(it.image_key);
+        });
+      });
+    });
+    var i = 0, live = 0, MAX = 4;
+    function next() {
+      while (live < MAX && i < keys.length) {
+        var im = new Image();
+        live++;
+        im.onload = im.onerror = function () { live--; next(); };
+        im.src = kidImgPath(keys[i++]);
+      }
+    }
+    next();
+  } catch (e) {}
+}
+
 /* ---- نتيجة خطوات ولي الأمر: بتتسجل على البروفايل اللي الطفل شغال عليه ---- */
 function guardianLogKey(pid) { return 'lisan.guardian.' + (pid || 'anon'); }
 function guardianLog(pid) {
@@ -4165,7 +4235,7 @@ function mountStep(host, step, done) {
     host.innerHTML = '<div class="wcard-grid">' + items.map(function (it, i) {
       return '<div class="wcard" data-card="' + i + '">' +
         '<button class="wcard" data-i="' + i + '" style="width:100%;text-align:inherit;border:0;background:transparent;padding:0;font:inherit;color:inherit">' +
-        (it.image_key ? '<img src="' + esc(it.image_key) + '" alt="" loading="lazy" style="width:100%;max-height:120px;object-fit:contain;margin-bottom:8px" onerror="this.style.display=\'none\'">' : '') +
+        kidImgBox(it.image_key, it.en, 110) +
         '<span class="en">' + esc(it.en) + '</span>' +
         '<span class="tiny">' + esc(it.ar || '') + (it.ipa ? ' · ' + esc(it.ipa) : '') + '</span>' +
         (roleTag(it) ? '<span style="display:block;margin-top:6px">' + roleTag(it) + '</span>' : '') +
@@ -4536,6 +4606,7 @@ views['/course'] = function (root) {
   var lvFromLesson = String(lessonId || '').replace(/-l\d+$/, '');
   var _ctok = routeTok();
   COURSE.load(lvFromLesson || undefined).then(function () {
+    try { preloadKidImages(lvFromLesson); } catch (e) {}
     if (routeTok() !== _ctok) return;
     if (needsGuardian(COURSE.data()) && !guardianOk()) { guardianGate(root, COURSE.data()); return; }
     var lesson = COURSE.lesson(lessonId);
