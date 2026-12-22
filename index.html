@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-m';
+var LISAN_BUILD = '2026-12-23-n';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -2565,7 +2565,7 @@ var GAME = (function () {
     return n + ' نَفَس';
   }
   function nafasCard() {
-    var n = G.streak;
+    var n = Math.max(G.streak || 0, (window.__streakNow ? window.__streakNow() : 0));
     var child = isChildTrack();
     var m = maqamNow(), nx = maqamNext();
     var nb = nextBadge();
@@ -3384,6 +3384,7 @@ function streakMarkSvg(n, size) {
 function streakTop() {
   var n = 0;
   try { n = GAME.streak(); } catch (e) { n = 0; }
+  try { if (window.__streakNow) n = Math.max(n || 0, window.__streakNow()); } catch (e) {}
   var info = streakTier(n);
   var tier = info.tier;
   return '<div class="streak-top" title="' + esc(UI_LANG === 'ar' ? tier.ar : tier.en) + '">' +
