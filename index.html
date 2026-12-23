@@ -9236,11 +9236,23 @@ views['/listening'] = function (root) {
     .then(function (r) { return r.json(); })
     .then(function (rows) {
       rows = (rows || []).filter(function (x) { return x && x.audio_url; });
+      if (!rows.length && lvl !== 'A0') {
+        /* مفيش استماع لمستواه لسه: بنعرض A0 ونقول ده صريح، بدل شاشة فاضية */
+        return fetch(SUPABASE_URL + '/rest/v1/content_listening?select=id,level,q_ar,options,answer,audio_url,dur_sec&level=eq.A0&audio_url=not.is.null&order=id.asc',
+          { headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY } })
+          .then(function (r2) { return r2.json(); })
+          .then(function (r2) { rows = (r2 || []).filter(function (x) { return x && x.audio_url; }); lvl = 'A0'; if (!rows.length) return renderEmpty(); start(); });
+      }
       if (!rows.length) {
         root.innerHTML = wrap + '<div class="card"><h2>' + t('Nothing for this level yet', 'مفيش استماع للمستوى ده لسه') + '</h2>' +
           '<p class="tiny">' + t('Listening sets are being added level by level.', 'بنضيف الاستماع مستوى مستوى.') + '</p></div></div>';
         return;
       }
+      function renderEmpty() {
+        root.innerHTML = wrap + '<div class="card"><h2>' + t('Nothing for this level yet', 'مفيش استماع للمستوى ده لسه') + '</h2>' +
+          '<p class="tiny">' + t('Listening sets are being added level by level.', 'بنضيف الاستماع مستوى مستوى.') + '</p></div></div>';
+      }
+      function start() {
       var st = { i: 0, right: 0, answered: false };
       function renderQ() {
         if (st.i >= rows.length) return renderEnd();
@@ -9276,6 +9288,8 @@ views['/listening'] = function (root) {
         if (ag) ag.onclick = function () { st = { i: 0, right: 0, answered: false }; renderQ(); };
       }
       renderQ();
+      }
+      start();
     })
     .catch(function () {
       root.innerHTML = wrap + '<div class="card"><h2>' + t('Could not load', 'مش قادر أجيب الاستماع') + '</h2></div></div>';
