@@ -13587,7 +13587,7 @@ try {
           (rows.length ? rows.map(function (r) {
             return '<div class="race-row' + (r.profile_id === me ? ' race-you' : '') + '" style="display:flex;align-items:center;gap:8px">' +
               '<span class="race-face" style="flex:none">' + raceFace(r.profile_id, 32) + '</span>' +
-              '<span style="flex:1;min-width:0"><b>' + esc(r.display_name || t('Learner', 'متعلم')) + '</b><br><span class="tiny">' + esc(r.level || '') + (r.is_child ? ' · طفل' : '') + '</span></span>' +
+              '<span style="flex:1;min-width:0"><b>' + esc(r.display_name || t('Learner', 'متعلم')) + '</b>' + (r.title ? ' <span class="race-chip" style="background:#fff4d6;color:#8a6b00">' + esc(r.title) + '</span>' : '') + '<br><span class="tiny">' + esc(r.level || '') + (r.is_child ? ' · طفل' : '') + '</span></span>' +
               '<span class="race-chip">' + r.week_breaths + ' نَفَس</span>' +
               (r.profile_id === me ? '' : '<button class="btn ghost" data-chl="' + esc(r.profile_id) + '" data-chn="' + esc(r.display_name || 'متعلم') + '" style="min-height:32px;padding:2px 12px;font-size:12px;width:auto;flex:none">تحدى</button>') +
               '</div>';
@@ -13637,6 +13637,7 @@ try {
           '<div style="width:44px;height:44px;margin:4px auto 0;border-radius:50%;background:#fff;border:2px solid var(--hair,#e9ecf3);display:flex;align-items:center;justify-content:center;overflow:hidden">' + raceFace(r.profile_id, 38) + '</div>' +
           '<div style="font-size:11px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.display_name || 'متعلم') + '</div>' +
           '<div style="font-size:9.5px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(stName(r.level)) + '</div>' +
+          (r.title ? '<div style="font-size:9px;font-weight:800;color:#8a6b00;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.title) + '</div>' : '') +
           '<div style="margin-top:4px;height:' + h + 'px;border-radius:10px 10px 0 0;background:linear-gradient(180deg,#0a8a63,rgba(10,138,99,.55));display:flex;align-items:flex-start;justify-content:center;color:#fff;font-size:11px;font-weight:800;padding-top:4px">' + (r.week_breaths || 0) + ' نَفَس</div></div>';
       }
       var rest = sorted.slice(3, 12).map(function (r, i) {
@@ -13644,7 +13645,7 @@ try {
         return '<div class="race-row' + (mine ? ' race-you' : '') + '" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--hair,#e9ecf3)">' +
           '<span class="race-chip" style="min-width:26px;text-align:center">' + (i + 4) + '</span>' +
           '<span class="race-face" style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff">' + raceFace(r.profile_id, 26) + '</span>' +
-          '<span style="flex:1;min-width:0"><b style="font-size:13px">' + esc(r.display_name || 'متعلم') + '</b>' +
+          '<span style="flex:1;min-width:0"><b style="font-size:13px">' + esc(r.display_name || 'متعلم') + '</b>' + (r.title ? ' <span class="race-chip" style="background:#fff4d6;color:#8a6b00">' + esc(r.title) + '</span>' : '') +
           '<br><span class="tiny">' + esc(stName(r.level)) + (r.is_child ? ' · طفل' : '') + '</span></span>' +
           '<span class="race-chip">' + (r.week_breaths || 0) + ' نَفَس</span></div>';
       }).join('');
