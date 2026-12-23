@@ -2935,6 +2935,7 @@ var NAV_ITEMS = [
 function tabs(active) {
   /* المستويات/فيديوهات/اسمع/قراءة كلهم تحت «تعلّم»، وتقدمي جوه حسابي */
   if (active === '/levels' || active === '/videos' || active === '/listen' || active === '/read' || active === '/write' || active === '/dlg' || active === '/practice') active = '/learn';
+  if (active === '/q365') active = '/app';
   if (active === '/progress') active = '/settings';
   return '<nav class="tabbar" aria-label="' + t('Sections', 'الأقسام') + '">' + NAV_ITEMS.map(function (it) {
     var on = active === it[0];
@@ -5420,6 +5421,13 @@ views['/app'] = function (root) {
     '<span class="pill">' + VIDEOS.length + '</span></div>' +
     '<button class="btn ghost" id="b-videos" style="margin-top:12px">' + t('Open the videos', 'افتح الفيديوهات') + '</button></div>' +
 
+    '<div class="card"><div class="row between">' +
+    '<div><h3 style="margin:0">سؤال النهارده</h3>' +
+    '<p class="tiny" style="margin:2px 0 0">سؤال واحد كل يوم، ٣٦٥ سؤال في السنة</p></div>' +
+    '<span class="pill" id="q365-n">—</span></div>' +
+    '<p id="q365-q" style="line-height:1.9;margin:10px 0 0">بجيب سؤال النهارده…</p>' +
+    '<a class="btn ghost" href="#/q365" style="margin-top:12px;display:block;text-align:center">جاوب على سؤال النهارده</a></div>' +
+
     '<div class="card"><h3>' + t('Want to talk?', 'عايز تتكلم؟') + '</h3>' +
     '<div class="stack">' +
     '<a class="btn ghost" href="#/conversation">' + t('Talk with correction', 'محادثة مع تصحيح') + '</a>' +
@@ -5430,6 +5438,7 @@ views['/app'] = function (root) {
     '</div>';
 
   wireInstallBanner();
+  try { paintDailyCard(); } catch (e) {}
   var gOpen = $('#g-open');
   if (gOpen) gOpen.onclick = function () { go('/games'); };
   $('#b-lesson').onclick = function () { go('/lesson/' + lesson.id); };
@@ -6044,6 +6053,97 @@ views['/lchat'] = function (root) {
 /* ============================================================
    15) قراءة ورد
    ============================================================ */
+  /* ============================================================
+     15د) سؤال النهارده: ٣٦٥ سؤال من الداتابيز (content_daily)
+     ============================================================ */
+  var DAILY_API = ((window.CONFIG && CONFIG.SUPABASE_URL) || 'https://muuvevlezkeyvddihula.supabase.co') + '/rest/v1/content_daily';
+  var DAILY_KEY = (window.CONFIG && CONFIG.SUPABASE_ANON_KEY) || 'sb_publishable_8WMTdp5HBnbrwrFIIa9Ueg_otSqB46M';
+  function dayOfYear() {
+    var d = new Date();
+    var start = new Date(d.getFullYear(), 0, 0);
+    var n = Math.floor((d.getTime() - start.getTime()) / 86400000);
+    if (!isFinite(n) || n < 1) n = 1;
+    if (n > 365) n = 365;
+    return n;
+  }
+  function getDaily(n) {
+    return fetch(DAILY_API + '?select=day_no,q_ar,q_en,tag&day_no=eq.' + n, {
+      headers: { apikey: DAILY_KEY, Authorization: 'Bearer ' + DAILY_KEY }
+    }).then(function (r) { return r.json(); }).then(function (a) { return (a && a[0]) || null; });
+  }
+  function paintDailyCard() {
+    var host = document.getElementById('q365-q'), num = document.getElementById('q365-n');
+    if (!host) return;
+    var n = dayOfYear();
+    if (num) num.textContent = '#' + n;
+    getDaily(n).then(function (it) {
+      if (!host.isConnected) return;
+      if (!it) { host.textContent = 'مفيش سؤال لليوم ده.'; return; }
+      host.textContent = it.q_ar;
+      host.setAttribute('style', 'line-height:1.9;margin:10px 0 0');
+    }).catch(function () { if (host.isConnected) host.textContent = 'مش قادر أجيب سؤال النهارده.'; });
+  }
+  window.paintDailyCard = paintDailyCard;
+
+  views['/q365'] = function (root) {
+    if (!S.user) return needLogin(root);
+    var day = dayOfYear();
+    root.innerHTML = '<div class="wrap">' +
+      '<div class="appbar"><span class="brand">سؤال النهارده</span>' + userPill() + '</div>' +
+      tabs('/q365') +
+      '<div class="card"><div class="row between" style="gap:8px">' +
+      '<b style="font-size:15px">سؤال اليوم</b><span class="pill" id="q-num">#' + day + '</span></div>' +
+      '<div id="q-body"><p class="tiny" style="margin:10px 0 0">بجيب السؤال…</p></div>' +
+      '<p class="tiny" style="margin:14px 0 4px">اكتب إجابتك هنا (اختياري — مسودة على الجهاز):</p>' +
+      '<textarea id="q-in" rows="5" style="width:100%;box-sizing:border-box;line-height:1.9;direction:ltr;text-align:start;padding:10px;border:1px solid var(--hair);border-radius:12px;background:var(--card,#fff);color:inherit;font-size:15px;font-family:inherit"></textarea>' +
+      '<div class="row between" style="gap:8px;margin-top:6px"><span class="tiny" id="q-save">مسودة بتتحفظ على الجهاز</span>' +
+      '<span class="tiny" id="q-count">0 كلمة</span></div>' +
+      '<div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost" id="q-prev" style="flex:1">‹ اليوم اللي فات</button>' +
+      '<button class="btn ghost" id="q-next" style="flex:1">اليوم اللي بعده ›</button></div>' +
+      '<button class="btn ghost" id="q-today" style="margin-top:8px">ارجع لسؤال النهارده</button>' +
+      '</div>' +
+      '<div class="card"><p class="muted" style="margin:0">الأسئلة ماشية على أيام السنة: كل يوم سؤال، وبيتكرر تاني السنة الجاية. اكتب ٣–٥ جمل كل مرة، وحتى لو مش عارف كلمة، كمّل ولفّ حولها.</p></div>' +
+      '</div>';
+
+    var cur = day;
+    var body = $('#q-body', root), ta = $('#q-in', root), sv = $('#q-save', root), cn = $('#q-count', root), num = $('#q-num', root);
+
+    function dkey(n) { return 'lisan.q365.' + ((S.user && S.user.id) || 'guest') + '.' + n; }
+    function wcount() {
+      var v = (ta && ta.value || '').trim();
+      if (cn) cn.textContent = (v ? v.split(/\s+/).length : 0) + ' كلمة';
+    }
+    function loadDraft() {
+      if (!ta) return;
+      try { ta.value = localStorage.getItem(dkey(cur)) || ''; } catch (e) { ta.value = ''; }
+      if (sv) sv.textContent = ta.value ? 'مسودة محفوظة — كمّل من مكانك' : 'مسودة بتتحفظ على الجهاز';
+      wcount();
+    }
+    function paint(n) {
+      cur = n;
+      if (num) num.textContent = '#' + n;
+      body.innerHTML = '<p class="tiny" style="margin:10px 0 0">بجيب السؤال…</p>';
+      getDaily(n).then(function (it) {
+        if (!it) { body.innerHTML = '<p class="tiny">مفيش سؤال لليوم ده.</p>'; return; }
+        body.innerHTML = '<p style="line-height:1.95;margin:10px 0 0;font-size:16px">' + esc(it.q_ar) + '</p>' +
+          '<p class="en" style="line-height:1.8;margin:6px 0 0;direction:ltr;text-align:start">' + esc(it.q_en) + '</p>' +
+          (it.tag ? '<p class="tiny" style="margin:8px 0 0">#' + esc(it.tag) + '</p>' : '');
+      }).catch(function () { body.innerHTML = '<p class="tiny">مش قادر أجيب السؤال.</p>'; });
+      loadDraft();
+    }
+    if (ta) {
+      ta.oninput = function () {
+        try { localStorage.setItem(dkey(cur), ta.value); if (sv) sv.textContent = 'اتحفظت ✓'; }
+        catch (e) { if (sv) sv.textContent = 'مش قادر أحفظ المسودة'; }
+        wcount();
+      };
+    }
+    $('#q-prev', root).onclick = function () { paint(cur > 1 ? cur - 1 : 365); };
+    $('#q-next', root).onclick = function () { paint(cur < 365 ? cur + 1 : 1); };
+    $('#q-today', root).onclick = function () { paint(day); };
+    paint(day);
+  };
+
   /* ============================================================
      15ج) حوارات: مواقف حياة حقيقية من الداتابيز (content_dialogue)
      ============================================================ */
