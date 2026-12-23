@@ -8800,7 +8800,7 @@ views['/kidvideo'] = function (root, arg) {
     '</div>' +
     '<div class="card"><h3 style="margin:0 0 4px">' + t('Pick an animal', 'اختار حيوان') + '</h3>' +
     '<p class="tiny" style="margin:0 0 4px">' + t('Tap a picture: the clip jumps to it, says it, and shows it big.', 'دوس على صورة: الكليب بيروح لها، بيقول اسمها، وبيوريها كبيرة.') + '</p>' +
-    '<div class="kw-grid">' + tiles + '</div></div>' +
+    '<div class="kw-grid">' + tiles + '</div>' + '<a class="btn" href="#/kidquiz/' + v.id + '" style="margin-top:10px;display:block;text-align:center">' + t('Exercise: look and choose the word', 'تمرين: بص واختار الكلمة') + '</a>' + '</div>' +
     '</div>';
 
   var vd = root.querySelector('#kv');
@@ -9186,6 +9186,59 @@ function skWritingCheck(key) {
   fb.innerHTML = lines.join('<br>') + '<br><strong>' + (good === lines.length ? 'تمام! الكتابة مظبوطة.' : 'قرّب: صلّح النقط اللي عليها ✗ وابعت تاني.') + '</strong>';
   fb.style.display = 'block';
 }
+
+/* تمرين الأطفال: بص على الصورة واختار الكلمة. بيشتغل على الكلمات اللي ليها صورة بس،
+   وأي كلمة من غير صورة مش بتظهر هنا خالص. */
+views['/kidquiz'] = function (root, arg) {
+  if (!S.user) return needLogin(root);
+  var v = kidVideoById(arg);
+  var wrap = '<div class="wrap">' + appbar(t('Exercise', 'تمرين'), '/kidvideo/' + arg);
+  if (!v) { root.innerHTML = wrap + '<div class="card"><h2>' + t('Not found', 'التمرين مش موجود') + '</h2></div></div>'; return; }
+  var pool = v.words.filter(function (w) { return w && w.thumb; });
+  if (pool.length < 4) {
+    root.innerHTML = wrap + '<div class="card"><h2>' + t('Not enough pictures yet', 'مش كفاية صور لسه') + '</h2>' +
+      '<p class="tiny">' + t('This exercise needs four words with pictures.', 'التمرين ده محتاج ٤ كلمات بصور على الأقل.') + '</p></div></div>';
+    return;
+  }
+  var st = { qs: shuffle(pool.slice()).slice(0, Math.min(8, pool.length)), i: 0, right: 0, answered: false };
+  function renderQ() {
+    if (st.i >= st.qs.length) return renderEnd();
+    var w = st.qs[st.i];
+    var others = shuffle(pool.filter(function (x) { return x.en !== w.en; })).slice(0, 3);
+    var opts = shuffle([w].concat(others));
+    root.innerHTML = wrap +
+      '<div class="card" style="text-align:center">' +
+      '<div class="tiny">' + (st.i + 1) + ' / ' + st.qs.length + '</div>' +
+      '<img src="' + esc(w.thumb) + '" alt="" style="width:100%;max-width:280px;aspect-ratio:1/1;object-fit:contain;margin:8px auto;display:block;background:var(--page2);border-radius:16px" />' +
+      '<p style="margin:0 0 10px;font-weight:800">' + t('What is this?', 'دي إيه؟') + '</p>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+      opts.map(function (o, k) { return '<button class="btn opt" data-k="' + k + '" style="width:100%">' + esc(o.en) + '</button>'; }).join('') +
+      '</div><div id="kq-fb" class="tiny" style="min-height:20px;margin-top:8px"></div></div></div>';
+    $$('.opt', root).forEach(function (b) {
+      b.onclick = function () {
+        if (st.answered) return;
+        st.answered = true;
+        var chosen = opts[Number(b.getAttribute('data-k'))];
+        var ok = chosen && chosen.en === w.en;
+        $$('.opt', root).forEach(function (x) { x.disabled = true; });
+        if (ok) { b.classList.add('correct'); st.right++; } else { b.classList.add('wrong'); }
+        var fb = $('#kq-fb', root);
+        if (fb) fb.innerHTML = ok ? ('✅ ' + esc(w.en) + ' — ' + esc(w.ar)) : ('❌ ' + t('Right answer:', 'الصح:') + ' ' + esc(w.en) + ' — ' + esc(w.ar));
+        setTimeout(function () { st.i++; st.answered = false; renderQ(); }, 1000);
+      };
+    });
+  }
+  function renderEnd() {
+    root.innerHTML = wrap + '<div class="card" style="text-align:center">' +
+      '<h2>' + st.right + ' / ' + st.qs.length + '</h2>' +
+      '<p class="tiny">' + (st.right === st.qs.length ? t('All correct!', 'كلهم صح!') : t('Try again to get them all.', 'جرّب تاني لحد ما يبقوا كلهم صح.')) + '</p>' +
+      '<button class="btn" id="kq-again" style="margin-bottom:8px">' + t('Again', 'تاني') + '</button>' +
+      '<a class="btn" href="#/kidvideo/' + v.id + '">' + t('Back to the clip', 'ارجع للفيديو') + '</a></div></div>';
+    var ag = $('#kq-again', root);
+    if (ag) ag.onclick = function () { st = { qs: shuffle(pool.slice()).slice(0, Math.min(8, pool.length)), i: 0, right: 0, answered: false }; renderQ(); };
+  }
+  renderQ();
+};
 
 /* شريط المصادر: كل مصدر بيعرض مستوياته لوحده، والقفل على مستوى المستوى */
 var VSRC = '';
