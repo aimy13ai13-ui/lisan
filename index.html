@@ -10024,8 +10024,9 @@ views['/pron'] = function (root) {
             st.textContent = '';
             res.innerHTML = '<div style="margin-top:12px;border-top:1px solid var(--hair);padding-top:10px">' +
               '<div class="row between"><b style="font-size:20px">' + pct + '%</b><span class="pill">' + verdict + '</span></div>' +
-              '<div style="margin-top:8px">' + chips + '</div>' +
-              '<p class="tiny" style="margin:8px 0 0;line-height:1.8">سمعت: <span class="en" style="direction:ltr">' + esc(heard) + '</span></p>' +
+              '<div style="margin-top:8px;direction:ltr;text-align:start">' + chips + '</div>' +
+              '<p class="tiny" style="margin:8px 0 0">سمعت:</p>' +
+              '<p class="en" style="direction:ltr;text-align:start;margin:2px 0 0;line-height:1.7">' + esc(heard) + '</p>' +
               '<p class="tiny" style="margin:4px 0 0">الأحمر = كلمة مش واضحة أو ناقصة.</p></div>';
           },
           onError: function (msg) { rb.disabled = false; st.textContent = msg; },
