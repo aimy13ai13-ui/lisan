@@ -18,8 +18,8 @@
 #kv-now b{font-size:26px;line-height:1.1}
 #kv-now span{font-size:18px;opacity:.85}
 /* رفيق الشخصية: تنفّس خفيف، نبض عند اللمس، وفقاعة كلام */
-#cast-mate{position:fixed;inset-inline-start:14px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#cast-mate .cast-face{width:52px;height:52px;border-radius:50%;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.18);animation:castBreath 4.6s ease-in-out infinite}
+#cast-mate{position:fixed;inset-inline-start:10px;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column;align-items:flex-start;gap:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#cast-mate .cast-face{width:44px;height:44px;border-radius:50%;background:var(--brand-soft);display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.18);animation:castBreath 4.6s ease-in-out infinite}
 #cast-mate.pop .cast-face{animation:castPop .45s ease-out}
 #cast-mate .cast-bubble{max-width:min(62vw,260px);background:var(--page2,#fff);color:var(--ink);border:1px solid var(--hair);border-radius:14px;padding:8px 12px;font-size:13px;line-height:1.5;box-shadow:0 8px 24px rgba(0,0,0,.14);opacity:0;transform:translateY(6px)}
 #cast-mate .cast-bubble.in{animation:castBubble .35s ease-out forwards}
@@ -473,6 +473,11 @@ pre.code{background:#0b0e10;color:#dfe7ea;padding:12px;border-radius:var(--r-sm)
 .gloss-tip{position:absolute;z-index:40;transform:translate(-50%,-140%);background:var(--ink);color:var(--page);
   font-size:13px;font-family:var(--font);padding:5px 9px;border-radius:8px;white-space:nowrap;pointer-events:none;}
 .gw{position:relative;}
+.wpop{position:fixed;z-index:9999;max-width:min(78vw,320px);background:#0e1726;color:#fff;border-radius:12px;
+padding:8px 13px;font-size:15px;line-height:1.65;box-shadow:0 8px 26px rgba(0,0,0,.24);direction:rtl;text-align:center;pointer-events:none}
+.wpop:after{content:'';position:absolute;left:50%;margin-left:-6px;border:6px solid transparent}
+.wpop.above:after{bottom:-11px;border-top-color:#0e1726}
+.wpop.below:after{top:-11px;border-bottom-color:#0e1726}
 .gloss-strip{position:sticky;bottom:0;background:var(--page);border:1px solid var(--hair);border-radius:var(--r-sm);
   padding:10px 12px;margin-top:10px;}
 .gloss-chip{display:inline-block;background:var(--page2);border:1px solid var(--hair);border-radius:999px;
@@ -2952,6 +2957,7 @@ var NAV_ITEMS = [
 function tabs(active) {
   /* المستويات/فيديوهات/اسمع/قراءة كلهم تحت «تعلّم»، وتقدمي جوه حسابي */
   if (active === '/levels' || active === '/videos' || active === '/listen' || active === '/read' || active === '/write' || active === '/dlg' || active === '/practice' || active === '/packs' || active === '/scn' || active === '/pron') active = '/learn';
+  if (active === '/review') active = '/learn';
   if (active === '/q365') active = '/app';
   if (active === '/progress') active = '/settings';
   return '<nav class="tabbar" aria-label="' + t('Sections', 'الأقسام') + '">' + NAV_ITEMS.map(function (it) {
@@ -6554,7 +6560,7 @@ views['/lchat'] = function (root) {
             '<div class="row" style="gap:6px;align-items:baseline;direction:ltr;justify-content:flex-start;flex-wrap:nowrap">' +
             '<span class="pill" style="flex:none">' + esc(l.s || '') + '</span>' +
             '<span class="en" style="direction:ltr;text-align:start;line-height:1.7;flex:1 1 auto;min-width:0">' + esc(l.en || '') + '</span></div>' +
-            '<div class="tiny" style="margin-top:2px;line-height:1.8">' + esc(l.ar || '') + '</div></div>';
+            (arLevelOK(it.level) ? '<div class="tiny" style="margin-top:2px;line-height:1.8">' + esc(l.ar || '') + '</div>' : '') + '</div>';
         }).join('');
         hostBody.innerHTML = '<div style="border-top:1px solid var(--hair);margin-top:10px;padding-top:10px">' +
           '<div class="row between" style="gap:8px"><b style="font-size:15px">' + esc(it.title) + '</b>' +
@@ -6563,7 +6569,14 @@ views['/lchat'] = function (root) {
           '<div style="margin-top:8px">' + lines + '</div>' +
           '<button class="btn teal" id="dlq-done" style="margin-top:12px">خلصت الحوار</button></div>';
         var dn = document.getElementById('dlq-done');
-        if (dn) dn.onclick = function () { dn.disabled = true; dn.textContent = 'اتسجل ✓'; done(); };
+        if (dn) dn.onclick = function () {
+          dn.disabled = true;
+          dn.textContent = 'بنسجل…';
+          Promise.resolve(done()).then(function (ok) {
+            if (ok === false) { dn.disabled = false; dn.textContent = 'مش اتسجل — جرّب تاني'; return; }
+            dn.textContent = 'اتسجل ✓';
+          }).catch(function () { dn.disabled = false; dn.textContent = 'مش اتسجل — جرّب تاني'; });
+        };
       });
       qc.mount(qHost);
       qc.load();
@@ -6599,7 +6612,7 @@ views['/lchat'] = function (root) {
         return '<div style="margin:10px 0;padding-inline-start:8px;border-inline-start:2px solid var(--hair)">' +
           '<div class="row" style="gap:6px;align-items:baseline;direction:ltr;justify-content:flex-start;flex-wrap:nowrap"><span class="pill" style="flex:none">' + esc(l.s || '') + '</span>' +
           '<span class="en" style="direction:ltr;text-align:start;line-height:1.7;flex:1 1 auto;min-width:0">' + esc(l.en || '') + '</span></div>' +
-          '<div class="tiny" style="margin-top:2px;line-height:1.8">' + esc(l.ar || '') + '</div></div>';
+          (arLevelOK(it.level) ? '<div class="tiny" style="margin-top:2px;line-height:1.8">' + esc(l.ar || '') + '</div>' : '') + '</div>';
       }).join('');
       var qs = (it.questions || []).map(function (q, i) {
         return '<div style="margin:12px 0"><p style="margin:0 0 4px;line-height:1.8"><b>' + (i + 1) + '.</b> ' + esc(q.q_ar || '') + '</p>' +
@@ -6829,7 +6842,10 @@ var QUEUE = (function () {
           var it = slice[Number(b.getAttribute('data-qopen'))];
           if (!it) return;
           onOpen(it, function () {
-            markDone(kind, it.id).then(function () { doneSet[it.id] = 1; render(); });
+            return markDone(kind, it.id).then(function (ok) {
+              if (ok) { doneSet[it.id] = 1; render(); }
+              return ok;
+            });
           });
         };
       });
@@ -6882,7 +6898,7 @@ views['/read'] = function (root) {
     '<div class="appbar"><span class="brand">قراءة ورد</span>' + userPill() + '</div>' +
     tabs('/read') +
     '<div class="card" id="rd-lib"><h3 style="margin:0 0 6px">مكتبة القراءة</h3>' +
-    '<p class="tiny" style="margin:0 0 8px">نصوص كاملة بالمستوى — تقراها هنا، والترجمة العربية تحت.</p>' +
+    '<p class="tiny" style="margin:0 0 8px">نصوص كاملة بالمستوى — دوس على أي كلمة إنجليزي يطلعلك معناها بالعربي.</p>' +
     '<div id="rd-queue"></div>' +
     '<div id="rd-levels" style="margin-top:12px"><p class="tiny" style="margin:0">بنجيب المكتبة…</p></div>' +
     '<div id="rd-body"></div></div>' +
@@ -6913,9 +6929,10 @@ views['/read'] = function (root) {
         '<div class="row between" style="gap:8px"><b style="font-size:15px">' + esc(it.title) + '</b>' +
         '<span class="pill">' + esc(it.level) + ' · ' + (it.words || 0) + ' كلمة</span></div>' +
         '<p class="en" style="line-height:1.85;margin:10px 0 0;direction:ltr;text-align:start">' + esc(it.text_en) + '</p>' +
-        '<button class="btn ghost" id="rq-tr" style="margin-top:10px">الترجمة العربية</button>' +
-        '<p id="rq-ar" style="display:none;line-height:1.9;margin:10px 0 0">' + esc(it.text_ar || '') + '</p>' +
-        '<button class="btn teal" id="rq-done" style="margin-top:12px">خلصت النص</button></div>';
+        (arLevelOK(it.level) ? '<button class="btn ghost" id="rq-tr" style="margin-top:10px">الترجمة العربية</button>' +
+        '<p id="rq-ar" style="display:none;line-height:1.9;margin:10px 0 0">' + esc(it.text_ar || '') + '</p>' : '') +
+        '<button class="btn teal" id="rq-done" style="margin-top:12px">خلصت النص</button>' +
+        '<p class="tiny" id="rq-err" style="margin:6px 0 0;color:#b42318"></p></div>';
       var tr = document.getElementById('rq-tr');
       if (tr) tr.onclick = function () {
         var a = document.getElementById('rq-ar');
@@ -6927,8 +6944,19 @@ views['/read'] = function (root) {
       if (dn) dn.onclick = function () {
         dn.disabled = true;
         dn.textContent = 'بنسجل…';
-        done();
-        dn.textContent = 'اتسجل ✓';
+        Promise.resolve(done()).then(function (ok) {
+          if (ok === false) {
+            dn.disabled = false;
+            dn.textContent = 'مش اتسجل — جرّب تاني';
+            var er = document.getElementById('rq-err');
+            if (er) er.textContent = 'الحفظ مافيش — اتأكد من النت أو سجّل دخول تاني.';
+            return;
+          }
+          dn.textContent = 'اتسجل ✓';
+        }).catch(function () {
+          dn.disabled = false;
+          dn.textContent = 'مش اتسجل — جرّب تاني';
+        });
       };
     });
     qc.mount(qHost);
@@ -6965,8 +6993,8 @@ views['/read'] = function (root) {
         '<div class="row between" style="gap:8px"><b style="font-size:15px">' + esc(it.title) + '</b>' +
         '<span class="pill">' + esc(it.level) + ' · ' + (it.words || 0) + ' كلمة</span></div>' +
         '<p class="en" style="line-height:1.85;margin:10px 0 0;direction:ltr;text-align:start">' + esc(it.text_en) + '</p>' +
-        '<button class="btn ghost" id="rd-tr" style="margin-top:10px">الترجمة العربية</button>' +
-        '<p id="rd-ar" style="display:none;line-height:1.9;margin:10px 0 0">' + esc(it.text_ar || '') + '</p>' +
+        (arLevelOK(it.level) ? '<button class="btn ghost" id="rd-tr" style="margin-top:10px">الترجمة العربية</button>' +
+        '<p id="rd-ar" style="display:none;line-height:1.9;margin:10px 0 0">' + esc(it.text_ar || '') + '</p>' : '') +
         '</div>';
       var b = $('#rd-tr', root);
       if (b) b.onclick = function () {
@@ -7538,7 +7566,8 @@ views['/settings'] = function (root) {
     '<p class="tiny" id="pc-err" style="margin:8px 0 0"></p></div>' +
     '<button class="btn ghost" id="pc-open" style="margin-top:10px">' + t('Add a child profile', 'ضيف حساب طفل') + '</button>' +
     '</div>' +
-    '<div class="card" id="name-card"><h3 style="margin:0 0 4px">' + t('Your name', 'اسمك') + '</h3>' +
+    '<div class="card" id="name-card"><div class="row between" style="align-items:center;gap:8px"><h3 style="margin:0 0 4px">' + t('Your name', 'اسمك') + '</h3>' +
+    '<button class="pill" id="nm-edit" aria-label="' + t('Edit name', 'عدّل الاسم') + '" style="flex:none;width:auto;min-height:30px;padding:2px 12px;font-size:13px">✎ ' + t('Edit', 'عدّل') + '</button></div>' +
     '<p class="tiny" style="margin:0 0 10px">' + t('This is the name other learners see in the race and the members list.', 'الاسم ده اللي الناس التانية بتشوفه في السباق وقائمة المشتركين.') + '</p>' +
     '<div class="field"><label>' + t('Name', 'الاسم') + '</label><input id="nm-input" maxlength="24" autocomplete="nickname" /></div>' +
     '<div class="row" style="gap:8px;align-items:center"><button class="btn teal" id="nm-save">' + t('Save', 'حفظ') + '</button>' +
@@ -7642,9 +7671,13 @@ views['/settings'] = function (root) {
     if (!inp || !btn) return;
     var pid0 = (S.learner && S.learner.id) || activeId || '';
     inp.value = (S.learner && S.learner.display_name) || '';
+    var ed = $('#nm-edit', root);
+    if (ed) ed.onclick = function () { try { inp.focus(); inp.select(); inp.scrollIntoView({ block: 'center' }); } catch (e) {} };
     btn.onclick = function () {
       var v = (inp.value || '').replace(/\s+/g, ' ').trim().slice(0, 24);
       if (v.length < 2) { if (msg) msg.textContent = 'اكتب اسم من حرفين على الأقل'; return; }
+      if (!/[A-Za-z\u0600-\u06FF]/.test(v)) { if (msg) msg.textContent = 'الاسم لازم فيه حروف، مش أرقام أو رموز بس'; return; }
+      if (/^[0-9٠-٩\s]+$/.test(v)) { if (msg) msg.textContent = 'الاسم مش أرقام'; return; }
       if (!pid0) { if (msg) msg.textContent = 'مفيش حساب شغال'; return; }
       btn.disabled = true; if (msg) msg.textContent = 'بنحفظ…';
       loadSupabase().then(function (c) {
@@ -7655,6 +7688,7 @@ views['/settings'] = function (root) {
         try { if (S.profile) S.profile.display_name = v; } catch (e) {}
         if (msg) msg.textContent = 'تم الحفظ ✓';
         btn.disabled = false;
+        try { if (typeof route === 'function') setTimeout(function () { try { route(); } catch (e) {} }, 500); } catch (e) {}
       }).catch(function (e) {
         if (msg) msg.textContent = 'مش قادر أحفظ: ' + ((e && e.message) || e);
         btn.disabled = false;
@@ -7917,6 +7951,7 @@ function pushGloss(word, ar) {
 function installGloss(host) {
   if (!host || host.getAttribute('data-gloss-on')) return;
   host.setAttribute('data-gloss-on', '1');
+  if (1) return; /* الدوس بقى بيتعامل معاه wpop في installWordTap */
   host.addEventListener('click', function (ev) {
     var el = ev.target && ev.target.closest ? ev.target.closest('[data-w]') : null;
     if (!el) return;
@@ -7935,6 +7970,326 @@ function installGloss(host) {
 
 function wordHelpOn() { try { return localStorage.getItem('lisan.wordhelp') !== '0'; } catch (e) { return true; } }
 function setWordHelp(on) { try { localStorage.setItem('lisan.wordhelp', on ? '1' : '0'); } catch (e) {} }
+/* ============================================================
+   قاموس الكلمات (glossary) + قائمة الحفظ (word_review)
+   ============================================================ */
+var GLOS = { map: null, loading: null };
+var AR_KEEP = ['A0', 'A1', 'A2'];
+function arLevelOK(lv) { return AR_KEEP.indexOf(String(lv || '').toUpperCase()) >= 0; }
+function glossPid() {
+  try {
+    if (S.learner && S.learner.id) return S.learner.id;
+    if (S.user && store.activePid) return store.activePid(S.user.id);
+    if (S.user) return S.user.id;
+  } catch (e) {}
+  return null;
+}
+function glosLoad() {
+  if (GLOS.map) return Promise.resolve(GLOS.map);
+  if (GLOS.loading) return GLOS.loading;
+  GLOS.loading = loadSupabase().then(function (c) {
+    function page(off, acc) {
+      return c.from('glossary').select('word,ar').not('ar', 'is', null).order('word').range(off, off + 999).then(function (res) {
+        var rows = (res && res.data) || [];
+        rows.forEach(function (r) { if (r && r.word && r.ar) acc[r.word] = r.ar; });
+        if (rows.length < 1000) return acc;
+        return page(off + 1000, acc);
+      });
+    }
+    return page(0, {});
+  }).then(function (m) { GLOS.map = m || {}; GLOS.loading = null; return GLOS.map; })
+    .catch(function () { GLOS.map = {}; GLOS.loading = null; return GLOS.map; });
+  return GLOS.loading;
+}
+var IRREG = { ran: 'run', went: 'go', gone: 'go', was: 'be', were: 'be', been: 'be', am: 'be', is: 'be', are: 'be', said: 'say', made: 'make', took: 'take', taken: 'take', came: 'come', got: 'get', gotten: 'get', knew: 'know', known: 'know', thought: 'think', saw: 'see', seen: 'see', found: 'find', gave: 'give', given: 'give', told: 'tell', left: 'leave', felt: 'feel', brought: 'bring', began: 'begin', begun: 'begin', kept: 'keep', held: 'hold', wrote: 'write', written: 'write', stood: 'stand', heard: 'hear', meant: 'mean', met: 'meet', paid: 'pay', sat: 'sit', spoke: 'speak', spoken: 'speak', led: 'lead', grew: 'grow', grown: 'grow', lost: 'lose', fell: 'fall', fallen: 'fall', sent: 'send', built: 'build', understood: 'understand', drew: 'draw', drawn: 'draw', broke: 'break', broken: 'break', spent: 'spend', rose: 'rise', risen: 'rise', drove: 'drive', driven: 'drive', bought: 'buy', wore: 'wear', worn: 'wear', chose: 'choose', chosen: 'choose', ate: 'eat', eaten: 'eat', drank: 'drink', drunk: 'drink', sang: 'sing', sung: 'sing', swam: 'swim', swum: 'swim', taught: 'teach', caught: 'catch', fought: 'fight', slept: 'sleep', threw: 'throw', thrown: 'throw', flew: 'fly', flown: 'fly', woke: 'wake', woken: 'wake', sold: 'sell', won: 'win', children: 'child', people: 'person', men: 'man', women: 'woman', feet: 'foot', teeth: 'tooth', better: 'good', best: 'good', worse: 'bad', worst: 'bad', mice: 'mouse', lives: 'life', knives: 'knife', wives: 'wife' };
+function lemmaCands(w) {
+  var out = [];
+  if (IRREG[w]) out.push(IRREG[w]);
+  function add(x) { if (x && x.length > 1 && out.indexOf(x) < 0) out.push(x); }
+  if (/ies$/.test(w)) add(w.slice(0, -3) + 'y');
+  if (/ves$/.test(w)) { add(w.slice(0, -3) + 'f'); add(w.slice(0, -3) + 'fe'); }
+  if (/es$/.test(w)) add(w.slice(0, -2));
+  if (/s$/.test(w)) add(w.slice(0, -1));
+  if (/ied$/.test(w)) add(w.slice(0, -3) + 'y');
+  if (/ed$/.test(w)) { add(w.slice(0, -2)); add(w.slice(0, -1)); add(w.slice(0, -2).replace(/([b-df-hj-np-tv-z])\1$/, '$1')); }
+  if (/ing$/.test(w)) { add(w.slice(0, -3)); add(w.slice(0, -3) + 'e'); add(w.slice(0, -3).replace(/([b-df-hj-np-tv-z])\1$/, '$1')); }
+  if (/ly$/.test(w)) add(w.slice(0, -2));
+  if (/er$/.test(w)) { add(w.slice(0, -2)); add(w.slice(0, -1)); }
+  if (/est$/.test(w)) { add(w.slice(0, -3)); add(w.slice(0, -2)); }
+  return out;
+}
+function glosLookup(word) {
+  var m = GLOS.map || {};
+  var w = String(word || '').toLowerCase().replace(/[^a-z'\-]/g, '');
+  if (!w) return null;
+  if (m[w]) return { word: w, ar: m[w], lemma: w };
+  var cs = lemmaCands(w);
+  for (var i = 0; i < cs.length; i++) if (m[cs[i]]) return { word: w, ar: m[cs[i]], lemma: cs[i] };
+  return null;
+}
+function wpopHide() { var o = document.getElementById('wpop'); if (o && o.parentNode) o.parentNode.removeChild(o); }
+function wpopShow(rect, ar, word) {
+  wpopHide();
+  var tip = document.createElement('div');
+  tip.id = 'wpop';
+  tip.className = 'wpop';
+  tip.innerHTML = '<b dir="ltr" style="font-weight:700;font-size:13px;opacity:.8">' + esc(word) + '</b><br>' + esc(ar);
+  document.body.appendChild(tip);
+  var w = tip.offsetWidth, h = tip.offsetHeight;
+  var vw = window.innerWidth || document.documentElement.clientWidth;
+  var left = rect.left + rect.width / 2 - w / 2;
+  if (left < 8) left = 8;
+  if (left + w > vw - 8) left = vw - 8 - w;
+  var above = rect.top - h - 12 > 4;
+  var top = above ? (rect.top - h - 10) : (rect.bottom + 10);
+  tip.style.left = Math.round(left) + 'px';
+  tip.style.top = Math.round(top) + 'px';
+  tip.className = 'wpop ' + (above ? 'above' : 'below');
+}
+function wordAtPoint(x, y) {
+  var node = null, off = 0;
+  try {
+    if (document.caretPositionFromPoint) { var p = document.caretPositionFromPoint(x, y); if (p) { node = p.offsetNode; off = p.offset; } }
+    else if (document.caretRangeFromPoint) { var rr = document.caretRangeFromPoint(x, y); if (rr) { node = rr.startContainer; off = rr.startOffset; } }
+  } catch (e) { return null; }
+  if (!node || node.nodeType !== 3) return null;
+  var tx = node.nodeValue || '';
+  if (off > tx.length) off = tx.length;
+  var s = off, e = off;
+  while (s > 0 && /[A-Za-z'\-]/.test(tx.charAt(s - 1))) s--;
+  while (e < tx.length && /[A-Za-z'\-]/.test(tx.charAt(e))) e++;
+  var word = tx.slice(s, e).replace(/^[-']+|[-']+$/g, '');
+  if (!word) return null;
+  var rect = null;
+  try {
+    var rng = document.createRange();
+    rng.setStart(node, s);
+    rng.setEnd(node, e);
+    rect = rng.getBoundingClientRect();
+  } catch (er) {}
+  if (!rect || (!rect.width && !rect.height)) return null;
+  return { word: word, sentence: String(tx).trim().slice(0, 240), rect: rect };
+}
+function noteReview(word, ar, source, sentence) {
+  var pid = glossPid();
+  var w = String(word || '').toLowerCase().replace(/[^a-z'\-]/g, '');
+  if (!pid || !w) return;
+  var hit = glosLookup(w);
+  loadSupabase().then(function (c) {
+    return c.rpc('review_add', {
+      p_profile: pid, p_word: w,
+      p_lemma: (hit && hit.lemma) || null,
+      p_ar: ar || (hit && hit.ar) || null,
+      p_source: source || 'lookup',
+      p_sentence: sentence ? String(sentence).slice(0, 240) : null
+    });
+  }).then(function () { REV.rows = null; }).catch(function () {});
+}
+var REV = { rows: null, loading: null };
+function revLoad(force) {
+  var pid = glossPid();
+  if (!pid) return Promise.resolve([]);
+  if (REV.rows && !force) return Promise.resolve(REV.rows);
+  if (REV.loading && !force) return REV.loading;
+  REV.loading = loadSupabase().then(function (c) {
+    return c.from('word_review').select('word,ar,lemma,source,sentence,hits,correct,wrong,interval_days,next_due').eq('profile_id', pid).order('next_due', { ascending: true }).limit(1000);
+  }).then(function (res) { REV.rows = (res && res.data) || []; REV.loading = null; return REV.rows; })
+    .catch(function () { REV.rows = []; REV.loading = null; return []; });
+  return REV.loading;
+}
+function revDue(rows) {
+  var now = Date.now();
+  return (rows || []).filter(function (r) { return !r.next_due || new Date(r.next_due).getTime() <= now; });
+}
+function wordFromItemId(itemId) {
+  var s = String(itemId || '');
+  if (!s) return '';
+  if (s.indexOf('gloss:') === 0) return s.slice(6);
+  var i = s.lastIndexOf(':');
+  if (i >= 0 && i < s.length - 1) return s.slice(i + 1);
+  try { var v = (typeof VOCAB_INDEX !== 'undefined' && VOCAB_INDEX[s]) || null; if (v && v.en) return v.en; } catch (e) {}
+  return '';
+}
+function installMistakeHook() {
+  if (!store || store.__rwrapped || typeof store.recordAnswer !== 'function') return;
+  var orig = store.recordAnswer;
+  store.__rwrapped = 1;
+  store.recordAnswer = function (userId, itemId, correct, current) {
+    try {
+      if (!correct) {
+        var w = wordFromItemId(itemId);
+        if (w && /^[A-Za-z][A-Za-z'\-]*$/.test(w)) {
+          glosLoad().then(function () { var h = glosLookup(w); noteReview(w, h && h.ar, 'mistake', ''); });
+        }
+      }
+    } catch (e) {}
+    return orig.apply(store, arguments);
+  };
+}
+function installWordTap() {
+  if (window.__wtap) return;
+  window.__wtap = 1;
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    if (t.closest('button, a, input, textarea, select, nav, .tabbar, .appbar, .btn, .option, .pill')) { wpopHide(); return; }
+    var en = t.closest('.en, [data-en]');
+    if (!en) { wpopHide(); return; }
+    var x = ev.clientX, y = ev.clientY;
+    if (!x && !y) { var r0 = en.getBoundingClientRect(); x = r0.left + 6; y = r0.top + 6; }
+    var hitp = wordAtPoint(x, y);
+    if (!hitp) { wpopHide(); return; }
+    glosLoad().then(function () {
+      var hit = glosLookup(hitp.word);
+      if (!hit) {
+        var g = null;
+        try { g = glossFor(hitp.word); } catch (e) {}
+        if (g && g.ar) hit = { word: hitp.word, ar: g.ar, lemma: hitp.word };
+      }
+      if (!hit || !hit.ar) return; /* مش بنطلع رسالة «مش موجودة» — نسكت أحسن */
+      wpopShow(hitp.rect, hit.ar, hitp.word);
+      noteReview(hitp.word, hit.ar, 'lookup', hitp.sentence);
+      try { pushGloss(hitp.word, hit.ar); } catch (e) {}
+      try {
+        var m = tappedMap(), k = 'gloss:' + hitp.word;
+        if (m && !m[k]) { m[k] = { en: hitp.word, ar: hit.ar }; writeLS(tappedKey(), m); }
+      } catch (e) {}
+    });
+  }, true);
+  document.addEventListener('scroll', wpopHide, true);
+}
+views['/review'] = function (root, arg) {
+  if (!S.user) return needLogin(root);
+  root.innerHTML = '<div class="wrap">' +
+    '<div class="appbar"><span class="brand">قائمة الحفظ</span>' + userPill() + '</div>' +
+    tabs('/learn') +
+    '<div id="rv-host"><div class="card"><p class="tiny" style="margin:0">بجيب القائمة…</p></div></div>' +
+    '</div>';
+  var host = document.getElementById('rv-host');
+  function paintList() {
+    revLoad(true).then(function (rows) {
+      var due = revDue(rows);
+      var head = '<div class="card"><div class="row between"><h3 style="margin:0">قائمة الحفظ</h3>' +
+        '<span class="pill">' + rows.length + ' كلمة</span></div>' +
+        '<p class="tiny" style="margin:6px 0 0">' + (rows.length ? ('مستحقة دلوقتي: ' + due.length + ' — أي كلمة تغلط فيها أو تدوس عليها بتتحفظ هنا لوحدها.') : 'لسه فاضية. أي كلمة تغلط فيها أو تدوس عليها في القراية أو الحوار بتتحفظ هنا لوحدها.') + '</p>' +
+        (rows.length ? '<button class="btn teal" id="rv-start" style="margin-top:12px">ابدأ المراجعة</button>' : '') +
+        '</div>';
+      var list = rows.length ? '<div class="card"><h3 style="margin:0 0 8px">الكلمات</h3>' + rows.map(function (r) {
+        return '<div class="row between" style="gap:8px;padding:9px 0;border-bottom:1px solid var(--hair)">' +
+          '<span style="display:flex;flex-direction:column;gap:3px;min-width:0">' +
+          '<b dir="ltr" style="text-align:start;font-size:15px">' + esc(r.word) + '</b>' +
+          '<span class="tiny">' + esc(r.ar || '—') + '</span></span>' +
+          '<span class="pill" style="flex:none">' + (r.source === 'mistake' ? 'غلط' : 'دوسة') + (Number(r.hits) > 1 ? ' · ' + r.hits : '') + '</span>' +
+          '</div>';
+      }).join('') + '</div>' : '';
+      host.innerHTML = head + list;
+      var b = document.getElementById('rv-start');
+      if (b) b.onclick = function () { paintSession(due.length ? due : rows.slice(0, 20)); };
+    });
+  }
+  function paintSession(queue) {
+    var i = 0, known = 0, again = 0;
+    function step() {
+      if (i >= queue.length) {
+        host.innerHTML = '<div class="card"><h3 style="margin:0 0 8px">خلصت المراجعة</h3>' +
+          '<p class="muted" style="margin:0">عرفت ' + known + ' · محتاجة مراجعة ' + again + '</p>' +
+          '<button class="btn ghost" id="rv-back" style="margin-top:12px">رجوع للقائمة</button></div>';
+        var bb = document.getElementById('rv-back');
+        if (bb) bb.onclick = paintList;
+        return;
+      }
+      var r = queue[i];
+      host.innerHTML = '<div class="card">' +
+        '<p class="tiny" style="margin:0 0 6px">' + (i + 1) + ' من ' + queue.length + '</p>' +
+        '<p class="en" dir="ltr" style="text-align:start;font-size:24px;font-weight:700;margin:6px 0 0">' + esc(r.word) + '</p>' +
+        (r.sentence ? '<p class="tiny" dir="ltr" style="margin:8px 0 0;text-align:start;line-height:1.7">' + esc(r.sentence) + '</p>' : '') +
+        '<div id="rv-ans" style="display:none;margin-top:14px"><p style="margin:0;font-size:20px;font-weight:700">' + esc(r.ar || '—') + '</p></div>' +
+        '<button class="btn ghost" id="rv-show" style="margin-top:14px">شوف المعنى</button>' +
+        '<div id="rv-marks" class="row" style="gap:8px;margin-top:12px;display:none">' +
+        '<button class="btn teal" id="rv-know" style="flex:1 1 0;width:auto">أعرفها</button>' +
+        '<button class="btn ghost" id="rv-no" style="flex:1 1 0;width:auto">مش عارفها</button></div>' +
+        '</div>';
+      var show = document.getElementById('rv-show');
+      if (show) show.onclick = function () {
+        document.getElementById('rv-ans').style.display = 'block';
+        document.getElementById('rv-marks').style.display = 'flex';
+        show.style.display = 'none';
+      };
+      function mark(ok) {
+        var pid = glossPid();
+        if (pid) loadSupabase().then(function (c) {
+          return c.rpc('review_answer', { p_profile: pid, p_word: r.word, p_known: ok });
+        }).catch(function () {});
+        if (ok) known++; else again++;
+        i++;
+        step();
+      }
+      var k = document.getElementById('rv-know'), n = document.getElementById('rv-no');
+      if (k) k.onclick = function () { mark(true); };
+      if (n) n.onclick = function () { mark(false); };
+    }
+    step();
+  }
+  paintList();
+};
+(function () {
+  var baseLv = views['/levels'];
+  if (baseLv) {
+    views['/levels'] = function (root, arg) {
+      var r = baseLv(root, arg);
+      try {
+        var w = root.querySelector('.wrap');
+        if (w && !root.querySelector('#to-review')) {
+          w.insertAdjacentHTML('afterbegin',
+            '<div class="card" id="to-review" role="button" tabindex="0" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer">' +
+            '<span><b>قائمة الحفظ</b><br><span class="tiny">الكلمات اللي غلطت فيها أو دوست عليها — ومعاها مراجعة</span></span>' +
+            '<span class="race-chip" id="to-review-n">افتح</span></div>');
+          var card = root.querySelector('#to-review');
+          if (card) {
+            card.onclick = function () { go('/review'); };
+            revLoad().then(function (rows) {
+              var n = document.getElementById('to-review-n');
+              if (n) n.textContent = rows.length ? (revDue(rows).length + ' مستحق') : 'فاضية';
+            });
+          }
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+  var baseSet = views['/settings'];
+  if (baseSet) {
+    views['/settings'] = function (root, arg) {
+      var r = baseSet(root, arg);
+      try {
+        var w = root.querySelector('.wrap');
+        if (w && !root.querySelector('#to-review-s')) {
+          var anchor = root.querySelector('#to-progress');
+          var html = '<div class="card" id="to-review-s" role="button" tabindex="0" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer">' +
+            '<span><b>قائمة الحفظ</b><br><span class="tiny">كلمات غلطت فيها أو دوست عليها</span></span>' +
+            '<span class="race-chip" id="to-review-s-n">افتح</span></div>';
+          if (anchor && anchor.parentNode) anchor.insertAdjacentHTML('afterend', html);
+          else w.insertAdjacentHTML('afterbegin', html);
+          var c2 = root.querySelector('#to-review-s');
+          if (c2) {
+            c2.onclick = function () { go('/review'); };
+            revLoad().then(function (rows) {
+              var n = document.getElementById('to-review-s-n');
+              if (n) n.textContent = rows.length ? (revDue(rows).length + ' مستحق') : 'فاضية';
+            });
+          }
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+})();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', function () { try { installWordTap(); installMistakeHook(); } catch (e) {} });
+} else {
+  try { installWordTap(); installMistakeHook(); } catch (e) {}
+}
+
 
 function knownMap() { return readLS('lisan.known.' + ((S.user && S.user.id) || 'anon'), {}) || {}; }
 function markKnown(id) {
@@ -10023,6 +10378,15 @@ function mountCompanion() {
     d.innerHTML = castCompanionHtml();
     var el = d.firstChild;
     document.body.appendChild(el);
+    try {
+      var hideOn = ['/race', '/settings', '/review', '/exam', '/quiz', '/progress'];
+      var syncMate = function () {
+        var seg = (location.hash || '').replace(/^#/, '').split('/').filter(Boolean)[0] || '';
+        el.style.display = hideOn.indexOf('/' + seg) > -1 ? 'none' : '';
+      };
+      syncMate();
+      window.addEventListener('hashchange', syncMate);
+    } catch (e) {}
     el.addEventListener('click', function () {
       el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
       sayCast('hi');
@@ -14541,7 +14905,7 @@ try {
           (rows.length ? rows.map(function (r) {
             return '<div class="race-row' + (r.profile_id === me ? ' race-you' : '') + '" style="display:flex;align-items:center;gap:8px">' +
               '<span class="race-face" style="flex:none">' + raceFace(r.profile_id, 32) + '</span>' +
-              '<span style="flex:1;min-width:0"><b>' + esc(r.display_name || t('Learner', 'متعلم')) + '</b>' + (r.title ? ' <span class="race-chip" style="background:#fff4d6;color:#8a6b00">' + esc(r.title) + '</span>' : '') + '<br><span class="tiny">' + esc(r.level || '') + (r.is_child ? ' · طفل' : '') + '</span></span>' +
+              '<span style="flex:1;min-width:0"><b>' + esc(r.display_name || t('Learner', 'متعلم')) + '</b>' + (r.title ? ' <span class="race-chip" style="background:#fff4d6;color:#8a6b00">' + esc(r.title) + '</span>' : '') + (r.is_child && r.guardian ? '<br><span class="tiny" style="opacity:.7">ولي الأمر: ' + esc(r.guardian) + '</span>' : '') + '<br><span class="tiny">' + esc(r.level || '') + (r.is_child ? ' · طفل' : '') + '</span></span>' +
               '<span class="race-chip">' + r.week_breaths + ' نَفَس</span>' +
               (r.profile_id === me ? '' : '<button class="btn ghost" data-chl="' + esc(r.profile_id) + '" data-chn="' + esc(r.display_name || 'متعلم') + '" style="min-height:32px;padding:2px 12px;font-size:12px;width:auto;flex:none">تحدى</button>') +
               '</div>';
@@ -14571,8 +14935,9 @@ try {
           var topPx = 30 + i * rowH;
           var mine = r.profile_id === me;
           return '<div class="' + (mine ? 'race-you' : '') + '" style="position:absolute;top:' + topPx + 'px;inset-inline:14px;height:' + (rowH - 6) + 'px">' +
-            '<div style="position:absolute;inset-inline:0;top:32px;height:2px;border-radius:2px;background:var(--hair,#e0e4ec)"></div>' +
-            '<div style="position:absolute;inset-inline-start:0;top:0;font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px">' + esc(r.display_name || 'متعلم') + '</div>' +
+            '<div style="position:absolute;inset-inline:0;top:32px;height:4px;border-radius:2px;background:var(--hair,#e0e4ec)"></div>' +
+            '<div style="position:absolute;right:0;top:32px;height:4px;border-radius:2px;width:' + rightPct + '%;background:' + (mine ? '#0a8a63' : '#9fd8c7') + '"></div>' +
+            '<div style="position:absolute;inset-inline-start:0;top:0;font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px">' + esc(r.display_name || 'متعلم') + ' <span style="opacity:.7;font-weight:800">· ' + (r.week_breaths || 0) + ' نَفَس</span>' + (r.is_child && r.guardian ? ' <span style="opacity:.55;font-weight:600">· ولي الأمر: ' + esc(r.guardian) + '</span>' : '') + '</div>' +
             '<div style="position:absolute;top:15px;right:' + rightPct + '%;width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid ' + (mine ? '#0a8a63' : 'var(--hair,#e9ecf3)') + ';display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.10)">' + raceFace(r.profile_id, 30) + '</div></div>';
         }).join('') + '</div>'
         : '<p class="tiny" style="margin:10px 0 0">مفيش بيانات لسه.</p>';
@@ -14590,7 +14955,7 @@ try {
           '<div style="font-size:22px;line-height:1">' + medal + '</div>' +
           '<div style="width:44px;height:44px;margin:4px auto 0;border-radius:50%;background:#fff;border:2px solid var(--hair,#e9ecf3);display:flex;align-items:center;justify-content:center;overflow:hidden">' + raceFace(r.profile_id, 38) + '</div>' +
           '<div style="font-size:11px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.display_name || 'متعلم') + '</div>' +
-          '<div style="font-size:9.5px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(stName(r.level)) + '</div>' +
+          '<div style="font-size:9.5px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(stName(r.level)) + (r.is_child && r.guardian ? ' · ' + esc(r.guardian) : '') + '</div>' +
           (r.title ? '<div style="font-size:9px;font-weight:800;color:#8a6b00;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.title) + '</div>' : '') +
           '<div style="margin-top:4px;height:' + h + 'px;border-radius:10px 10px 0 0;background:linear-gradient(180deg,#0a8a63,rgba(10,138,99,.55));display:flex;align-items:flex-start;justify-content:center;color:#fff;font-size:11px;font-weight:800;padding-top:4px">' + (r.week_breaths || 0) + ' نَفَس</div></div>';
       }
@@ -14600,7 +14965,7 @@ try {
           '<span class="race-chip" style="min-width:26px;text-align:center">' + (i + 4) + '</span>' +
           '<span class="race-face" style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff">' + raceFace(r.profile_id, 26) + '</span>' +
           '<span style="flex:1;min-width:0"><b style="font-size:13px">' + esc(r.display_name || 'متعلم') + '</b>' + (r.title ? ' <span class="race-chip" style="background:#fff4d6;color:#8a6b00">' + esc(r.title) + '</span>' : '') +
-          '<br><span class="tiny">' + esc(stName(r.level)) + (r.is_child ? ' · طفل' : '') + '</span></span>' +
+          '<br><span class="tiny">' + esc(stName(r.level)) + (r.is_child ? ' · طفل' + (r.guardian ? ' · ولي الأمر: ' + esc(r.guardian) : '') : '') + '</span></span>' +
           '<span class="race-chip">' + (r.week_breaths || 0) + ' نَفَس</span></div>';
       }).join('');
       body.innerHTML = '<div id="pvp-card"></div>' + chalCard() + '<div class="card"><h3 style="margin:0">مسار السباق</h3>' +
