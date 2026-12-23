@@ -5575,6 +5575,20 @@ function examResult(root, d, exam) {
     ? '<p class="tiny" style="margin:8px 0 0">مش متقيّم في الاختبار ده: ' + missSkills.map(skillLabel).join(' · ') + '</p>'
     : '';
   var fixHtml = '', seen = {};
+  /* ملخص المراجعة: كل جزء فشل بيتحوّل لموضوع ومهارة، عشان المتعلم يعرف يراجع إيه */
+  var topicCount = {};
+  failed.forEach(function (s) {
+    var k = (s.skill || 'other') + '|' + (s.title_ar || '');
+    topicCount[k] = (topicCount[k] || 0) + 1;
+  });
+  var reviewLine = '';
+  if (failed.length) {
+    var parts = failed.map(function (s) {
+      return esc(skillLabel(s.skill)) + ': ' + esc(s.title_ar || '');
+    });
+    reviewLine = '<div class="card" style="background:var(--page2)"><b>راجع إيه بالظبط</b>' +
+      '<div class="tiny" style="margin-top:6px">' + parts.join('<br>') + '</div></div>';
+  }
   if (!pass && failed.length) {
     failed.forEach(function (s) {
       (s.source_lessons || []).forEach(function (lid) {
@@ -5593,6 +5607,7 @@ function examResult(root, d, exam) {
     '<div class="appbar"><a class="btn ghost" style="min-height:38px;padding:6px 12px" href="#/levels">‹ المستويات</a>' +
     '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
     '<div class="card" style="text-align:center"><h2 style="margin:0">' + (pass ? 'عدّيت' : 'لسه محتاج محاولة') + '</h2>' +
+    (reviewLine || '') +
     '<p style="font-size:30px;font-weight:800;margin:6px 0 0">' + total + '/' + (exam.items_total || 0) + '</p>' +
     '<p class="tiny" style="margin:2px 0 0">النجاح ' + (exam.pass_mark || 0) + ' · وكل جزء لازم يوصل حده الأدنى</p>' +
     '<div data-award class="tiny" style="margin-top:10px"></div></div>' +
