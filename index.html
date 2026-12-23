@@ -6809,9 +6809,34 @@ var QUEUE = (function () {
       mount: function (el) { host = el; return this; },
       load: function () {
         host.innerHTML = '<p class="tiny" style="margin:0">بجيب الطابور…</p>';
-        return Promise.all([fetchAll(kind, level, kind === 'read' ? 'words.asc' : 'id.asc'), fetchDone(kind)])
-          .then(function (r) { all = r[0] || []; doneSet = r[1] || {}; render(); })
-          .catch(function () { if (host) host.innerHTML = '<p class="tiny" style="margin:0">مش قادر أجيب الطابور دلوقتي.</p>'; });
+        var order = kind === 'read' ? 'words.asc' : 'id.asc';
+        var fallbacks = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+        return Promise.all([fetchAll(kind, level, order), fetchDone(kind)]).then(function (r) {
+          all = r[0] || [];
+          doneSet = r[1] || {};
+          if (all.length) { render(); return; }
+          /* مستوى المستخدم لسه من غير محتوى: بنعرض أقرب مستوى فوقه فيه محتوى */
+          var i = 0;
+          function nextLevel() {
+            if (i >= fallbacks.length) { render(); return; }
+            var lv = fallbacks[i++];
+            if (lv === level) { nextLevel(); return; }
+            return fetchAll(kind, lv, order).then(function (items) {
+              if (items && items.length) {
+                all = items;
+                var note = document.createElement('p');
+                note.className = 'tiny';
+                note.style.margin = '0 0 8px';
+                note.textContent = 'محتوى ' + level + ' لسه مش جاهز، فبنعرض عليك ' + lv + ' — وده أقرب مستوى فيه محتوى.';
+                host.appendChild(note);
+                render();
+                return;
+              }
+              return nextLevel();
+            });
+          }
+          return nextLevel();
+        }).catch(function () { if (host) host.innerHTML = '<p class="tiny" style="margin:0">مش قادر أجيب الطابور دلوقتي.</p>'; });
       }
     };
   }
