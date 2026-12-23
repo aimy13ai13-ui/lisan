@@ -2324,6 +2324,7 @@ var GAME = (function () {
       G.longest = st.longest_streak || 0;
       G.titleId = st.title_id || null;
       G.frameId = st.frame_id || null;
+      try { if (G.frameId) localStorage.setItem('lisan.frame', G.frameId); else localStorage.removeItem('lisan.frame'); } catch (e) {}
       G.catalog = cat;
       G.badges = {};
       mine.forEach(function (b) { G.badges[b.badge_id] = b.awarded_at; });
@@ -2345,7 +2346,7 @@ var GAME = (function () {
     return Promise.all([store.gameState(G.profileId), store.gameMyBadges(G.profileId), store.gameQuests(G.profileId, payloads())])
       .then(function (r) {
         var st = r[0] || {};
-        G.coins = st.coins || 0; G.streak = st.streak_days || 0; G.longest = st.longest_streak || 0; G.titleId = st.title_id || null; G.frameId = st.frame_id || null;
+        G.coins = st.coins || 0; G.streak = st.streak_days || 0; G.longest = st.longest_streak || 0; G.titleId = st.title_id || null; G.frameId = st.frame_id || null; try { if (G.frameId) localStorage.setItem('lisan.frame', G.frameId); else localStorage.removeItem('lisan.frame'); } catch (e) {}
         G.badges = {};
         (r[1] || []).forEach(function (b) { G.badges[b.badge_id] = b.awarded_at; });
         G.quests = (r[2] || []).map(function (q) {
@@ -6099,16 +6100,20 @@ views['/lchat'] = function (root) {
     for (var i = 0; i < FRAMES.length; i++) if (FRAMES[i].id === id) return FRAMES[i].color;
     return '';
   }
-  window.__frameStyle = function () {
+  function curFrame() {
     var cur = null;
     try { cur = (window.GAME && GAME.frameId) || null; } catch (e) {}
+    if (!cur) { try { cur = localStorage.getItem('lisan.frame') || null; } catch (e) {} }
+    return cur;
+  }
+  window.__frameStyle = function () {
+    var cur = curFrame();
     var c = frameColor(cur);
     if (!c) return '';
     return 'box-shadow:0 0 0 3px ' + c + ';border-radius:22px;padding:2px;display:inline-block';
   };
   window.__framesCard = function () {
-    var cur = null;
-    try { cur = (window.GAME && GAME.frameId) || null; } catch (e) {}
+    var cur = curFrame();
     return '<div class="card" id="frame-card"><div class="row between" style="gap:8px">' +
       '<b style="font-size:14px">إطار الشخصية</b><span class="pill">شكل بس — مش تقدم</span></div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">' +
@@ -6139,6 +6144,7 @@ views['/lchat'] = function (root) {
         return c.rpc('buy_frame', { p_frame: f.id, p_price: f.price });
       }).then(function (res) {
         if (res && res.error) throw new Error(res.error.message || 'error');
+        try { localStorage.setItem('lisan.frame', f.id); } catch (e) {}
         location.reload();
       }).catch(function (err) {
         b.removeAttribute('data-busy');
