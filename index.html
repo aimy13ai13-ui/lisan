@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-r';
+var LISAN_BUILD = '2026-12-23-s';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -2911,19 +2911,17 @@ function appbar(title, back) {
 
 /* الشريط السفلي: كل الأقسام الستة ظاهرة مرة واحدة، بأيقونة واسم قصير،
    والقسم اللي انت فيه متحدد بلون وخلفية. مفيش سكرول أفقي ومفيش اسم مقطوع. */
-/* ٧ عناصر بس: اسمع+قراءة مدموجين، تقدمي جوه حسابي، والسباق جديد */
+/* ٥ عناصر: تعلّم بتجمع المستويات/فيديوهات/اسمع/قراءة، وتقدمي جوه حسابي */
 var NAV_ITEMS = [
   ['/app', 'Home', 'الرئيسية', '<path d="M3 10.6 12 3l9 7.6V20a1 1 0 0 1-1 1h-5v-6.5H9V21H4a1 1 0 0 1-1-1z"/>'],
-  ['/levels', 'Levels', 'المستويات', '<path d="M12 3 3 7.5 12 12l9-4.5z"/><path d="M3 12.4 12 17l9-4.6"/><path d="M3 16.9 12 21.5l9-4.6"/>'],
-  ['/videos', 'Videos', 'فيديوهات', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10.5 9 4.5 3-4.5 3z"/>'],
-  ['/practice', 'Practice', 'اسمع', '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14a2 2 0 0 1 2-2h1v6H6a2 2 0 0 1-2-2z"/><path d="M20 14a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2z"/>'],
+  ['/learn', 'Learn', 'تعلّم', '<path d="M12 3 3 7.5 12 12l9-4.5z"/><path d="M3 12.4 12 17l9-4.6"/><path d="M3 16.9 12 21.5l9-4.6"/>'],
+  ['/race', 'Race', 'السباق', '<path d="M6 21V4"/><path d="M6 4h10l-1.4 3.2L16 10.4H6z"/><circle cx="6" cy="4" r="1.1"/>'],
   ['/chat', 'Chat', 'شات', '<path d="M20.5 11.6c0 4-3.8 7.2-8.5 7.2-1 0-2-.15-2.9-.42L4 21l1.3-3.5A6.9 6.9 0 0 1 3.5 11.6c0-4 3.8-7.2 8.5-7.2s8.5 3.2 8.5 7.2z"/>'],
-  ['/settings', 'Account', 'حسابي', '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>'],
-  ['/race', 'Race', 'السباق', '<path d="M6 21V4"/><path d="M6 4h10l-1.4 3.2L16 10.4H6z"/><circle cx="6" cy="4" r="1.1"/>']
+  ['/settings', 'Account', 'حسابي', '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>']
 ];
 function tabs(active) {
-  /* اسمع وقراءة تحت أيقونة واحدة، وتقدمي جوه حسابي */
-  if (active === '/listen' || active === '/read') active = '/practice';
+  /* المستويات/فيديوهات/اسمع/قراءة كلهم تحت «تعلّم»، وتقدمي جوه حسابي */
+  if (active === '/levels' || active === '/videos' || active === '/listen' || active === '/read' || active === '/practice') active = '/learn';
   if (active === '/progress') active = '/settings';
   return '<nav class="tabbar" aria-label="' + t('Sections', 'الأقسام') + '">' + NAV_ITEMS.map(function (it) {
     var on = active === it[0];
@@ -12569,10 +12567,11 @@ try {
     '[data-theme="dark"] .race-chip{background:#17332b;color:#8ee6c6}';
   try { var st = document.createElement('style'); st.id = 'nav-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); } catch (e) {}
 
+  var LEARN_TABS = [['levels', 'المستويات', '/levels'], ['videos', 'فيديوهات', '/videos'], ['listen', 'اسمع', '/listen'], ['read', 'قراءة', '/read']];
   function seg(active) {
-    return '<div class="pr-seg" id="pr-seg">' +
-      '<button data-pr="listen" class="' + (active === 'listen' ? 'on' : '') + '">اسمع</button>' +
-      '<button data-pr="read" class="' + (active === 'read' ? 'on' : '') + '">قراءة</button></div>';
+    return '<div class="pr-seg" id="pr-seg">' + LEARN_TABS.map(function (t) {
+      return '<button data-pr="' + t[0] + '" class="' + (active === t[0] ? 'on' : '') + '">' + t[1] + '</button>';
+    }).join('') + '</div>';
   }
   window.__practiceSeg = seg;
   try {
@@ -12580,12 +12579,16 @@ try {
       var b = ev.target && ev.target.closest && ev.target.closest('[data-pr]');
       if (!b) return;
       ev.preventDefault();
-      go(b.getAttribute('data-pr') === 'read' ? '/read' : '/listen');
+      var k = b.getAttribute('data-pr');
+      var hit = null;
+      for (var i = 0; i < LEARN_TABS.length; i++) if (LEARN_TABS[i][0] === k) hit = LEARN_TABS[i][2];
+      go(hit || '/levels');
     }, true);
   } catch (e) {}
 
   /* الشريط: نفس الصفحة بتابها، والروابط القديمة شغالة */
-  ['/listen', '/read'].forEach(function (path) {
+  var LEARN_PATHS = { '/levels': 'levels', '/videos': 'videos', '/listen': 'listen', '/read': 'read' };
+  Object.keys(LEARN_PATHS).forEach(function (path) {
     var base = views[path];
     if (!base) return;
     views[path] = function (root, arg) {
@@ -12593,7 +12596,7 @@ try {
       try {
         if (!root.querySelector('#pr-seg')) {
           var bar = root.querySelector('.appbar');
-          var html = seg(path === '/read' ? 'read' : 'listen');
+          var html = seg(LEARN_PATHS[path]);
           if (bar) bar.insertAdjacentHTML('afterend', html);
           else {
             var w = root.querySelector('.wrap');
@@ -12604,6 +12607,8 @@ try {
       return r;
     };
   });
+  /* /learn بيفتح على المستويات */
+  views['/learn'] = function (root, arg) { return views['/levels'](root, arg); };
 
   /* تقدمي جوه حسابي */
   var setBase = views['/settings'];
