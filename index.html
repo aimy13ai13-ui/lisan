@@ -6086,16 +6086,40 @@ views['/lchat'] = function (root) {
         return '<li style="margin:6px 0">' + esc(c) + '</li>';
       }).join('');
       hostBody.innerHTML = '<div style="border-top:1px solid var(--hair);margin-top:10px;padding-top:10px">' +
-        '<div class="row between" style="gap:8px"><b style="font-size:15px">' + esc(it.level) + '</b>' +
+        '<div class="row between" style="gap:8px"><b style="font-size:15px">تمرين كتابة</b>' +
         '<span class="pill">' + esc(it.level) + '</span></div>' +
         '<p style="line-height:1.9;margin:10px 0 0">' + esc(it.prompt_ar || '') + '</p>' +
         '<p class="en" style="line-height:1.8;margin:8px 0 0;direction:ltr;text-align:start">' + esc(it.prompt_en || '') + '</p>' +
+        '<p class="tiny" style="margin:12px 0 4px">اكتب إجابتك هنا:</p>' +
+        '<textarea id="wr-in" rows="6" spellcheck="true" autocapitalize="sentences" style="width:100%;box-sizing:border-box;line-height:1.9;direction:ltr;text-align:start;padding:10px;border:1px solid var(--hair);border-radius:12px;background:var(--card,#fff);color:inherit;font-size:15px;font-family:inherit"></textarea>' +
+        '<div class="row between" style="gap:8px;margin-top:6px"><span class="tiny" id="wr-save">مسودة بتتحفظ لوحدها على الجهاز</span>' +
+        '<span class="tiny" id="wr-count">0 كلمة</span></div>' +
         '<button class="btn ghost" id="wr-model" style="margin-top:10px">شوف نموذج الإجابة</button>' +
         '<div id="wr-ans" style="display:none;margin-top:10px">' +
         '<p class="en" style="line-height:1.85;margin:0;direction:ltr;text-align:start">' + esc(it.model_en || '') + '</p>' +
         '<p style="line-height:1.9;margin:8px 0 0">' + esc(it.model_ar || '') + '</p></div>' +
         (cl ? '<p style="margin:14px 0 6px"><b>شيّك على:</b></p><ul style="margin:0;padding-inline-start:20px;line-height:1.8">' + cl + '</ul>' : '') +
         '</div>';
+      var ta = $('#wr-in', root), saved = $('#wr-save', root), cnt = $('#wr-count', root);
+      var dkey = 'lisan.wr.' + ((S.user && S.user.id) || 'guest') + '.' + it.id;
+      function wcount() {
+        var v = (ta && ta.value || '').trim();
+        var n = v ? v.split(/\s+/).length : 0;
+        if (cnt) cnt.textContent = n + ' كلمة';
+        return n;
+      }
+      if (ta) {
+        try { ta.value = localStorage.getItem(dkey) || ''; } catch (e) {}
+        if (ta.value && saved) saved.textContent = 'مسودة محفوظة — كمّل من مكانك';
+        wcount();
+        ta.oninput = function () {
+          try {
+            localStorage.setItem(dkey, ta.value);
+            if (saved) saved.textContent = 'اتحفظت ✓';
+          } catch (e) { if (saved) saved.textContent = 'مش قادر أحفظ المسودة'; }
+          wcount();
+        };
+      }
       var mb = $('#wr-model', root);
       if (mb) mb.onclick = function () {
         var a = $('#wr-ans', root);
