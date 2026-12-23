@@ -1411,6 +1411,13 @@ var store = {
       return r.data;
     });
   },
+  setLearnerLevel: function (id, level) {
+    if (DEMO) return Promise.resolve({ id: id, level: level });
+    return loadSupabase().then(function (c) {
+      return c.from('learner_profiles').update({ level: level })
+        .eq('id', id).select('id,display_name,level,is_child,birth_year').maybeSingle();
+    }).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; });
+  },
   setLearnerAge: function (id, age) {
     var by = new Date().getFullYear() - Number(age);
     var child = Number(age) > 0 && Number(age) < 18;
@@ -2239,7 +2246,7 @@ var GAME = (function () {
 
   /* ---------- المحتوى اللي بيغذي المهام ---------- */
   function todayLesson() {
-    var level = (S.profile && S.profile.level) || 'A1';
+    var level = activeCefr();
     var done = (S.completions || []).map(function (c) { return c.lessonId; });
     return nextLesson(level, done);
   }
@@ -3329,18 +3336,39 @@ views['/placement'] = function (root) {
       '<p class="muted">هنبدأ من الدروس اللي على مستواك، والمراجعة هتفضل تفتكرلك اللي نسيتة.</p>' +
       '<button class="btn teal" id="b-start">يلا نبدأ</button>' +
       '</div></div>';
+    var entryId = COURSE.entryForLevel(level);
+    var fallback = '';
+    if (window.COURSE_SEEDS && !window.COURSE_SEEDS[entryId]) {
+      var near = nearestBuiltLevel(entryId);
+      if (near) {
+        fallback = 'محتوى ' + level + ' لسه مش جاهز عندنا، ففتحنا لك أقرب مستوى تحته فيه محتوى: ' + cefrOf(near) + '.';
+        entryId = near;
+      }
+    }
+    if (fallback) {
+      var noteEl = document.createElement('p');
+      noteEl.className = 'muted';
+      noteEl.style.margin = '8px 0 0';
+      noteEl.textContent = fallback;
+      var cardEl = root.querySelector('.card');
+      if (cardEl) cardEl.appendChild(noteEl);
+    }
     var save = S.user
       ? store.saveProfile(S.user.id, {
         level: level,
-        entry: COURSE.entryForLevel(level),
+        entry: entryId,
         placement: { correct: st.correct, asked: st.asked, held: st.held, stopped_at: st.stoppedAt || null, levels: PLACEMENT_TIERS.length }
       })
       : Promise.resolve(null);
-    save.then(function (p) {
-      if (p) S.profile = p;
-      $('#b-start').onclick = function () { go('/app'); };
+    var saveLearner = (S.user && S.learner && S.learner.id) ? store.setLearnerLevel(S.learner.id, level) : Promise.resolve(null);
+    Promise.all([save, saveLearner]).then(function (r) {
+      if (r[0]) S.profile = r[0];
+      S.profile = Object.assign({}, S.profile || {}, { level: level });
+      if (S.learner && S.learner.id) S.learner = Object.assign({}, S.learner, { level: level });
+      try { COURSE.reset(); } catch (e) {}
+      $('#b-start').onclick = function () { go('/levels'); };
     }).catch(function () {
-      $('#b-start').onclick = function () { go('/app'); };
+      $('#b-start').onclick = function () { go('/levels'); };
     });
   }
 
@@ -3957,7 +3985,41 @@ function levelIdForProfile(p) {
     var a = profileAge(p);
     if (a) { var kid = COURSE.entryForAge(a); if (kid) return kid; }
   }
-  return COURSE.entryForLevel((p && p.level) || 'A0');
+  var want = COURSE.entryForLevel((p && p.level) || 'A0');
+  /* لو مستوى المستخدم ملوش محتوى مبني (زي C2 قبل ما ينزل)، بنفتح أقرب مستوى تحته */
+  if (window.COURSE_SEEDS && !window.COURSE_SEEDS[want]) {
+    var near = nearestBuiltLevel(want);
+    if (near) return near;
+  }
+  return want;
+}
+/* البروفايل الشغال: صف learner_profiles لو موجود، وإلا بروفايل الحساب */
+function activeWho() { return (S.learner && S.learner.id) ? S.learner : (S.profile || {}); }
+/* المستوى الحالي بصيغة CEFR مهما كان محفوظ كـid (b2-1) أو CEFR (B2) */
+function activeCefr() {
+  var w = activeWho();
+  var lv = String((w && w.level) || (S.profile && S.profile.level) || 'A0');
+  if (/^[a-z]{1,2}\d-\d+$/i.test(lv)) { try { return cefrOf(lv); } catch (e) {} }
+  return lv.toUpperCase();
+}
+/* أقرب مستوى تحته فيه محتوى مبني فعلاً */
+function nearestBuiltLevel(id) {
+  var list = (window.COURSE && COURSE.levelMap && COURSE.levelMap.order_adult) || [];
+  var i = list.indexOf(id);
+  if (i < 0) return null;
+  for (var k = i; k >= 0; k--) { if (!window.COURSE_SEEDS || window.COURSE_SEEDS[list[k]]) return list[k]; }
+  return null;
+}
+/* يحفظ المستوى في المكانين (profiles + learner_profiles) ويحدّث الذاكرة */
+function applyLevel(level) {
+  var lv = String(level || 'A0').toUpperCase();
+  S.profile = Object.assign({}, S.profile || {}, { level: lv });
+  if (S.learner && S.learner.id) S.learner = Object.assign({}, S.learner, { level: lv });
+  var jobs = [];
+  try { if (S.user) jobs.push(store.saveProfile(S.user.id, { level: lv }).catch(function () { return null; })); } catch (e) {}
+  try { if (S.learner && S.learner.id) jobs.push(store.setLearnerLevel(S.learner.id, lv).catch(function () { return null; })); } catch (e) {}
+  try { COURSE.reset(); } catch (e) {}
+  return Promise.all(jobs);
 }
 function askChildAge(root) {
   root.innerHTML = '<div class="wrap"><div class="card"><h2>كام سنة؟</h2>' +
@@ -4007,6 +4069,31 @@ function levelPickerCard(who, activeId) {
     '<p class="tiny" style="margin:6px 0 8px">' + t('A level opens when you pass the exam before it. Locked ones stay visible.', 'المستوى بيفتح لما تعدّي امتحان اللي قبله. المقفول بيفضل ظاهر.') + '</p>' +
     '<details open><summary style="cursor:pointer;font-weight:700">' + t('Show all levels', 'اعرض المستويات كلها') + '</summary>' +
     '<div style="margin-top:8px;max-height:420px;overflow:auto">' + rows + '</div></details></div>';
+}
+
+/* بطاقة «مستواي»: بتقول المستوى الحالي، وبتسمح بالنزول لمستوى أقل، وإعادة اختبار تحديد المستوى */
+function levelControlCard(who, activeId) {
+  var cur = activeCefr();
+  var list = trackLevels(who);
+  var seen = {}, opts = [];
+  list.forEach(function (x) {
+    var c = String(x.cefr || '').toUpperCase();
+    if (!c || seen[c]) return;
+    seen[c] = 1;
+    opts.push(c);
+  });
+  var curIdx = opts.indexOf(cur);
+  var lower = opts.filter(function (c, i) { return curIdx < 0 ? true : i < curIdx; });
+  var rows = lower.map(function (c) {
+    return '<button class="btn ghost" data-downlvl="' + esc(c) + '" style="text-align:start;margin:0 0 6px">' +
+      esc(c) + ' · ' + esc(levelLabel(c)) + '</button>';
+  }).join('');
+  return '<div class="card"><div class="row between"><h3 style="margin:0">مستواي</h3>' +
+    '<span class="pill">' + esc(cur) + '</span></div>' +
+    '<p class="tiny" style="margin:6px 0 0;line-height:1.8">المحتوى بيفتح على مستواك ده. لو حاسس إنه صعب، انزل مستوى بزرار تحت، وتقدر تعيد اختبار تحديد المستوى في أي وقت.</p>' +
+    (rows ? '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">نزّل مستواي</summary><div style="margin-top:8px">' + rows + '</div></details>'
+          : '<p class="tiny" style="margin:10px 0 0">إنت على أول مستوى، مفيش تحت منه حاجة.</p>') +
+    '<button class="btn ghost" id="b-replace" style="margin-top:10px">عيد اختبار تحديد المستوى</button></div>';
 }
 
 views['/levels'] = function (root) {
@@ -4106,6 +4193,7 @@ views['/levels'] = function (root) {
       (L.can_do_ar ? '<p class="tiny" style="margin:10px 0 0">' + esc(L.can_do_ar) + '</p>' : '') +
       '</div>' +
       levelShelfCard(d) +
+      levelControlCard(who, wantId) +
       levelPickerCard(who, wantId) +
       stagesHtml +
       '<div class="card"><div class="row between"><h3 style="margin:0">' + esc((lvlExam && lvlExam.title_ar) || 'اختبار المستوى') + '</h3>' +
@@ -4122,6 +4210,16 @@ views['/levels'] = function (root) {
     if (exLocked) exLocked.onclick = function () {
       toast(t('Locked: pass all three stage exams first.', 'مقفول: عدّي امتحانات المراحل التلاتة الأول.'));
     };
+    var repl = root.querySelector('#b-replace');
+    if (repl) repl.onclick = function () { go('/placement'); };
+    Array.prototype.forEach.call(root.querySelectorAll('[data-downlvl]'), function (b) {
+      b.onclick = function () {
+        var lv = b.getAttribute('data-downlvl');
+        b.disabled = true;
+        b.textContent = 'بنغيّر…';
+        applyLevel(lv).then(function () { toast('مستواك بقى ' + lv); go('/levels'); });
+      };
+    });
     Array.prototype.forEach.call(root.querySelectorAll('[data-setlvl]'), function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-setlvl');
@@ -4129,10 +4227,7 @@ views['/levels'] = function (root) {
           toast(t('Locked: pass the exam of the level before it first.', 'مقفول: عدّي امتحان المستوى اللي قبله الأول.'));
           return;
         }
-        S.profile = Object.assign({}, S.profile || {}, { level: id });
-        if (S.learner) S.learner = Object.assign({}, S.learner, { level: id });
-        try { if (S.user) store.saveProfile(S.user.id, { level: id }).catch(function () {}); } catch (e) {}
-        COURSE.reset();
+        applyLevel(id);
         go('/levels');
       };
     });
@@ -5468,7 +5563,7 @@ views['/app'] = function (root) {
   var gOpen = $('#g-open');
   if (gOpen) gOpen.onclick = function () { go('/games'); };
   $('#b-lesson').onclick = function () { go('/lesson/' + lesson.id); };
-  COURSE.load().then(function (d) {
+  COURSE.load(levelIdForProfile(activeWho())).then(function (d) {
     var l = COURSE.nextLesson();
     var card = $('#today-card');
     if (!l || !card) return;
@@ -5769,7 +5864,7 @@ function levelChatContext(level) {
 
 function chatScreen(root, cfg) {
   if (!S.user) return needLogin(root);
-  var level = cefrOf((S.profile && S.profile.level) || 'A1');
+  var level = activeCefr();
   var lesson = nextLesson(level, S.completions.map(function (c) { return c.lessonId; }));
   var topic = cfg.useTopic ? lesson.title : '';
   /* كل مستوى ليه محادثته: تاريخ لوحده، ومفتاحه فيه المستوى */
@@ -5973,7 +6068,7 @@ views['/lchat'] = function (root) {
   (lesson.steps || []).forEach(function (st) {
     (st.items || []).forEach(function (it) { if (it && it.en) words.push(it.en + ' = ' + (it.ar || '')); });
   });
-  var level = (S.profile && S.profile.level) || 'A1';
+  var level = activeCefr();
   var pid = (S.learner && S.learner.id) || S.user.id;
   var key = 'lisan.lchat.' + pid + '.' + lid;
   var msgs = [];
@@ -6461,7 +6556,7 @@ views['/lchat'] = function (root) {
 
 views['/read'] = function (root) {
   if (!S.user) return needLogin(root);
-  var level = (S.profile && S.profile.level) || 'A1';
+  var level = activeCefr();
   var lesson = nextLesson(level, S.completions.map(function (c) { return c.lessonId; }));
   var r = lesson.read || {};
   var level2 = level;
