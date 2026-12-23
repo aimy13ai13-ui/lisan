@@ -13274,6 +13274,59 @@ try {
     };
   }
 
+  /* التحدي المخصص: مدة يختارها المستخدم وهدف أنفاس، بيتحفظ على الجهاز */
+  var CHAL_KEY = 'lisan.challenge';
+  function chalDayKey(d) {
+    d = d || new Date();
+    var m = d.getMonth() + 1, x = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (x < 10 ? '0' + x : x);
+  }
+  function chalRead() {
+    try { var c = JSON.parse(localStorage.getItem(CHAL_KEY) || 'null'); return (c && c.start && c.days) ? c : null; } catch (e) { return null; }
+  }
+  function chalWrite(c) {
+    try { if (c) localStorage.setItem(CHAL_KEY, JSON.stringify(c)); else localStorage.removeItem(CHAL_KEY); } catch (e) {}
+  }
+  function chalProgress(c) {
+    var days = [];
+    try { days = JSON.parse(localStorage.getItem('lisan.activityDays') || '[]') || []; } catch (e) { days = []; }
+    var start = new Date(c.start + 'T00:00:00');
+    var end = new Date(start.getTime()); end.setDate(end.getDate() + (c.days - 1));
+    var endKey = chalDayKey(end);
+    var got = days.filter(function (d) { return d >= c.start && d <= endKey; }).length;
+    var todayKey = chalDayKey();
+    var left = Math.round((end - new Date(todayKey + 'T00:00:00')) / 86400000) + 1;
+    return { got: got, target: c.target, left: Math.max(0, left), done: got >= c.target, over: todayKey > endKey };
+  }
+  function chalCard() {
+    var c = chalRead();
+    if (!c) {
+      return '<div class="card"><h3 style="margin:0">تحدي مخصص</h3>' +
+        '<p class="tiny" style="margin:4px 0 8px">اختار مدة وهدف أنفاس، والتحدي بيمشي من النهارده.</p>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px" id="ch-days">' +
+        [3, 7, 14, 30].map(function (n, i) {
+          return '<button class="btn ghost" data-chd="' + n + '" style="min-height:36px;padding:4px 12px' + (i === 1 ? ';border-color:#0a8a63;color:#0a8a63' : '') + '">' + n + ' يوم</button>';
+        }).join('') + '</div>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px" id="ch-target">' +
+        [3, 5, 7, 10].map(function (n, i) {
+          return '<button class="btn ghost" data-cht="' + n + '" style="min-height:36px;padding:4px 12px' + (i === 1 ? ';border-color:#0a8a63;color:#0a8a63' : '') + '">' + n + ' أنفاس</button>';
+        }).join('') + '</div>' +
+        '<button class="btn teal" id="ch-start" style="width:100%">ابدأ التحدي</button></div>';
+    }
+    var p = chalProgress(c);
+    var pct = Math.min(100, Math.round(100 * p.got / Math.max(1, p.target)));
+    var state = p.done ? 'خلصت التحدي ✓' : (p.over ? 'خلص الوقت' : 'فاضل ' + p.left + ' يوم');
+    return '<div class="card"><div class="row between" style="gap:8px">' +
+      '<b style="font-size:15px">تحدي ' + c.days + ' يوم</b>' +
+      '<span class="pill">' + state + '</span></div>' +
+      '<p style="margin:8px 0 4px;font-size:14px">' + p.got + ' من ' + p.target + ' أنفاس</p>' +
+      '<div style="height:10px;border-radius:99px;background:var(--hair,#e9ecf3);overflow:hidden">' +
+      '<div style="height:100%;width:' + pct + '%;background:#0a8a63"></div></div>' +
+      '<p class="tiny" style="margin:6px 0 0">بدأ ' + c.start + ' · النَفَس = يوم فيه نشاط</p>' +
+      '<button class="btn ghost" id="ch-cancel" style="margin-top:10px">ألغِ التحدي</button></div>';
+  }
+  window.__chalCard = chalCard;
+
   /* شاشة السباق */
   views['/race'] = function (root) {
     if (!S.user) return needLogin(root);
@@ -13304,21 +13357,22 @@ try {
       }
       function pctOf(r) { return top ? Math.round(100 * (r.week_breaths || 0) / top) : 0; }
       var racers = sorted.slice(0, 8);
-      var rowH = 38;
-      var courseH = 26 + racers.length * rowH + 8;
-      var course = racers.length ? '<div style="position:relative;height:' + courseH + 'px;margin-top:10px;border-radius:16px;background:linear-gradient(180deg,var(--brand-soft,#e9f6f2),rgba(0,0,0,.02));border:1px solid var(--hair,#e9ecf3);overflow:hidden">' +
-        '<div style="position:absolute;inset-block:0;inset-inline-start:0;width:3px;background:var(--hair,#e9ecf3)"></div>' +
-        '<div style="position:absolute;inset-block:0;inset-inline-end:0;width:4px;background:repeating-linear-gradient(180deg,#0a8a63 0 8px,#fff 8px 16px)"></div>' +
-        '<div style="position:absolute;inset-inline-end:7px;bottom:4px;font-size:10.5px;font-weight:800;color:#0a8a63">النهاية</div>' +
-        '<div style="position:absolute;inset-inline-start:7px;bottom:4px;font-size:10.5px;font-weight:800;opacity:.55">البداية</div>' +
-        racers.map(function (r, i) {
+      var rowH = 44;
+      var trackN = Math.min(6, racers.length);
+      var courseH = 34 + trackN * rowH + 6;
+      var course = racers.length ? '<div style="position:relative;height:' + courseH + 'px;border-radius:16px;background:linear-gradient(180deg,var(--brand-soft,#e9f6f2),rgba(0,0,0,.02));border:1px solid var(--hair,#e9ecf3);overflow:hidden">' +
+        '<div style="position:absolute;inset-block:0;inset-inline-end:12px;width:4px;background:repeating-linear-gradient(180deg,#0a8a63 0 8px,#fff 8px 16px)"></div>' +
+        '<div style="position:absolute;inset-inline-end:20px;top:6px;font-size:10.5px;font-weight:800;color:#0a8a63">النهاية</div>' +
+        '<div style="position:absolute;inset-inline-start:14px;top:6px;font-size:10.5px;font-weight:800;opacity:.55">البداية</div>' +
+        racers.slice(0, trackN).map(function (r, i) {
           var pct = pctOf(r);
-          var rightPct = Math.min(68, Math.max(2, pct * 0.66));
-          var topPx = 20 + i * rowH;
+          var rightPct = Math.min(74, Math.max(2, pct * 0.72));
+          var topPx = 30 + i * rowH;
           var mine = r.profile_id === me;
-          return '<div class="' + (mine ? 'race-you' : '') + '" style="position:absolute;top:' + topPx + 'px;right:' + rightPct + '%;width:84px;text-align:center">' +
-            '<div style="font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:84px;margin:0 auto">' + esc(r.display_name || 'متعلم') + '</div>' +
-            '<div style="width:26px;height:26px;margin:1px auto 0;border-radius:50%;background:#fff;border:2px solid ' + (mine ? '#0a8a63' : 'var(--hair,#e9ecf3)') + ';display:flex;align-items:center;justify-content:center;overflow:hidden">' + raceFace(r.profile_id, 22) + '</div></div>';
+          return '<div class="' + (mine ? 'race-you' : '') + '" style="position:absolute;top:' + topPx + 'px;inset-inline:14px;height:' + (rowH - 6) + 'px">' +
+            '<div style="position:absolute;inset-inline:0;top:26px;height:2px;border-radius:2px;background:var(--hair,#e0e4ec)"></div>' +
+            '<div style="position:absolute;inset-inline-start:0;top:0;font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px">' + esc(r.display_name || 'متعلم') + '</div>' +
+            '<div style="position:absolute;top:9px;right:' + rightPct + '%;width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid ' + (mine ? '#0a8a63' : 'var(--hair,#e9ecf3)') + ';display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.10)">' + raceFace(r.profile_id, 30) + '</div></div>';
         }).join('') + '</div>'
         : '<p class="tiny" style="margin:10px 0 0">مفيش بيانات لسه.</p>';
       function podiumCol(r, place, h) {
@@ -13347,7 +13401,7 @@ try {
           '<br><span class="tiny">' + esc(stName(r.level)) + (r.is_child ? ' · طفل' : '') + '</span></span>' +
           '<span class="race-chip">' + (r.week_breaths || 0) + ' نَفَس</span></div>';
       }).join('');
-      body.innerHTML = '<div class="card"><h3 style="margin:0">مسار السباق</h3>' +
+      body.innerHTML = chalCard() + '<div class="card"><h3 style="margin:0">مسار السباق</h3>' +
         '<p class="tiny" style="margin:4px 0 0">من الأحد للأحد · التقدم بالأنفاس · أعلى أنفاس = أقرب لخط النهاية.</p>' +
         course + '</div>' +
         '<div class="card"><h3 style="margin:0">المنصات</h3>' +
@@ -13356,6 +13410,37 @@ try {
           podiumCol(sorted[1], 2, 52) + podiumCol(sorted[0], 1, 72) + podiumCol(sorted[2], 3, 40) + '</div>' : '') +
         (rest ? '<p style="margin:16px 0 4px"><b>باقي الترتيب</b></p>' + rest : '') +
         (!sorted.length ? '<p class="tiny">مفيش بيانات لسه.</p>' : '') + '</div>';
+      bindChal();
+    }
+    var chalDays = 7, chalTarget = 5;
+    function bindChal() {
+      try {
+        Array.prototype.forEach.call(root.querySelectorAll('[data-chd]'), function (b) {
+          b.onclick = function () {
+            chalDays = Number(b.getAttribute('data-chd'));
+            Array.prototype.forEach.call(root.querySelectorAll('[data-chd]'), function (x) {
+              x.style.borderColor = ''; x.style.color = '';
+            });
+            b.style.borderColor = '#0a8a63'; b.style.color = '#0a8a63';
+          };
+        });
+        Array.prototype.forEach.call(root.querySelectorAll('[data-cht]'), function (b) {
+          b.onclick = function () {
+            chalTarget = Number(b.getAttribute('data-cht'));
+            Array.prototype.forEach.call(root.querySelectorAll('[data-cht]'), function (x) {
+              x.style.borderColor = ''; x.style.color = '';
+            });
+            b.style.borderColor = '#0a8a63'; b.style.color = '#0a8a63';
+          };
+        });
+        var st = root.querySelector('#ch-start');
+        if (st) st.onclick = function () {
+          chalWrite({ start: chalDayKey(), days: chalDays, target: chalTarget });
+          paint('race', rows);
+        };
+        var cc = root.querySelector('#ch-cancel');
+        if (cc) cc.onclick = function () { chalWrite(null); paint('race', rows); };
+      } catch (e) {}
     }
     var rows = [];
     loadSupabase().then(function (c) { return c.rpc('public_standings'); }).then(function (res) {
