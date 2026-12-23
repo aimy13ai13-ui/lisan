@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-x';
+var LISAN_BUILD = '2026-12-23-y';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -7459,7 +7459,13 @@ function freeSourcesHtml() {
   }
   function levelBlock(lv, title, extra) {
     /* القفل على مستوى المستوى: المستوى الأعلى بيبان مقفول هنا كمان، مش بس في الكروت */
-    if (lvRank(lv) > lvRank(myLevel())) {
+    var _srcFloor = (function () {
+      var ranks = LEVEL_ORDER.filter(function (l) {
+        return (VOA_VIDEOS[l] || []).length || (BC_LESSONS[l] || []).length;
+      }).map(lvRank).sort(function (a, b) { return a - b; });
+      return ranks.length ? ranks[0] : 0;
+    })();
+    if (lvRank(lv) > Math.max(lvRank(myLevel()), _srcFloor)) {
       var lockedCount = (VOA_VIDEOS[lv] || []).length + (BC_LESSONS[lv] || []).length;
       return '<div style="margin-top:8px;padding:10px 2px;border-bottom:1px solid var(--hair);opacity:.6" ' +
         'data-lock="المستوى ' + esc(lv) + ' مقفول — عدّي اختبار مستوى ' + esc(LEVEL_ORDER[lvRank(lv) - 1] || 'A1') + ' الأول">' +
