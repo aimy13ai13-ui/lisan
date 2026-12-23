@@ -9257,24 +9257,29 @@ views['/listening'] = function (root) {
       function renderQ() {
         if (st.i >= rows.length) return renderEnd();
         var it = rows[st.i];
-        var opts = it.options || [];
+        /* بنخلط الاختيارات كل مرة، عشان الإجابة الصح ما تبقاش دايماً الأولانية */
+        var opts = shuffle((it.options || []).map(function (txt, k) {
+          return { txt: txt, right: k === Number(it.answer) };
+        }));
         root.innerHTML = wrap + '<div class="card">' +
           '<div class="tiny">' + t('Item ' + (st.i + 1) + ' of ' + rows.length, 'وحدة ' + (st.i + 1) + ' من ' + rows.length) + ' · ' + esc(it.level) + '</div>' +
           '<audio id="lis-a" controls preload="auto" src="' + esc(it.audio_url) + '" style="width:100%;margin:8px 0"></audio>' +
           '<p style="font-weight:800;margin:6px 0 10px">' + esc(it.q_ar) + '</p>' +
           '<div style="display:grid;gap:8px">' +
-          opts.map(function (o, k) { return '<button class="btn opt" data-k="' + k + '" style="width:100%">' + esc(o) + '</button>'; }).join('') +
+          opts.map(function (o, k) { return '<button class="btn opt" data-k="' + k + '" style="width:100%">' + esc(o.txt) + '</button>'; }).join('') +
           '</div><div id="lis-fb" class="tiny" style="min-height:22px;margin-top:8px"></div></div></div>';
         $$('.opt', root).forEach(function (b) {
           b.onclick = function () {
             if (st.answered) return;
             st.answered = true;
             var k = Number(b.getAttribute('data-k'));
-            var ok = k === Number(it.answer);
+            var ok = !!(opts[k] && opts[k].right);
             $$('.opt', root).forEach(function (x) { x.disabled = true; });
             if (ok) { b.classList.add('correct'); st.right++; } else { b.classList.add('wrong'); }
             var fb = $('#lis-fb', root);
-            if (fb) fb.innerHTML = ok ? '✅' : ('❌ ' + t('Right answer:', 'الصح:') + ' ' + esc(opts[Number(it.answer)]));
+            var rightTxt = '';
+            opts.forEach(function (o) { if (o.right) rightTxt = o.txt; });
+            if (fb) fb.innerHTML = ok ? '✅' : ('❌ ' + t('Right answer:', 'الصح:') + ' ' + esc(rightTxt));
             setTimeout(function () { st.i++; st.answered = false; renderQ(); }, 900);
           };
         });
