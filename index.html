@@ -14905,7 +14905,7 @@ try {
           (rows.length ? rows.map(function (r) {
             return '<div class="race-row' + (r.profile_id === me ? ' race-you' : '') + '" style="display:flex;align-items:center;gap:8px">' +
               '<span class="race-face" style="flex:none">' + raceFace(r.profile_id, 32) + '</span>' +
-              '<span style="flex:1;min-width:0"><b>' + esc(r.display_name || t('Learner', 'متعلم')) + '</b>' + (r.title ? ' <span class="race-chip" style="background:#fff4d6;color:#8a6b00">' + esc(r.title) + '</span>' : '') + (r.is_child && r.guardian ? '<br><span class="tiny" style="opacity:.7">ولي الأمر: ' + esc(r.guardian) + '</span>' : '') + '<br><span class="tiny">' + esc(r.level || '') + (r.is_child ? ' · طفل' : '') + '</span></span>' +
+              '<span style="flex:1;min-width:0"><b>' + esc(r.display_name || t('Learner', 'متعلم')) + '</b>' + (r.title ? ' <span class="race-chip" style="background:#fff4d6;color:#8a6b00">' + esc(r.title) + '</span>' : '') + (r.is_child && r.guardian ? '<br><span class="tiny" style="opacity:.7">ولي الأمر: <span dir="ltr" style="unicode-bidi:isolate">' + esc(r.guardian) + '</span></span>' : '') + '<br><span class="tiny">' + esc(r.level || '') + (r.is_child ? ' · طفل' : '') + '</span></span>' +
               '<span class="race-chip">' + r.week_breaths + ' نَفَس</span>' +
               (r.profile_id === me ? '' : '<button class="btn ghost" data-chl="' + esc(r.profile_id) + '" data-chn="' + esc(r.display_name || 'متعلم') + '" style="min-height:32px;padding:2px 12px;font-size:12px;width:auto;flex:none">تحدى</button>') +
               '</div>';
@@ -14922,7 +14922,7 @@ try {
       }
       function pctOf(r) { return top ? Math.round(100 * (r.week_breaths || 0) / top) : 0; }
       var racers = sorted;
-      var rowH = 58;
+      var rowH = 68;
       var trackN = racers.length;
       var courseH = 34 + trackN * rowH + 10;
       var course = racers.length ? '<div style="position:relative;height:' + courseH + 'px;border-radius:16px;background:linear-gradient(180deg,var(--brand-soft,#e9f6f2),rgba(0,0,0,.02));border:1px solid var(--hair,#e9ecf3);overflow:hidden">' +
@@ -14940,7 +14940,7 @@ try {
             '<div style="position:absolute;inset-inline-start:0;top:-2px;max-width:190px;line-height:1.25">' +
             '<span style="font-size:10.5px;font-weight:700;white-space:nowrap">' + esc(r.display_name || 'متعلم') + ' <span style="opacity:.7;font-weight:800">· ' + (r.week_breaths || 0) + ' نَفَس</span></span></div>' +
             '<div style="position:absolute;top:13px;right:' + rightPct + '%;width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid ' + (mine ? '#0a8a63' : 'var(--hair,#e9ecf3)') + ';display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.10)">' + raceFace(r.profile_id, 30) + '</div>' +
-            (r.is_child && r.guardian ? '<div class="gd-line" dir="rtl" style="position:absolute;inset-inline:0;top:41px;font-size:9.5px;line-height:1.2;opacity:.62;font-weight:600;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ولي الأمر: ' + esc(r.guardian) + '</div>' : '') + '</div>';
+            (r.is_child && r.guardian ? '<div class="gd-line" dir="rtl" style="position:absolute;inset-inline:0;top:40px;font-size:9.5px;line-height:1.25;opacity:.62;font-weight:600;text-align:start;white-space:normal;overflow-wrap:anywhere">ولي الأمر: <span dir="ltr" style="unicode-bidi:isolate">' + esc(r.guardian) + '</span></div>' : '') + '</div>';
         }).join('') + '</div>'
         : '<p class="tiny" style="margin:10px 0 0">مفيش بيانات لسه.</p>';
       function podiumCol(r, place, h) {
@@ -14957,7 +14957,7 @@ try {
           '<div style="font-size:22px;line-height:1">' + medal + '</div>' +
           '<div style="width:44px;height:44px;margin:4px auto 0;border-radius:50%;background:#fff;border:2px solid var(--hair,#e9ecf3);display:flex;align-items:center;justify-content:center;overflow:hidden">' + raceFace(r.profile_id, 38) + '</div>' +
           '<div style="font-size:11px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.display_name || 'متعلم') + '</div>' +
-          '<div style="font-size:9.5px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.level || '') + (r.is_child && r.guardian ? ' · ' + esc(r.guardian) : '') + '</div>' +
+          '<div style="font-size:9.5px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.level || '') + (r.is_child && r.guardian ? ' · <span dir="ltr" style="unicode-bidi:isolate">' + esc(r.guardian) + '</span>' : '') + '</div>' +
           (r.title ? '<div style="font-size:9px;font-weight:800;color:#8a6b00;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.title) + '</div>' : '') +
           '<div style="margin-top:4px;height:' + h + 'px;border-radius:10px 10px 0 0;background:linear-gradient(180deg,#0a8a63,rgba(10,138,99,.55));display:flex;align-items:flex-start;justify-content:center;color:#fff;font-size:11px;font-weight:800;padding-top:4px">' + (r.week_breaths || 0) + ' نَفَس</div></div>';
       }
@@ -14967,7 +14967,7 @@ try {
           '<span class="race-chip" style="min-width:26px;text-align:center">' + (i + 4) + '</span>' +
           '<span class="race-face" style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff">' + raceFace(r.profile_id, 26) + '</span>' +
           '<span style="flex:1;min-width:0"><b style="font-size:13px">' + esc(r.display_name || 'متعلم') + '</b>' + (r.title ? ' <span class="race-chip" style="background:#fff4d6;color:#8a6b00">' + esc(r.title) + '</span>' : '') +
-          '<br><span class="tiny">' + esc(r.level || '') + (r.is_child ? ' · طفل' + (r.guardian ? ' · ولي الأمر: ' + esc(r.guardian) : '') : '') + '</span></span>' +
+          '<br><span class="tiny">' + esc(r.level || '') + (r.is_child ? ' · طفل' + (r.guardian ? ' · ولي الأمر: <span dir="ltr" style="unicode-bidi:isolate">' + esc(r.guardian) + '</span>' : '') : '') + '</span></span>' +
           '<span class="race-chip">' + (r.week_breaths || 0) + ' نَفَس</span></div>';
       }).join('');
       body.innerHTML = '<div id="pvp-card"></div>' + chalCard() + '<div class="card"><h3 style="margin:0">مسار السباق</h3>' +
