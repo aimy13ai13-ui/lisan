@@ -2900,7 +2900,10 @@ views['/quiz'] = function (root) {
           b.disabled = true;
           if (b.getAttribute('data-ar') === q.ar) b.classList.add('correct');
         });
-        if (pick !== q.ar) btn.classList.add('wrong');
+        if (pick !== q.ar) {
+          btn.classList.add('wrong');
+          try { noteReview(q.en, q.ar, 'mistake', ''); } catch (e) {}
+        }
         i++;
         setTimeout(render, 620);
       };
