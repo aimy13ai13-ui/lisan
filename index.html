@@ -1448,8 +1448,17 @@ var store = {
   ensureLearner: function (user) {
     if (DEMO) return Promise.resolve({ id: user.id });
     return loadSupabase().then(function (c) {
-      return c.from('learner_profiles').select('id,display_name,level,is_child,birth_year').eq('account_id', user.id)
-        .order('created_at', { ascending: true });
+      return c.from('profile_guardians').select('profile_id').eq('account_id', user.id);
+    }).then(function (g) {
+      var ids = ((g && g.data) || []).map(function (x) { return x.profile_id; });
+      return loadSupabase().then(function (c) {
+        if (!ids.length) {
+          return c.from('learner_profiles').select('id,display_name,level,is_child,birth_year').eq('account_id', user.id)
+            .order('created_at', { ascending: true });
+        }
+        return c.from('learner_profiles').select('id,display_name,level,is_child,birth_year').in('id', ids)
+          .order('created_at', { ascending: true });
+      });
     }).then(function (res) {
       if (res.error) throw new Error(res.error.message);
       if (res.data && res.data.length) {
