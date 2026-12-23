@@ -9208,7 +9208,7 @@ views['/kidquiz'] = function (root, arg) {
     var opts = shuffle([w].concat(others));
     root.innerHTML = wrap +
       '<div class="card" style="text-align:center">' +
-      '<div class="tiny">' + (st.i + 1) + ' / ' + st.qs.length + '</div>' +
+      '<div class="tiny">' + t('Question ' + (st.i + 1) + ' of ' + st.qs.length, 'سؤال ' + (st.i + 1) + ' من ' + st.qs.length) + '</div>' +
       '<img src="' + esc(w.thumb) + '" alt="" style="width:100%;max-width:280px;aspect-ratio:1/1;object-fit:contain;margin:8px auto;display:block;background:var(--page2);border-radius:16px" />' +
       '<p style="margin:0 0 10px;font-weight:800">' + t('What is this?', 'دي إيه؟') + '</p>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
