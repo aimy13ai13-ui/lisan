@@ -6044,6 +6044,97 @@ views['/lchat'] = function (root) {
 /* ============================================================
    15) قراءة ورد
    ============================================================ */
+  /* ============================================================
+     15ب) كتابة: تمارين من الداتابيز (content_write)
+     ============================================================ */
+  views['/write'] = function (root) {
+    if (!S.user) return needLogin(root);
+    root.innerHTML = '<div class="wrap">' +
+      '<div class="appbar"><span class="brand">كتابة</span>' + userPill() + '</div>' +
+      tabs('/write') +
+      '<div class="card"><h3 style="margin:0 0 6px">تمارين الكتابة</h3>' +
+      '<p class="tiny" style="margin:0 0 8px">اكتب إجابتك في ورقة أو نوتة، وبعدين قارن بنموذج الإجابة وشيّك على القايمة.</p>' +
+      '<div id="wr-levels"><p class="tiny" style="margin:0">بجيب التمارين…</p></div>' +
+      '<div id="wr-body"></div></div>' +
+      '<div class="card"><p class="muted" style="margin:0">نصيحة: اكتب بالعامية اللي في دماغك بالإنجليزي الأول، وبعدين صلّح. الكتابة بتتحسن بالكتابة مش بالقراية.</p></div>' +
+      '</div>';
+    var SBU = (window.CONFIG && CONFIG.SUPABASE_URL) || 'https://muuvevlezkeyvddihula.supabase.co';
+    var SBK = (window.CONFIG && CONFIG.SUPABASE_ANON_KEY) || 'sb_publishable_8WMTdp5HBnbrwrFIIa9Ueg_otSqB46M';
+    var API = SBU + '/rest/v1/content_write';
+    var hostLv = $('#wr-levels', root), hostBody = $('#wr-body', root);
+    if (!hostLv || !hostBody) return;
+    var LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    function cnt(lv) {
+      return fetch(API + '?select=id&level=eq.' + lv + '&limit=1', {
+        method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
+      }).then(function (r) {
+        var cr = r.headers.get('content-range') || '';
+        var n = parseInt(cr.split('/')[1] || '0', 10);
+        return [lv, isNaN(n) ? 0 : n];
+      }).catch(function () { return [lv, 0]; });
+    }
+    Promise.all(LV.map(cnt)).then(function (pairs) {
+      var has = pairs.filter(function (p) { return p[1] > 0; });
+      if (!has.length) { hostLv.innerHTML = '<p class="tiny" style="margin:0">مفيش تمارين لسه.</p>'; return; }
+      hostLv.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap">' + has.map(function (p) {
+        return '<button class="btn ghost" data-wr="' + p[0] + '" style="min-height:36px;padding:4px 12px">' + p[0] + ' · ' + p[1] + '</button>';
+      }).join('') + '</div>';
+    }).catch(function () { hostLv.innerHTML = '<p class="tiny" style="margin:0">مش قادر أجيب التمارين دلوقتي.</p>'; });
+
+    function showTask(it) {
+      var cl = (it.checklist || []).map(function (c) {
+        return '<li style="margin:6px 0">' + esc(c) + '</li>';
+      }).join('');
+      hostBody.innerHTML = '<div style="border-top:1px solid var(--hair);margin-top:10px;padding-top:10px">' +
+        '<div class="row between" style="gap:8px"><b style="font-size:15px">' + esc(it.level) + '</b>' +
+        '<span class="pill">' + esc(it.level) + '</span></div>' +
+        '<p style="line-height:1.9;margin:10px 0 0">' + esc(it.prompt_ar || '') + '</p>' +
+        '<p class="en" style="line-height:1.8;margin:8px 0 0;direction:ltr;text-align:start">' + esc(it.prompt_en || '') + '</p>' +
+        '<button class="btn ghost" id="wr-model" style="margin-top:10px">شوف نموذج الإجابة</button>' +
+        '<div id="wr-ans" style="display:none;margin-top:10px">' +
+        '<p class="en" style="line-height:1.85;margin:0;direction:ltr;text-align:start">' + esc(it.model_en || '') + '</p>' +
+        '<p style="line-height:1.9;margin:8px 0 0">' + esc(it.model_ar || '') + '</p></div>' +
+        (cl ? '<p style="margin:14px 0 6px"><b>شيّك على:</b></p><ul style="margin:0;padding-inline-start:20px;line-height:1.8">' + cl + '</ul>' : '') +
+        '</div>';
+      var mb = $('#wr-model', root);
+      if (mb) mb.onclick = function () {
+        var a = $('#wr-ans', root);
+        if (!a) return;
+        var open = a.style.display !== 'none';
+        a.style.display = open ? 'none' : 'block';
+        mb.textContent = open ? 'شوف نموذج الإجابة' : 'اخفي نموذج الإجابة';
+      };
+      hostBody.scrollIntoView({ block: 'nearest' });
+    }
+    root.onclick = (function (prev) {
+      return function (ev) {
+        if (typeof prev === 'function') prev.call(this, ev);
+        var t = ev.target;
+        if (!t || !t.closest) return;
+        var b = t.closest('[data-wr]');
+        if (b) {
+          var lv = b.getAttribute('data-wr');
+          hostBody.innerHTML = '<p class="tiny" style="margin:8px 0 0">بجيب التمارين…</p>';
+          fetch(API + '?select=id,level,prompt_ar,prompt_en,model_en,model_ar,checklist&level=eq.' + lv + '&order=id&limit=100', {
+            headers: { apikey: SBK, Authorization: 'Bearer ' + SBK }
+          }).then(function (r) { return r.json(); }).then(function (items) {
+            if (!items.length) { hostBody.innerHTML = '<p class="tiny">مفيش تمارين.</p>'; return; }
+            window.__wrItems = items;
+            hostBody.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' + items.map(function (it, i) {
+              return '<button class="btn ghost" data-wt="' + i + '" style="min-height:34px;padding:4px 10px;text-align:start">تمرين ' + (i + 1) + '</button>';
+            }).join('') + '</div>';
+          }).catch(function () { hostBody.innerHTML = '<p class="tiny">مش قادر أجيب التمارين.</p>'; });
+          return;
+        }
+        var tb = t.closest('[data-wt]');
+        if (tb && window.__wrItems) {
+          var it = window.__wrItems[Number(tb.getAttribute('data-wt'))];
+          if (it) showTask(it);
+        }
+      };
+    })(root.onclick);
+  };
+
 views['/read'] = function (root) {
   if (!S.user) return needLogin(root);
   var level = (S.profile && S.profile.level) || 'A1';
@@ -6145,97 +6236,6 @@ views['/read'] = function (root) {
       };
     })(root.onclick);
   })();
-
-  /* ============================================================
-     15ب) كتابة: تمارين من الداتابيز (content_write)
-     ============================================================ */
-  views['/write'] = function (root) {
-    if (!S.user) return needLogin(root);
-    root.innerHTML = '<div class="wrap">' +
-      '<div class="appbar"><span class="brand">كتابة</span>' + userPill() + '</div>' +
-      tabs('/write') +
-      '<div class="card"><h3 style="margin:0 0 6px">تمارين الكتابة</h3>' +
-      '<p class="tiny" style="margin:0 0 8px">اكتب إجابتك في ورقة أو نوتة، وبعدين قارن بنموذج الإجابة وشيّك على القايمة.</p>' +
-      '<div id="wr-levels"><p class="tiny" style="margin:0">بجيب التمارين…</p></div>' +
-      '<div id="wr-body"></div></div>' +
-      '<div class="card"><p class="muted" style="margin:0">نصيحة: اكتب بالعامية اللي في دماغك بالإنجليزي الأول، وبعدين صلّح. الكتابة بتتحسن بالكتابة مش بالقراية.</p></div>' +
-      '</div>';
-    var SBU = (window.CONFIG && CONFIG.SUPABASE_URL) || 'https://muuvevlezkeyvddihula.supabase.co';
-    var SBK = (window.CONFIG && CONFIG.SUPABASE_ANON_KEY) || 'sb_publishable_8WMTdp5HBnbrwrFIIa9Ueg_otSqB46M';
-    var API = SBU + '/rest/v1/content_write';
-    var hostLv = $('#wr-levels', root), hostBody = $('#wr-body', root);
-    if (!hostLv || !hostBody) return;
-    var LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-    function cnt(lv) {
-      return fetch(API + '?select=id&level=eq.' + lv + '&limit=1', {
-        method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
-      }).then(function (r) {
-        var cr = r.headers.get('content-range') || '';
-        var n = parseInt(cr.split('/')[1] || '0', 10);
-        return [lv, isNaN(n) ? 0 : n];
-      }).catch(function () { return [lv, 0]; });
-    }
-    Promise.all(LV.map(cnt)).then(function (pairs) {
-      var has = pairs.filter(function (p) { return p[1] > 0; });
-      if (!has.length) { hostLv.innerHTML = '<p class="tiny" style="margin:0">مفيش تمارين لسه.</p>'; return; }
-      hostLv.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap">' + has.map(function (p) {
-        return '<button class="btn ghost" data-wr="' + p[0] + '" style="min-height:36px;padding:4px 12px">' + p[0] + ' · ' + p[1] + '</button>';
-      }).join('') + '</div>';
-    }).catch(function () { hostLv.innerHTML = '<p class="tiny" style="margin:0">مش قادر أجيب التمارين دلوقتي.</p>'; });
-
-    function showTask(it) {
-      var cl = (it.checklist || []).map(function (c) {
-        return '<li style="margin:6px 0">' + esc(c) + '</li>';
-      }).join('');
-      hostBody.innerHTML = '<div style="border-top:1px solid var(--hair);margin-top:10px;padding-top:10px">' +
-        '<div class="row between" style="gap:8px"><b style="font-size:15px">' + esc(it.level) + '</b>' +
-        '<span class="pill">' + esc(it.level) + '</span></div>' +
-        '<p style="line-height:1.9;margin:10px 0 0">' + esc(it.prompt_ar || '') + '</p>' +
-        '<p class="en" style="line-height:1.8;margin:8px 0 0;direction:ltr;text-align:start">' + esc(it.prompt_en || '') + '</p>' +
-        '<button class="btn ghost" id="wr-model" style="margin-top:10px">شوف نموذج الإجابة</button>' +
-        '<div id="wr-ans" style="display:none;margin-top:10px">' +
-        '<p class="en" style="line-height:1.85;margin:0;direction:ltr;text-align:start">' + esc(it.model_en || '') + '</p>' +
-        '<p style="line-height:1.9;margin:8px 0 0">' + esc(it.model_ar || '') + '</p></div>' +
-        (cl ? '<p style="margin:14px 0 6px"><b>شيّك على:</b></p><ul style="margin:0;padding-inline-start:20px;line-height:1.8">' + cl + '</ul>' : '') +
-        '</div>';
-      var mb = $('#wr-model', root);
-      if (mb) mb.onclick = function () {
-        var a = $('#wr-ans', root);
-        if (!a) return;
-        var open = a.style.display !== 'none';
-        a.style.display = open ? 'none' : 'block';
-        mb.textContent = open ? 'شوف نموذج الإجابة' : 'اخفي نموذج الإجابة';
-      };
-      hostBody.scrollIntoView({ block: 'nearest' });
-    }
-    root.onclick = (function (prev) {
-      return function (ev) {
-        if (typeof prev === 'function') prev.call(this, ev);
-        var t = ev.target;
-        if (!t || !t.closest) return;
-        var b = t.closest('[data-wr]');
-        if (b) {
-          var lv = b.getAttribute('data-wr');
-          hostBody.innerHTML = '<p class="tiny" style="margin:8px 0 0">بجيب التمارين…</p>';
-          fetch(API + '?select=id,level,prompt_ar,prompt_en,model_en,model_ar,checklist&level=eq.' + lv + '&order=id&limit=100', {
-            headers: { apikey: SBK, Authorization: 'Bearer ' + SBK }
-          }).then(function (r) { return r.json(); }).then(function (items) {
-            if (!items.length) { hostBody.innerHTML = '<p class="tiny">مفيش تمارين.</p>'; return; }
-            window.__wrItems = items;
-            hostBody.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' + items.map(function (it, i) {
-              return '<button class="btn ghost" data-wt="' + i + '" style="min-height:34px;padding:4px 10px;text-align:start">تمرين ' + (i + 1) + '</button>';
-            }).join('') + '</div>';
-          }).catch(function () { hostBody.innerHTML = '<p class="tiny">مش قادر أجيب التمارين.</p>'; });
-          return;
-        }
-        var tb = t.closest('[data-wt]');
-        if (tb && window.__wrItems) {
-          var it = window.__wrItems[Number(tb.getAttribute('data-wt'))];
-          if (it) showTask(it);
-        }
-      };
-    })(root.onclick);
-  };
 
   $('#b-hear').onclick = function () { speak(r.en); };
   var box = $('#msgs');
