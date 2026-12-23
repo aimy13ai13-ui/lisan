@@ -9266,7 +9266,7 @@ views['/listening'] = function (root) {
           '<audio id="lis-a" controls preload="auto" src="' + esc(it.audio_url) + '" style="width:100%;margin:8px 0"></audio>' +
           '<p style="font-weight:800;margin:6px 0 10px">' + esc(it.q_ar) + '</p>' +
           '<div style="display:grid;gap:8px">' +
-          opts.map(function (o, k) { return '<button class="btn opt" data-k="' + k + '" style="width:100%">' + esc(o.txt) + '</button>'; }).join('') +
+          opts.map(function (o, k) { return '<button class="btn opt" data-k="' + k + '" style="width:100%;font-size:20px;letter-spacing:.6px;line-height:1.7;padding:16px 14px">' + esc(o.txt) + '</button>'; }).join('') +
           '</div><div id="lis-fb" class="tiny" style="min-height:22px;margin-top:8px"></div></div></div>';
         $$('.opt', root).forEach(function (b) {
           b.onclick = function () {
