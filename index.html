@@ -1411,6 +1411,13 @@ var store = {
       return r.data;
     });
   },
+  updateLearner: function (id, patch) {
+    if (DEMO) return Promise.resolve(Object.assign({ id: id }, patch));
+    return loadSupabase().then(function (c) {
+      return c.from('learner_profiles').update(patch)
+        .eq('id', id).select('id,display_name,level,is_child,birth_year,goals').maybeSingle();
+    }).then(function (r) { if (r.error) throw new Error(r.error.message); return r.data; });
+  },
   setLearnerLevel: function (id, level) {
     if (DEMO) return Promise.resolve({ id: id, level: level });
     return loadSupabase().then(function (c) {
@@ -1932,7 +1939,7 @@ function postLoginRoute() {
     var ok = cons && cons.terms && cons.terms.decision === 'granted';
     if (!ok) { go('/consent'); return; }
     return store.needsPasswordChange().then(function (need) {
-      go(need ? '/set-password' : (S.profile && S.profile.level ? '/app' : '/placement'));
+      go(need ? '/set-password' : nextStepRoute());
     });
   });
 }
@@ -3238,7 +3245,7 @@ views['/reset'] = function (root) {
         '<p class="muted">تقدر تدخل بيه من دلوقتي.</p>' +
         '<button class="btn teal" id="b-go">يلا نكمل</button></div></div>';
       $('#b-go').onclick = function () {
-        go(S.profile && S.profile.level ? '/app' : '/placement');
+        gonextStepRoute();
       };
     }).catch(function (e) {
       err.textContent = arError(e.message);
@@ -3251,6 +3258,66 @@ views['/reset'] = function (root) {
 /* ============================================================
    11) اختبار المستوى (تكيفي)
    ============================================================ */
+views['/goals'] = function (root) {
+  if (!S.user) return needLogin(root);
+  var st = { step: 0, why: '', aim: '', minutes: 0, style: '' };
+  var STEPS = 4;
+
+  function chips(items, attr, cur, multi) {
+    return items.map(function (it) {
+      var on = multi ? false : (it.id === cur);
+      return '<button class="btn ghost" data-goal="' + attr + ':' + esc(it.id) + '" style="width:100%;text-align:start;margin:0 0 8px' +
+        (on ? ';background:var(--brand-soft);border-color:var(--brand);color:var(--brand);font-weight:700' : '') + '">' + esc(it.ar) + '</button>';
+    }).join('');
+  }
+
+  function render() {
+    var pct = Math.round((st.step / STEPS) * 100);
+    var body = '';
+    if (st.step === 0) body = '<h2 style="margin:0 0 6px">بتتعلم إنجليزي ليه؟</h2><p class="tiny" style="margin:0 0 12px">ده بيغيّر المحتوى اللي بنقترحه عليك.</p>' + chips(GOAL_WHY, 'why', st.why);
+    else if (st.step === 1) body = '<h2 style="margin:0 0 6px">هدفك إيه؟</h2><p class="tiny" style="margin:0 0 12px">عشان نعرف نركّز على إيه.</p>' + chips(GOAL_AIM, 'aim', st.aim);
+    else if (st.step === 2) body = '<h2 style="margin:0 0 6px">فاضي كام دقيقة في اليوم؟</h2><p class="tiny" style="margin:0 0 12px">هنبني هدف النهارده على كده.</p>' +
+      GOAL_MIN.map(function (m) { return '<button class="btn ghost" data-goal="minutes:' + m + '" style="width:100%;text-align:start;margin:0 0 8px">' + m + ' دقيقة</button>'; }).join('');
+    else body = '<h2 style="margin:0 0 6px">بتحب تتعلم إزاي؟</h2><p class="tiny" style="margin:0 0 12px">هنقدّم اللي بيشبه اختيارك.</p>' + chips(GOAL_STYLE, 'style', st.style);
+
+    root.innerHTML = '<div class="wrap">' + appbar('قبل ما نبدأ', '/') +
+      '<div class="card">' +
+      '<div class="progress" style="margin:0 0 12px"><span style="width:' + pct + '%"></span></div>' +
+      body +
+      '<button class="btn ghost" id="g-skip" style="margin-top:6px">تخطي</button>' +
+      '</div><p class="tiny" style="text-align:center">اختياري — تقدر تخطيه، وتقدر تغيّره بعدين من حسابي.</p></div>';
+
+    root.querySelectorAll('[data-goal]').forEach(function (b) {
+      b.onclick = function () {
+        var v = b.getAttribute('data-goal').split(':');
+        var key = v[0], val = v.slice(1).join(':');
+        if (key === 'minutes') st.minutes = Number(val); else st[key] = val;
+        st.step++;
+        if (st.step >= STEPS) finish(); else render();
+      };
+    });
+    var sk = root.querySelector('#g-skip');
+    if (sk) sk.onclick = function () { go('/placement'); };
+  }
+
+  function finish() {
+    root.innerHTML = '<div class="wrap">' + appbar('قبل ما نبدأ', '/') +
+      '<div class="card"><h2 style="margin:0 0 6px">تمام، فهمت</h2>' +
+      '<p class="muted" style="margin:0 0 8px;line-height:1.8">هدفك اليومي: <b>' + esc(String(st.minutes || 10)) + ' دقيقة</b> · ' +
+      esc(goalWhyLabelText(st.why)) + '</p>' +
+      '<p class="tiny" style="margin:0 0 12px">هنقترح عليك محتوى على مزاجك، وهنبدأ بسؤال قصير عن مستواك.</p>' +
+      '<button class="btn teal" id="g-next">يلا، حدد مستواي</button></div></div>';
+    setGoals(st);
+    var b = root.querySelector('#g-next');
+    if (b) b.onclick = function () { go('/placement'); };
+  }
+  function goalWhyLabelText(id) {
+    for (var i = 0; i < GOAL_WHY.length; i++) if (GOAL_WHY[i].id === id) return GOAL_WHY[i].ar;
+    return '';
+  }
+  render();
+};
+
 views['/placement'] = function (root) {
   /* اختبار المستوى: كل مستوى بيتسأل عليه ٣ أسئلة، وكل سؤال أصعب من اللي قبله.
      المستوى بيتحسب لما تجيب اتنين من تلاتة على الأقل،
@@ -3998,6 +4065,84 @@ function levelIdForProfile(p) {
   }
   return want;
 }
+/* ===== أهداف المتعلم: ٤ أسئلة قبل اختبار المستوى، وبتغيّر التطبيق فعلاً ===== */
+var GOAL_WHY = [
+  { id: 'work', ar: 'شغل' },
+  { id: 'travel', ar: 'سفر' },
+  { id: 'study', ar: 'دراسة' },
+  { id: 'immigration', ar: 'هجرة' },
+  { id: 'family', ar: 'عيلة وأصدقاء' },
+  { id: 'films', ar: 'أفلام ومسلسلات' },
+  { id: 'growth', ar: 'مجرد تطوير نفسي' }
+];
+var GOAL_AIM = [
+  { id: 'speak', ar: 'أتكلم بثقة' },
+  { id: 'understand', ar: 'أفهم اللي بيتقال' },
+  { id: 'readwrite', ar: 'أقرا وأكتب' },
+  { id: 'exam', ar: 'أعدّي مقابلة أو امتحان' }
+];
+var GOAL_MIN = [5, 10, 20, 30];
+var GOAL_STYLE = [
+  { id: 'words', ar: 'كلمات' },
+  { id: 'dialogs', ar: 'حوارات' },
+  { id: 'listening', ar: 'سماع' },
+  { id: 'reading', ar: 'قراءة' },
+  { id: 'games', ar: 'تحديات وألعاب' }
+];
+var GOAL_TAG = { work: 'work', travel: 'travel', films: 'people', study: 'learning', family: 'people', immigration: 'place', growth: 'opinion' };
+var GOAL_PACKS = {
+  work: ['idioms', 'travel', 'stories', 'fashion', 'jokes'],
+  travel: ['travel', 'jokes', 'stories', 'idioms', 'fashion'],
+  films: ['stories', 'jokes', 'idioms', 'travel', 'fashion'],
+  study: ['idioms', 'stories', 'travel', 'fashion', 'jokes'],
+  family: ['stories', 'jokes', 'travel', 'idioms', 'fashion'],
+  immigration: ['travel', 'idioms', 'fashion', 'stories', 'jokes'],
+  growth: ['idioms', 'stories', 'fashion', 'travel', 'jokes']
+};
+function getGoals() {
+  var g = null;
+  try { g = (S.learner && S.learner.goals) || (S.profile && S.profile.goals) || null; } catch (e) {}
+  if (typeof g === 'string') { try { g = JSON.parse(g); } catch (e) { g = null; } }
+  if (!g || !g.why) { try { g = JSON.parse(localStorage.getItem('lisan.goals') || 'null'); } catch (e) { g = null; } }
+  return (g && g.why) ? g : null;
+}
+function goalTag() { var g = getGoals(); return g ? (GOAL_TAG[g.why] || '') : ''; }
+function goalPackOrder() { var g = getGoals(); return (g && GOAL_PACKS[g.why]) ? GOAL_PACKS[g.why] : ['idioms', 'stories', 'travel', 'jokes', 'fashion']; }
+function goalMinutes() { var g = getGoals(); return (g && g.minutes) ? Number(g.minutes) : 10; }
+function goalTarget() { var m = goalMinutes(); return m >= 30 ? 4 : (m >= 20 ? 3 : (m >= 10 ? 2 : 1)); }
+function goalWhyLabel() {
+  var g = getGoals(); if (!g) return '';
+  for (var i = 0; i < GOAL_WHY.length; i++) if (GOAL_WHY[i].id === g.why) return GOAL_WHY[i].ar;
+  return '';
+}
+function goalReminderLine() {
+  var g = getGoals();
+  if (!g) return 'درس النهارده مستنيك — خمس دقايق وخلاص.';
+  if (g.aim === 'exam') return 'امتحانك أو مقابلتك قربت؟ عشر دقايق مراجعة النهارده بتفرق.';
+  if (g.why === 'travel') return 'جملة سفر جديدة مستنياك النهارده.';
+  if (g.why === 'films') return 'مشهد النهارده مستنيك — كلمة وكلمتين وتبدأ تفهم من غير ترجمة.';
+  if (g.why === 'work') return 'تعبير شغل واحد النهارده، وهتستعمله بكره في الشغل.';
+  if (g.why === 'study') return 'مراجعة قصيرة النهارده تثبّت اللي ذاكرته.';
+  if (g.why === 'family') return 'جملة تكلم بيها حد من عيلتك النهارده.';
+  return 'خمس دقايق النهارده أحسن من ساعة بكره.';
+}
+function setGoals(g) {
+  var val = { why: g.why || '', aim: g.aim || '', minutes: Number(g.minutes) || 10, style: g.style || '', at: new Date().toISOString() };
+  S.profile = Object.assign({}, S.profile || {}, { goals: val, goal: val.why });
+  if (S.learner && S.learner.id) S.learner = Object.assign({}, S.learner, { goals: val });
+  try { localStorage.setItem('lisan.goals', JSON.stringify(val)); } catch (e) {}
+  var jobs = [];
+  try { if (S.user) jobs.push(store.saveProfile(S.user.id, { goals: val, goal: val.why }).catch(function () { return null; })); } catch (e) {}
+  try { if (S.learner && S.learner.id) jobs.push(store.updateLearner(S.learner.id, { goals: val }).catch(function () { return null; })); } catch (e) {}
+  return Promise.all(jobs);
+}
+/* الخطوة اللي بعد الدخول: أهداف ← اختبار المستوى ← التطبيق */
+function nextStepRoute() {
+  var hasLevel = !!(S.profile && S.profile.level);
+  if (hasLevel) return '/app';
+  return getGoals() ? '/placement' : '/goals';
+}
+
 /* البروفايل الشغال: صف learner_profiles لو موجود، وإلا بروفايل الحساب */
 function activeWho() { return (S.learner && S.learner.id) ? S.learner : (S.profile || {}); }
 /* المستوى الحالي بصيغة CEFR مهما كان محفوظ كـid (b2-1) أو CEFR (B2) */
@@ -5462,6 +5607,37 @@ views['/cast'] = function (root) {
   });
 };
 
+/* كارت هدف النهارده: مبني على الدقايق اللي اختارها في الأهداف */
+function goalCardHtml() {
+  var g = getGoals();
+  var mins = goalMinutes();
+  var target = goalTarget();
+  var why = goalWhyLabel();
+  return '<div class="card"><div class="row between">' +
+    '<div><h3 style="margin:0">هدف النهارده</h3>' +
+    '<p class="tiny" style="margin:2px 0 0">' + mins + ' دقيقة' + (why ? ' · ' + esc(why) : '') + '</p></div>' +
+    '<span class="pill">' + target + ' نَفَس</span></div>' +
+    '<p class="tiny" style="margin:8px 0 0;line-height:1.8">' + esc(goalReminderLine()) + '</p>' +
+    (g ? '' : '<a class="btn ghost" href="#/goals" style="margin-top:10px;display:block;text-align:center">قول لنا بتتعلم ليه</a>') +
+    '</div>';
+}
+/* ترتيب الاقتراحات حسب طريقة التعلّم اللي اختارها */
+function talkStackHtml() {
+  var g = getGoals();
+  var style = g ? g.style : '';
+  var items = [
+    { id: 'dialogs', href: '#/conversation', ar: 'محادثة مع تصحيح' },
+    { id: 'reading', href: '#/read', ar: 'قراءة ورد' },
+    { id: 'listening', href: '#/pron', ar: 'تمرين النطق' },
+    { id: 'games', href: '#/chat', ar: 'شات حر' }
+  ];
+  var order = { words: ['reading', 'dialogs', 'listening', 'games'], dialogs: ['dialogs', 'listening', 'reading', 'games'],
+                listening: ['listening', 'dialogs', 'reading', 'games'], reading: ['reading', 'listening', 'dialogs', 'games'],
+                games: ['games', 'dialogs', 'listening', 'reading'] }[style];
+  if (order) items.sort(function (a, b) { return order.indexOf(a.id) - order.indexOf(b.id); });
+  return items.map(function (it) { return '<a class="btn ghost" href="' + it.href + '">' + esc(it.ar) + '</a>'; }).join('');
+}
+
 views['/app'] = function (root) {
   if (!S.user) return needLogin(root);
   rescueCheck().then(function (st) {
@@ -5538,13 +5714,9 @@ views['/app'] = function (root) {
     '<span class="pill" id="pk-n">—</span></div>' +
     '<a class="btn ghost" href="#/packs" style="margin-top:12px;display:block;text-align:center">افتح الباكات</a></div>' +
 
+    goalCardHtml() +
     '<div class="card"><h3>' + t('Want to talk?', 'عايز تتكلم؟') + '</h3>' +
-    '<div class="stack">' +
-    '<a class="btn ghost" href="#/conversation">' + t('Talk with correction', 'محادثة مع تصحيح') + '</a>' +
-    '<a class="btn ghost" href="#/read">' + t('Daily reading', 'قراءة ورد') + '</a>' +
-    '<a class="btn ghost" href="#/pron">' + t('Pronunciation drill', 'تمرين النطق') + '</a>' +
-    '<a class="btn ghost" href="#/chat">' + t('Free chat', 'شات حر') + '</a>' +
-    '</div></div>' +
+    '<div class="stack">' + talkStackHtml() + '</div></div>' +
     '<button class="btn ghost" id="b-out">' + t('Sign out', 'تسجيل خروج') + '</button>' +
     '</div>';
 
@@ -6193,6 +6365,19 @@ views['/lchat'] = function (root) {
     return n;
   }
   function getDaily(n) {
+    var tag = '';
+    try { tag = goalTag(); } catch (e) { tag = ''; }
+    if (tag) {
+      return fetch(DAILY_API + '?select=day_no,q_ar,q_en,tag&tag=eq.' + encodeURIComponent(tag) + '&order=day_no&limit=400', {
+        headers: { apikey: DAILY_KEY, Authorization: 'Bearer ' + DAILY_KEY }
+      }).then(function (r) { return r.json(); }).then(function (a) {
+        if (!a || !a.length) return getDailyPlain(n);
+        return a[n % a.length];
+      }).catch(function () { return getDailyPlain(n); });
+    }
+    return getDailyPlain(n);
+  }
+  function getDailyPlain(n) {
     return fetch(DAILY_API + '?select=day_no,q_ar,q_en,tag&day_no=eq.' + n, {
       headers: { apikey: DAILY_KEY, Authorization: 'Bearer ' + DAILY_KEY }
     }).then(function (r) { return r.json(); }).then(function (a) { return (a && a[0]) || null; });
@@ -9736,7 +9921,13 @@ views['/packs'] = function (root, arg) {
     var byKind = {};
     items.forEach(function (p) { (byKind[p.kind] = byKind[p.kind] || []).push(p); });
     var out = '';
-    KINDS.forEach(function (k) {
+    var order = goalPackOrder();
+    var KINDS_ORDERED = KINDS.slice().sort(function (a, b) {
+      if (!a[0]) return -1;
+      if (!b[0]) return 1;
+      return order.indexOf(a[0]) - order.indexOf(b[0]);
+    });
+    KINDS_ORDERED.forEach(function (k) {
       if (!k[0]) return;
       var group = byKind[k[0]];
       if (!group || !group.length) return;
@@ -10239,7 +10430,7 @@ store.getSession().then(function (u) {
       ? '/welcome'
       : (isRecovery
         ? '/reset'
-        : (S.user ? ((S.profile && S.profile.level) ? '/app' : '/placement') : '/login'));
+        : (S.user ? (nextStepRoute()) : '/login'));
     location.hash = '#' + target;
     return;
   }
@@ -12762,7 +12953,7 @@ try {
       btn.textContent = 'بنحفظ…';
       store.updatePassword(v).then(function () {
         try { toast('أهلاً بيك في لسان 👋'); } catch (e) {}
-        var target = (S.profile && S.profile.level) ? '/app' : '/placement';
+        var target = nextStepRoute();
         go(target); route();
       }).catch(function (e) {
         btn.disabled = false; btn.textContent = old;
@@ -13276,7 +13467,7 @@ try {
       '</div>' +
       '<p class="inv-foot">تقدر تحط باسوورد في أي وقت من الإعدادات ← الحساب.</p></div>';
     var g = root.querySelector('#w-go');
-    if (g) g.onclick = function () { go((S.profile && S.profile.level) ? '/app' : '/placement'); };
+    if (g) g.onclick = function () { go(nextStepRoute()); };
     var p = root.querySelector('#w-pw');
     if (p) p.onclick = function () { go('/account-password'); };
   };
@@ -13334,7 +13525,7 @@ try {
           p = store.otpVerify(email, raw.replace(/\s+/g, ''));
         }
         p.then(function () {
-          go((S.profile && S.profile.level) ? '/app' : '/placement');
+          go(nextStepRoute());
           route();
         }).catch(function (e) {
           btn.disabled = false; btn.textContent = 'دخول';
@@ -14539,7 +14730,7 @@ try {
       '<h2>فعّل الإشعارات</h2>' +
       '<p>' + (denied
         ? 'الإشعارات مقفولة من إعدادات النظام. افتحها من إعدادات التليفون عشان يوصلك تذكير درس النهارده.'
-        : 'عشان يوصلك تذكير درس النهارده والستريك ووِرد النهارده — مرة واحدة في اليوم، من غير إزعاج.') + '</p>' +
+        : ('عشان يوصلك تذكير درس النهارده والستريك ووِرد النهارده — مرة واحدة في اليوم، من غير إزعاج. ' + goalReminderLine())) + '</p>' +
       (denied
         ? '<ul class="pn-list"><li>افتح إعدادات التليفون</li><li>الإشعارات</li><li>اختار «لسان»</li><li>اسمح بالإشعارات</li></ul>' +
           '<button class="pn-go" id="pn-again">حاول تاني</button>'
