@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-z3';
+var LISAN_BUILD = '2026-12-23-z4';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -7933,12 +7933,12 @@ views['/listen'] = function (root) {
   function rowHtml(it) {
     var on = favs().indexOf(it.id) > -1;
     return '<div style="padding:10px 0;border-bottom:1px solid var(--hair)">' +
-      '<div class="row between" style="gap:8px;align-items:flex-start">' +
-      '<div style="min-width:0;flex:1"><b style="font-size:14px;display:block;line-height:1.35">' + esc(it.title) + '</b>' +
-      '<span class="tiny">' + esc(it.program) + (it.dur_sec ? ' · ' + mmss(it.dur_sec) : '') + '</span></div>' +
-      '<button class="btn ghost" data-fav="' + esc(it.id) + '" aria-label="مفضلة" style="flex:none;min-height:34px;padding:2px 10px;font-size:16px">' + (on ? '★' : '☆') + '</button>' +
+      '<div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between;width:100%">' +
+      '<div style="flex:1 1 auto;min-width:0;text-align:start"><div style="font-size:14px;font-weight:700;line-height:1.45;overflow-wrap:anywhere;direction:ltr;text-align:start">' + esc(it.title) + '</div>' +
+      '<div class="tiny" style="margin-top:2px">' + esc(it.program) + (it.dur_sec ? ' · ' + mmss(it.dur_sec) : '') + '</div></div>' +
+      '<button class="btn ghost" data-fav="' + esc(it.id) + '" aria-label="مفضلة" style="flex:0 0 auto;min-height:34px;padding:2px 10px;font-size:16px;width:auto">' + (on ? '★' : '☆') + '</button>' +
       '</div>' +
-      '<audio controls preload="none" src="' + esc(it.audio_url) + '" data-aid="' + esc(it.id) + '" style="width:100%;margin-top:6px"></audio>' +
+      '<audio controls preload="none" src="' + esc(it.audio_url) + '" data-aid="' + esc(it.id) + '" style="width:100%;margin-top:6px;display:block"></audio>' +
       '</div>';
   }
   function render(host, items) {
