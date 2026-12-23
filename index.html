@@ -4383,16 +4383,11 @@ function levelControlCard(who, activeId) {
     opts.push(c);
   });
   var curIdx = opts.indexOf(cur);
-  var lower = opts.filter(function (c, i) { return curIdx < 0 ? true : i < curIdx; });
-  var rows = lower.map(function (c) {
-    return '<button class="btn ghost" data-downlvl="' + esc(c) + '" style="text-align:start;margin:0 0 6px">' +
-      esc(c) + ' · ' + esc(levelLabel(c)) + '</button>';
-  }).join('');
+  /* مفيش أي طريق يدوي لتغيير المستوى: المستوى بيتغير من اختبار تحديد المستوى بس.
+     أي مستوى تاني بيفتح للدراسة عادي من غير ما مستوى المتعلم يتغيّر. */
   return '<div class="card"><div class="row between"><h3 style="margin:0">مستواي</h3>' +
     '<span class="pill">' + esc(cur) + '</span></div>' +
-    '<p class="tiny" style="margin:6px 0 0;line-height:1.8">المحتوى بيفتح على مستواك ده. لو حاسس إنه صعب، انزل مستوى بزرار تحت، وتقدر تعيد اختبار تحديد المستوى في أي وقت.</p>' +
-    (rows ? '<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700">نزّل مستواي</summary><div style="margin-top:8px">' + rows + '</div></details>'
-          : '<p class="tiny" style="margin:10px 0 0">إنت على أول مستوى، مفيش تحت منه حاجة.</p>') +
+    '<p class="tiny" style="margin:6px 0 0;line-height:1.8">المحتوى بيفتح على مستواك ده، وأي مستوى تاني تقدر تدرسه من غير ما مستواك يتغيّر.</p>' +
     '<button class="btn ghost" id="b-replace" style="margin-top:10px">عيد اختبار تحديد المستوى</button></div>';
 }
 
@@ -4512,19 +4507,6 @@ views['/levels'] = function (root) {
     };
     var repl = root.querySelector('#b-replace');
     if (repl) repl.onclick = function () { go('/placement'); };
-    Array.prototype.forEach.call(root.querySelectorAll('[data-downlvl]'), function (b) {
-      b.onclick = function () {
-        var lv = b.getAttribute('data-downlvl');
-        var label = b.textContent;
-        askChangeLevel(lv, function (ok) {
-          if (!ok) return;
-          b.disabled = true;
-          b.textContent = 'بنغيّر…';
-          applyLevel(lv).then(function () { toast('مستواك بقى ' + lv); go('/levels'); },
-                              function () { b.disabled = false; b.textContent = label; toast('مش اتغيّر — جرّب تاني'); });
-        });
-      };
-    });
     Array.prototype.forEach.call(root.querySelectorAll('[data-setlvl]'), function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-setlvl');
