@@ -13305,11 +13305,11 @@ try {
         '<p class="tiny" style="margin:4px 0 8px">اختار مدة وهدف أنفاس، والتحدي بيمشي من النهارده.</p>' +
         '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px" id="ch-days">' +
         [3, 7, 14, 30].map(function (n, i) {
-          return '<button class="btn ghost" data-chd="' + n + '" style="min-height:36px;padding:4px 12px' + (i === 1 ? ';border-color:#0a8a63;color:#0a8a63' : '') + '">' + n + ' يوم</button>';
+          return '<button class="btn ghost" data-chd="' + n + '" style="flex:0 0 auto;width:auto;min-height:38px;padding:4px 16px' + (i === 1 ? ';border-color:#0a8a63;color:#0a8a63' : '') + '">' + n + ' يوم</button>';
         }).join('') + '</div>' +
         '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px" id="ch-target">' +
         [3, 5, 7, 10].map(function (n, i) {
-          return '<button class="btn ghost" data-cht="' + n + '" style="min-height:36px;padding:4px 12px' + (i === 1 ? ';border-color:#0a8a63;color:#0a8a63' : '') + '">' + n + ' أنفاس</button>';
+          return '<button class="btn ghost" data-cht="' + n + '" style="flex:0 0 auto;width:auto;min-height:38px;padding:4px 16px' + (i === 1 ? ';border-color:#0a8a63;color:#0a8a63' : '') + '">' + n + ' أنفاس</button>';
         }).join('') + '</div>' +
         '<button class="btn teal" id="ch-start" style="width:100%">ابدأ التحدي</button></div>';
     }
