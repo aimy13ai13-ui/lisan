@@ -13309,16 +13309,16 @@ try {
       var course = racers.length ? '<div style="position:relative;height:' + courseH + 'px;margin-top:10px;border-radius:16px;background:linear-gradient(180deg,var(--brand-soft,#e9f6f2),rgba(0,0,0,.02));border:1px solid var(--hair,#e9ecf3);overflow:hidden">' +
         '<div style="position:absolute;inset-block:0;inset-inline-start:0;width:3px;background:var(--hair,#e9ecf3)"></div>' +
         '<div style="position:absolute;inset-block:0;inset-inline-end:0;width:4px;background:repeating-linear-gradient(180deg,#0a8a63 0 8px,#fff 8px 16px)"></div>' +
-        '<div style="position:absolute;inset-inline-end:7px;top:4px;font-size:10.5px;font-weight:800;color:#0a8a63">النهاية</div>' +
-        '<div style="position:absolute;inset-inline-start:7px;top:4px;font-size:10.5px;font-weight:800;opacity:.55">البداية</div>' +
+        '<div style="position:absolute;inset-inline-end:7px;bottom:4px;font-size:10.5px;font-weight:800;color:#0a8a63">النهاية</div>' +
+        '<div style="position:absolute;inset-inline-start:7px;bottom:4px;font-size:10.5px;font-weight:800;opacity:.55">البداية</div>' +
         racers.map(function (r, i) {
           var pct = pctOf(r);
-          var rightPct = Math.min(84, Math.max(0, pct * 0.84));
-          var topPx = 22 + i * rowH;
+          var rightPct = Math.min(68, Math.max(2, pct * 0.66));
+          var topPx = 20 + i * rowH;
           var mine = r.profile_id === me;
-          return '<div class="' + (mine ? 'race-you' : '') + '" style="position:absolute;top:' + topPx + 'px;right:' + rightPct + '%;transform:translateX(50%);width:96px;text-align:center">' +
-            '<div style="font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96px;margin:0 auto">' + esc(r.display_name || 'متعلم') + '</div>' +
-            '<div style="width:28px;height:28px;margin:1px auto 0;border-radius:50%;background:#fff;border:2px solid ' + (mine ? '#0a8a63' : 'var(--hair,#e9ecf3)') + ';display:flex;align-items:center;justify-content:center;overflow:hidden">' + raceFace(r.profile_id, 24) + '</div></div>';
+          return '<div class="' + (mine ? 'race-you' : '') + '" style="position:absolute;top:' + topPx + 'px;right:' + rightPct + '%;width:84px;text-align:center">' +
+            '<div style="font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:84px;margin:0 auto">' + esc(r.display_name || 'متعلم') + '</div>' +
+            '<div style="width:26px;height:26px;margin:1px auto 0;border-radius:50%;background:#fff;border:2px solid ' + (mine ? '#0a8a63' : 'var(--hair,#e9ecf3)') + ';display:flex;align-items:center;justify-content:center;overflow:hidden">' + raceFace(r.profile_id, 22) + '</div></div>';
         }).join('') + '</div>'
         : '<p class="tiny" style="margin:10px 0 0">مفيش بيانات لسه.</p>';
       function podiumCol(r, place, h) {
