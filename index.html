@@ -6601,7 +6601,7 @@ views['/lchat'] = function (root) {
       var el = document.getElementById('scn-n');
       if (el) el.textContent = isNaN(n) ? '—' : String(n);
     }).catch(function () {});
-    var LV = ['A1', 'A2', 'B1', 'B2', 'C1'];
+    var LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
     function cnt(lv) {
       return fetch(API + '?select=id&level=eq.' + lv + '&limit=1', {
         method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
@@ -6699,7 +6699,7 @@ views['/lchat'] = function (root) {
     var API = SBU + '/rest/v1/content_write';
     var hostLv = $('#wr-levels', root), hostBody = $('#wr-body', root);
     if (!hostLv || !hostBody) return;
-    var LV = ['A1', 'A2', 'B1', 'B2', 'C1'];
+    var LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
     function cnt(lv) {
       return fetch(API + '?select=id&level=eq.' + lv + '&limit=1', {
         method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
@@ -6982,7 +6982,7 @@ views['/read'] = function (root) {
     var API = SBU + '/rest/v1/content_read';
     var hostLv = $('#rd-levels', root), hostBody = $('#rd-body', root);
     if (!hostLv || !hostBody) return;
-    var LV = ['A1', 'A2', 'B1', 'B2', 'C1'];
+    var LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
     function cnt(lv) {
       return fetch(API + '?select=id&level=eq.' + lv + '&limit=1', {
         method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
@@ -9148,7 +9148,7 @@ views['/videos'] = function (root) {
     var API = SBU + '/rest/v1/content_videos';
     var hostLv = $('#cv-levels', root), hostIt = $('#cv-items', root);
     if (!hostLv || !hostIt) return;
-    var LV = ['A1', 'A2', 'B1', 'B2', 'C1'];
+    var LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
     function cnt(lv) {
       return fetch(API + '?select=id&level=eq.' + lv + '&limit=1', {
         method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
@@ -10449,7 +10449,7 @@ views['/packs'] = function (root, arg) {
   var API = SBU + '/rest/v1/content_packs';
   var H = { apikey: SBK, Authorization: 'Bearer ' + SBK };
   var KINDS = [['', 'الكل'], ['idioms', 'تعبيرات وأمثال'], ['stories', 'قصص وأغاني'], ['travel', 'سفر'], ['jokes', 'نكت'], ['fashion', 'أزياء']];
-  var LEVELS = ['', 'A1', 'A2', 'B1', 'B2', 'C1'];
+  var LEVELS = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
   var st = { kind: '', level: '' };
   var packs = [];
   var doneMap = {};
