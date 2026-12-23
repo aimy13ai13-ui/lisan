@@ -4276,6 +4276,20 @@ function applyLevel(level) {
   try { COURSE.reset(); } catch (e) {}
   return Promise.all(jobs);
 }
+function askChangeLevel(lv, done) {
+  var cur = activeCefr();
+  var d = document.createElement('div');
+  d.id = 'lvl-confirm';
+  d.style.cssText = 'position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px';
+  d.innerHTML = '<div class="card" style="width:100%;max-width:420px;margin:0">' +
+    '<h3 style="margin:0 0 8px">تغيير المستوى</h3>' +
+    '<p class="muted" style="margin:0 0 12px;line-height:1.8">مستواك دلوقتي ' + esc(cur) + ' وهيبقى ' + esc(lv) + '. الدروس اللي خلّصتها بتفضل محفوظة، لكن التطبيق هيفتح على ' + esc(lv) + ' من دلوقتي.</p>' +
+    '<button class="btn teal" id="lc-ok" style="width:100%">أيوه، غيّر لـ' + esc(lv) + '</button>' +
+    '<button class="btn ghost" id="lc-no" style="width:100%;margin-top:8px">لا، سيبني على ' + esc(cur) + '</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('#lc-ok').onclick = function () { d.remove(); done(true); };
+  d.querySelector('#lc-no').onclick = function () { d.remove(); done(false); };
+}
 function askChildAge(root) {
   root.innerHTML = '<div class="wrap"><div class="card"><h2>كام سنة؟</h2>' +
     '<p class="muted">عشان نفتح المسار المناسب. بتتسأل مرة واحدة وبتتحفظ في البروفايل.</p>' +
@@ -4470,9 +4484,14 @@ views['/levels'] = function (root) {
     Array.prototype.forEach.call(root.querySelectorAll('[data-downlvl]'), function (b) {
       b.onclick = function () {
         var lv = b.getAttribute('data-downlvl');
-        b.disabled = true;
-        b.textContent = 'بنغيّر…';
-        applyLevel(lv).then(function () { toast('مستواك بقى ' + lv); go('/levels'); });
+        var label = b.textContent;
+        askChangeLevel(lv, function (ok) {
+          if (!ok) return;
+          b.disabled = true;
+          b.textContent = 'بنغيّر…';
+          applyLevel(lv).then(function () { toast('مستواك بقى ' + lv); go('/levels'); },
+                              function () { b.disabled = false; b.textContent = label; toast('مش اتغيّر — جرّب تاني'); });
+        });
       };
     });
     Array.prototype.forEach.call(root.querySelectorAll('[data-setlvl]'), function (b) {
@@ -4482,8 +4501,10 @@ views['/levels'] = function (root) {
           toast(t('Locked: pass the exam of the level before it first.', 'مقفول: عدّي امتحان المستوى اللي قبله الأول.'));
           return;
         }
-        applyLevel(id);
-        go('/levels');
+        askChangeLevel(id, function (ok) {
+          if (!ok) return;
+          applyLevel(id).then(function () { go('/levels'); }, function () { toast('مش اتغيّر — جرّب تاني'); });
+        });
       };
     });
     Array.prototype.forEach.call(root.querySelectorAll('[data-lesson]'), function (b) {
