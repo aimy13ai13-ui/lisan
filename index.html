@@ -14922,7 +14922,7 @@ try {
       }
       function pctOf(r) { return top ? Math.round(100 * (r.week_breaths || 0) / top) : 0; }
       var racers = sorted;
-      var rowH = racers.length > 8 ? 44 : 52;
+      var rowH = 52;
       var trackN = racers.length;
       var courseH = 34 + trackN * rowH + 10;
       var course = racers.length ? '<div style="position:relative;height:' + courseH + 'px;border-radius:16px;background:linear-gradient(180deg,var(--brand-soft,#e9f6f2),rgba(0,0,0,.02));border:1px solid var(--hair,#e9ecf3);overflow:hidden">' +
@@ -14937,7 +14937,9 @@ try {
           return '<div class="' + (mine ? 'race-you' : '') + '" style="position:absolute;top:' + topPx + 'px;inset-inline:14px;height:' + (rowH - 6) + 'px">' +
             '<div style="position:absolute;inset-inline:0;top:32px;height:4px;border-radius:2px;background:var(--hair,#e0e4ec)"></div>' +
             (pct > 0 ? '<div style="position:absolute;right:0;top:32px;height:4px;border-radius:2px;width:' + rightPct + '%;background:' + (mine ? '#0a8a63' : '#9fd8c7') + '"></div>' : '') +
-            '<div style="position:absolute;inset-inline-start:0;top:0;font-size:10.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px">' + esc(r.display_name || 'متعلم') + ' <span style="opacity:.7;font-weight:800">· ' + (r.week_breaths || 0) + ' نَفَس</span>' + (r.is_child && r.guardian ? ' <span style="opacity:.55;font-weight:600">· ولي الأمر: ' + esc(r.guardian) + '</span>' : '') + '</div>' +
+            '<div style="position:absolute;inset-inline-start:0;top:-2px;max-width:190px;line-height:1.25">' +
+            '<span style="font-size:10.5px;font-weight:700;white-space:nowrap">' + esc(r.display_name || 'متعلم') + ' <span style="opacity:.7;font-weight:800">· ' + (r.week_breaths || 0) + ' نَفَس</span></span>' +
+            (r.is_child && r.guardian ? '<br><span style="font-size:9px;opacity:.6;font-weight:600;white-space:nowrap;display:inline-block;max-width:190px;overflow:hidden;text-overflow:ellipsis">ولي الأمر: ' + esc(r.guardian) + '</span>' : '') + '</div>' +
             '<div style="position:absolute;top:15px;right:' + rightPct + '%;width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid ' + (mine ? '#0a8a63' : 'var(--hair,#e9ecf3)') + ';display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.10)">' + raceFace(r.profile_id, 30) + '</div></div>';
         }).join('') + '</div>'
         : '<p class="tiny" style="margin:10px 0 0">مفيش بيانات لسه.</p>';
