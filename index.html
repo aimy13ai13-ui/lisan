@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-z';
+var LISAN_BUILD = '2026-12-23-z2';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -7909,8 +7909,8 @@ function mmss(sec) {
 }
 views['/listen'] = function (root) {
   if (!S.user) return needLogin(root);
-  var SBU = (window.CONFIG && CONFIG.SUPABASE_URL) || '';
-  var SBK = (window.CONFIG && CONFIG.SUPABASE_ANON_KEY) || '';
+  var SBU = (window.CONFIG && CONFIG.SUPABASE_URL) || 'https://muuvevlezkeyvddihula.supabase.co';
+  var SBK = (window.CONFIG && CONFIG.SUPABASE_ANON_KEY) || 'sb_publishable_8WMTdp5HBnbrwrFIIa9Ueg_otSqB46M';
   var API = SBU + '/rest/v1/content_audio';
   var mine = myLevel();
   var LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -7995,7 +7995,24 @@ views['/listen'] = function (root) {
             '<div data-host="' + lv + '"></div>') + '</div>';
     }).join('') || '<div class="card"><p class="tiny" style="margin:0">مفيش مقاطع لسه.</p></div>';
   }).catch(function () {
-    hostLv.innerHTML = '<div class="card"><p class="tiny" style="margin:0">مش قادر أجيب المكتبة دلوقتي. جرّب تاني.</p></div>';
+    setTimeout(function () {
+      api('?select=level&limit=1000').then(function (rows) {
+        var cnt2 = {};
+        rows.forEach(function (r) { cnt2[r.level] = (cnt2[r.level] || 0) + 1; });
+        hostLv.innerHTML = LEVELS.map(function (lv) {
+          var n = cnt2[lv] || 0;
+          if (!n) return '';
+          var locked2 = lvRank(lv) > Math.max(lvRank(mine), LEVELS.filter(function (x) { return (cnt2[x] || 0) > 0; }).map(lvRank).sort(function (a, b) { return a - b; })[0]);
+          return '<div class="card" data-lv="' + lv + '" style="' + (locked2 ? 'opacity:.55;' : '') + '">' +
+            '<div class="row between"><h3 style="margin:0">مستوى ' + lv + (locked2 ? ' 🔒' : '') + '</h3>' +
+            '<span class="pill">' + n + ' مقطع</span></div>' +
+            (locked2 ? '<p class="tiny" style="margin:8px 0 0">مقفول لحد ما تعدّي المستوى اللي قبله</p>'
+              : '<button class="btn ghost" data-open="' + lv + '" style="margin-top:10px;width:100%">افتح المقاطع</button><div data-host="' + lv + '"></div>') + '</div>';
+        }).join('') || '<div class="card"><p class="tiny" style="margin:0">مفيش مقاطع لسه.</p></div>';
+      }).catch(function () {
+        hostLv.innerHTML = '<div class="card"><p class="tiny" style="margin:0">مش قادر أجيب المكتبة دلوقتي. جرّب تاني.</p></div>';
+      });
+    }, 1200);
   });
 
   var qTimer = null;
