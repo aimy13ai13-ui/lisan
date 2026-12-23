@@ -10379,7 +10379,7 @@ function mountCompanion() {
     var el = d.firstChild;
     document.body.appendChild(el);
     try {
-      var hideOn = ['/race', '/settings', '/review', '/exam', '/quiz', '/progress'];
+      var hideOn = ['/race', '/settings', '/review', '/exam', '/quiz', '/progress', '/read', '/dlg', '/packs', '/levels', '/course', '/videos', '/listen'];
       var syncMate = function () {
         var seg = (location.hash || '').replace(/^#/, '').split('/').filter(Boolean)[0] || '';
         el.style.display = hideOn.indexOf('/' + seg) > -1 ? 'none' : '';
@@ -14905,7 +14905,7 @@ try {
           (rows.length ? rows.map(function (r) {
             return '<div class="race-row' + (r.profile_id === me ? ' race-you' : '') + '" style="display:flex;align-items:center;gap:8px">' +
               '<span class="race-face" style="flex:none">' + raceFace(r.profile_id, 32) + '</span>' +
-              '<span style="flex:1;min-width:0"><b>' + esc(r.display_name || t('Learner', 'متعلم')) + '</b>' + (r.title ? ' <span class="race-chip" style="background:#fff4d6;color:#8a6b00">' + esc(r.title) + '</span>' : '') + (r.is_child && r.guardian ? '<br><span class="tiny" style="opacity:.7">ولي الأمر: <span dir="ltr" style="unicode-bidi:isolate">' + esc(r.guardian) + '</span></span>' : '') + '<br><span class="tiny">' + esc(r.level || '') + (r.is_child ? ' · طفل' : '') + '</span></span>' +
+              '<span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.display_name || t('Learner', 'متعلم')) + '</b>' + (r.is_child && r.guardian ? '<span class="tiny" style="opacity:.7;display:block">ولي الأمر: <span dir="ltr" style="unicode-bidi:isolate">' + esc(r.guardian) + '</span></span>' : '') + '<span class="tiny" style="display:block">' + esc(r.level || '') + (r.is_child ? ' · طفل' : '') + (r.title ? ' · <span style="background:#fff4d6;color:#8a6b00;border-radius:6px;padding:0 5px;font-weight:700">' + esc(r.title) + '</span>' : '') + '</span></span>' +
               '<span class="race-chip">' + r.week_breaths + ' نَفَس</span>' +
               (r.profile_id === me ? '' : '<button class="btn ghost" data-chl="' + esc(r.profile_id) + '" data-chn="' + esc(r.display_name || 'متعلم') + '" style="min-height:32px;padding:2px 12px;font-size:12px;width:auto;flex:none">تحدى</button>') +
               '</div>';
