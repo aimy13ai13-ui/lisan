@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-q';
+var LISAN_BUILD = '2026-12-23-r';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -2911,17 +2911,20 @@ function appbar(title, back) {
 
 /* الشريط السفلي: كل الأقسام الستة ظاهرة مرة واحدة، بأيقونة واسم قصير،
    والقسم اللي انت فيه متحدد بلون وخلفية. مفيش سكرول أفقي ومفيش اسم مقطوع. */
+/* ٧ عناصر بس: اسمع+قراءة مدموجين، تقدمي جوه حسابي، والسباق جديد */
 var NAV_ITEMS = [
   ['/app', 'Home', 'الرئيسية', '<path d="M3 10.6 12 3l9 7.6V20a1 1 0 0 1-1 1h-5v-6.5H9V21H4a1 1 0 0 1-1-1z"/>'],
   ['/levels', 'Levels', 'المستويات', '<path d="M12 3 3 7.5 12 12l9-4.5z"/><path d="M3 12.4 12 17l9-4.6"/><path d="M3 16.9 12 21.5l9-4.6"/>'],
   ['/videos', 'Videos', 'فيديوهات', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10.5 9 4.5 3-4.5 3z"/>'],
-  ['/listen', 'Listen', 'اسمع', '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14a2 2 0 0 1 2-2h1v6H6a2 2 0 0 1-2-2z"/><path d="M20 14a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2z"/>'],
-  ['/read', 'Reading', 'قراءة', '<path d="M4 4.5h6a2.5 2.5 0 0 1 2 1v14a2 2 0 0 0-2-1.6H4z"/><path d="M20 4.5h-6a2.5 2.5 0 0 0-2 1v14a2 2 0 0 1 2-1.6h6z"/>'],
+  ['/practice', 'Practice', 'اسمع', '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14a2 2 0 0 1 2-2h1v6H6a2 2 0 0 1-2-2z"/><path d="M20 14a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2z"/>'],
   ['/chat', 'Chat', 'شات', '<path d="M20.5 11.6c0 4-3.8 7.2-8.5 7.2-1 0-2-.15-2.9-.42L4 21l1.3-3.5A6.9 6.9 0 0 1 3.5 11.6c0-4 3.8-7.2 8.5-7.2s8.5 3.2 8.5 7.2z"/>'],
-  ['/progress', 'Progress', 'تقدمي', '<path d="M4 20.5V12"/><path d="M9.3 20.5V4.5"/><path d="M14.7 20.5v-6"/><path d="M20 20.5V7"/>'],
-  ['/settings', 'Account', 'حسابي', '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>']
+  ['/settings', 'Account', 'حسابي', '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>'],
+  ['/race', 'Race', 'السباق', '<path d="M6 21V4"/><path d="M6 4h10l-1.4 3.2L16 10.4H6z"/><circle cx="6" cy="4" r="1.1"/>']
 ];
 function tabs(active) {
+  /* اسمع وقراءة تحت أيقونة واحدة، وتقدمي جوه حسابي */
+  if (active === '/listen' || active === '/read') active = '/practice';
+  if (active === '/progress') active = '/settings';
   return '<nav class="tabbar" aria-label="' + t('Sections', 'الأقسام') + '">' + NAV_ITEMS.map(function (it) {
     var on = active === it[0];
     return '<a href="#' + it[0] + '"' + (on ? ' aria-current="page"' : '') + '>' +
@@ -12538,6 +12541,140 @@ try {
   }
 })();
 } catch (e) { try { window.__weekErr = String(e && e.message || e); } catch (x) {} }
+
+try {
+/* ============================================================
+   التنقل الجديد: اسمع+قراءة مدموجين، تقدمي جوه حسابي، تاب السباق
+   ============================================================ */
+(function () {
+  if (window.__navReady) return;
+  window.__navReady = 1;
+
+  var CSS = '.pr-seg{display:flex;background:#eceff6;border-radius:14px;padding:4px;margin:0 0 12px}' +
+    '.pr-seg button{flex:1;border:0;background:transparent;padding:10px;border-radius:11px;font:700 13.5px system-ui;color:var(--muted,#7b8191);min-height:44px;cursor:pointer}' +
+    '.pr-seg button.on{background:#fff;color:var(--brand,#0a8a63);box-shadow:0 1px 3px rgba(20,22,28,.08)}' +
+    '[data-theme="dark"] .pr-seg{background:#20272b}[data-theme="dark"] .pr-seg button.on{background:#2b343a;color:#8ee6c6}' +
+    '.race-lane{padding:10px 0 6px}.race-lane+.race-lane{border-top:1px solid var(--hair,#e9ecf3)}' +
+    '.race-who{display:flex;align-items:center;gap:8px;margin-bottom:6px}' +
+    '.race-face{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:12.5px;flex:none}' +
+    '.race-track{position:relative;height:30px;border-radius:11px;background:#eef1f8;overflow:hidden}' +
+    '[data-theme="dark"] .race-track{background:#20272b}' +
+    '.race-run{position:absolute;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:11.5px}' +
+    '.race-flag{position:absolute;top:3px;bottom:3px;inset-inline-end:4px;width:6px;border-radius:3px;background:repeating-linear-gradient(180deg,#14161c 0 4px,#fff 4px 8px);opacity:.5}' +
+    '.race-you{background:var(--brand-soft,#e9f6f2);border-radius:14px;padding:6px 8px;margin:0 -4px}' +
+    '[data-theme="dark"] .race-you{background:#17332b}' +
+    '.race-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--hair,#e9ecf3)}' +
+    '.race-row:last-child{border-bottom:0}' +
+    '.race-chip{background:var(--brand-soft,#e9f6f2);color:var(--brand,#0a8a63);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:800;flex:none}' +
+    '[data-theme="dark"] .race-chip{background:#17332b;color:#8ee6c6}';
+  try { var st = document.createElement('style'); st.id = 'nav-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); } catch (e) {}
+
+  function seg(active) {
+    return '<div class="pr-seg" id="pr-seg">' +
+      '<button data-pr="listen" class="' + (active === 'listen' ? 'on' : '') + '">اسمع</button>' +
+      '<button data-pr="read" class="' + (active === 'read' ? 'on' : '') + '">قراءة</button></div>';
+  }
+  window.__practiceSeg = seg;
+  try {
+    document.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest && ev.target.closest('[data-pr]');
+      if (!b) return;
+      ev.preventDefault();
+      go(b.getAttribute('data-pr') === 'read' ? '/read' : '/listen');
+    }, true);
+  } catch (e) {}
+
+  /* الشريط: نفس الصفحة بتابها، والروابط القديمة شغالة */
+  ['/listen', '/read'].forEach(function (path) {
+    var base = views[path];
+    if (!base) return;
+    views[path] = function (root, arg) {
+      var r = base(root, arg);
+      try {
+        if (!root.querySelector('#pr-seg')) {
+          var bar = root.querySelector('.appbar');
+          var html = seg(path === '/read' ? 'read' : 'listen');
+          if (bar) bar.insertAdjacentHTML('afterend', html);
+          else {
+            var w = root.querySelector('.wrap');
+            if (w) w.insertAdjacentHTML('afterbegin', html);
+          }
+        }
+      } catch (e) {}
+      return r;
+    };
+  });
+
+  /* تقدمي جوه حسابي */
+  var setBase = views['/settings'];
+  if (setBase) {
+    views['/settings'] = function (root, arg) {
+      var r = setBase(root, arg);
+      try {
+        var w = root.querySelector('.wrap');
+        if (w && !root.querySelector('#to-progress')) {
+          w.insertAdjacentHTML('afterbegin',
+            '<div class="card" id="to-progress" role="button" tabindex="0" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer">' +
+            '<span><b>تقدمي</b><br><span class="tiny">الأنفاس، الكلمات، صناديق المراجعة</span></span>' +
+            '<span class="race-chip">افتح</span></div>');
+          var card = root.querySelector('#to-progress');
+          if (card) card.onclick = function () { go('/progress'); };
+        }
+      } catch (e) {}
+      return r;
+    };
+  }
+
+  /* شاشة السباق */
+  views['/race'] = function (root) {
+    if (!S.user) return needLogin(root);
+    root.innerHTML = '<div class="wrap">' + appbar(t('Race', 'السباق'), null) + tabs('/race') +
+      '<div class="pr-seg" id="race-seg"><button class="on" data-rs="race">السباق</button><button data-rs="people">المشتركين</button></div>' +
+      '<div id="race-body"><div class="card"><p class="muted">بنحمّل…</p></div></div></div>';
+    var body = root.querySelector('#race-body');
+    function paint(mode, rows) {
+      if (!body || !document.body.contains(body)) return;
+      var me = '';
+      try { var m = JSON.parse(localStorage.getItem('lisan.activeProfile') || '{}'); me = (S.user && m[S.user.id]) || ''; } catch (e) {}
+      if (mode === 'people') {
+        body.innerHTML = '<div class="card"><h3>المشتركين</h3><p class="tiny" style="margin:0 0 6px">كل الناس على التطبيق، مرتبين بأنفاس الأسبوع.</p>' +
+          (rows.length ? rows.map(function (r) {
+            return '<div class="race-row' + (r.profile_id === me ? ' race-you' : '') + '">' +
+              '<span class="race-face" style="background:' + (r.profile_id === me ? 'var(--brand,#0a8a63)' : '#7c5cff') + '">' + esc((r.display_name || '?').slice(0, 1).toUpperCase()) + '</span>' +
+              '<span style="flex:1;min-width:0"><b>' + esc(r.display_name || '') + '</b><br><span class="tiny">' + esc(r.level || '') + (r.is_child ? ' · طفل' : '') + '</span></span>' +
+              '<span class="race-chip">' + r.week_breaths + ' نَفَس</span></div>';
+          }).join('') : '<p class="tiny">مفيش مشتركين لسه.</p>') + '</div>';
+        return;
+      }
+      var top = rows.length ? Math.max.apply(null, rows.map(function (r) { return r.week_breaths || 0; })) : 0;
+      body.innerHTML = '<div class="card"><h3>سباق الأسبوع</h3>' +
+        '<p class="tiny" style="margin:0 0 8px">من الأحد للأحد · أول ما حد يوصل النهاية السباق بيخلص.</p>' +
+        (rows.length ? rows.slice(0, 8).map(function (r) {
+          var pct = top ? Math.round(100 * (r.week_breaths || 0) / top) : 0;
+          return '<div class="race-lane' + (r.profile_id === me ? ' race-you' : '') + '">' +
+            '<div class="race-who"><span class="race-face" style="background:' + (r.profile_id === me ? 'var(--brand,#0a8a63)' : '#7c5cff') + '">' + esc((r.display_name || '?').slice(0, 1).toUpperCase()) + '</span>' +
+            '<span style="flex:1"><b style="font-size:13.5px">' + esc(r.display_name || '') + '</b><br><span class="tiny">' + esc(r.level || '') + ' · ' + r.week_breaths + ' نَفَس</span></span></div>' +
+            '<div class="race-track"><i class="race-flag"></i><span class="race-run" style="left:' + Math.max(2, Math.min(94, 100 - pct)) + '%;background:' + (r.profile_id === me ? 'var(--brand,#0a8a63)' : '#7c5cff') + '">' + esc((r.display_name || '?').slice(0, 1).toUpperCase()) + '</span></div></div>';
+        }).join('') : '<p class="tiny">مفيش بيانات لسه.</p>') + '</div>';
+    }
+    var rows = [];
+    loadSupabase().then(function (c) { return c.rpc('public_standings'); }).then(function (res) {
+      rows = (res && res.data) || [];
+      paint('race', rows);
+    }).catch(function () { paint('race', []); });
+    try {
+      document.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest && ev.target.closest('[data-rs]');
+        if (!b || !document.body.contains(body)) return;
+        var segs = root.querySelectorAll('[data-rs]');
+        Array.prototype.forEach.call(segs, function (x) { x.classList.toggle('on', x === b); });
+        paint(b.getAttribute('data-rs'), rows);
+      }, true);
+    } catch (e) {}
+  };
+})();
+} catch (e) { try { window.__navErr = String(e && e.message || e); } catch (x) {} }
+
 
 
 try {
