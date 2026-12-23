@@ -6744,6 +6744,80 @@ views['/lchat'] = function (root) {
     })(root.onclick);
   };
 
+/* ===== طابور المحتوى: «كمّل من حيث وقفت» + ٥ في المرة + حفظ التقدم ===== */
+var QUEUE = (function () {
+  var SBU = (window.CONFIG && CONFIG.SUPABASE_URL) || 'https://muuvevlezkeyvddihula.supabase.co';
+  var SBK = (window.CONFIG && CONFIG.SUPABASE_ANON_KEY) || 'sb_publishable_8WMTdp5HBnbrwrFIIa9Ueg_otSqB46M';
+  var H = { apikey: SBK, Authorization: 'Bearer ' + SBK };
+  function pid() { return (S.learner && S.learner.id) || (S.user && S.user.id) || ''; }
+  function fetchAll(kind, level, order) {
+    var table = kind === 'read' ? 'content_read' : 'content_dialogue';
+    var q = '?select=*&level=eq.' + encodeURIComponent(level) + '&limit=200';
+    if (order) q += '&order=' + order;
+    return fetch(SBU + '/rest/v1/' + table + q, { headers: H })
+      .then(function (r) { return r.json(); })
+      .then(function (a) { return Array.isArray(a) ? a : []; });
+  }
+  function fetchDone(kind) {
+    var p0 = pid();
+    if (!p0) return Promise.resolve({});
+    return fetch(SBU + '/rest/v1/learn_progress?select=item_id&kind=eq.' + encodeURIComponent(kind) + '&profile_id=eq.' + encodeURIComponent(p0) + '&limit=1000', { headers: H })
+      .then(function (r) { return r.json(); })
+      .then(function (a) { var m = {}; (Array.isArray(a) ? a : []).forEach(function (x) { m[x.item_id] = 1; }); return m; })
+      .catch(function () { return {}; });
+  }
+  function markDone(kind, itemId) {
+    var p0 = pid();
+    if (!p0) return Promise.resolve(false);
+    return loadSupabase().then(function (c) {
+      return c.from('learn_progress').insert({ profile_id: p0, kind: kind, item_id: String(itemId) });
+    }).then(function (r) { if (r && r.error) throw new Error(r.error.message); return true; })
+      .catch(function () { return false; });
+  }
+  /* كارت الطابور: بيعرض «كمّل من حيث وقفت» و٥ عناصر، وكل واحد بيتسجل لما يخلص */
+  function card(kind, level, onOpen) {
+    var BATCH = 5, shown = BATCH, all = [], doneSet = {}, host = null;
+    function render() {
+      if (!host) return;
+      var undone = all.filter(function (it) { return !doneSet[it.id]; });
+      var doneCount = all.length - undone.length;
+      if (!all.length) { host.innerHTML = '<p class="tiny" style="margin:0">مفيش محتوى للمستوى ده لسه.</p>'; return; }
+      if (!undone.length) {
+        host.innerHTML = '<p class="tiny" style="margin:0;line-height:1.8"><b>خلصت كل ' + esc(kind === 'read' ? 'نصوص' : 'حوارات') + ' ' + esc(level) + ' (' + all.length + ') 🎉</b><br>اطلع للمستوى اللي بعده.</p>' +
+          '<a class="btn ghost" href="#/levels" style="margin-top:10px;display:block;text-align:center">اطلع للمستوى اللي بعده</a>';
+        return;
+      }
+      var slice = undone.slice(0, shown);
+      host.innerHTML = '<div class="row between" style="gap:8px"><p class="tiny" style="margin:0">كمّل من حيث وقفت · ' + esc(level) + '</p><span class="pill">' + doneCount + '/' + all.length + '</span></div>' +
+        '<div class="stack" style="margin-top:8px">' + slice.map(function (it, i) {
+          return '<button class="btn ghost" data-qopen="' + i + '" style="text-align:start;line-height:1.7">' + esc(it.title) + '</button>';
+        }).join('') + '</div>' +
+        (undone.length > slice.length ? '<button class="btn ghost" id="q-more" style="margin-top:10px">هات ٥ كمان</button>' : '');
+      var mb = document.getElementById('q-more');
+      if (mb) mb.onclick = function () { shown += BATCH; render(); };
+      Array.prototype.forEach.call(host.querySelectorAll('[data-qopen]'), function (b) {
+        b.onclick = function () {
+          var it = slice[Number(b.getAttribute('data-qopen'))];
+          if (!it) return;
+          onOpen(it, function () {
+            markDone(kind, it.id).then(function () { doneSet[it.id] = 1; render(); });
+          });
+        };
+      });
+    }
+    return {
+      mount: function (el) { host = el; return this; },
+      load: function () {
+        host.innerHTML = '<p class="tiny" style="margin:0">بجيب الطابور…</p>';
+        return Promise.all([fetchAll(kind, level, kind === 'read' ? 'words.asc' : 'id.asc'), fetchDone(kind)])
+          .then(function (r) { all = r[0] || []; doneSet = r[1] || {}; render(); })
+          .catch(function () { if (host) host.innerHTML = '<p class="tiny" style="margin:0">مش قادر أجيب الطابور دلوقتي.</p>'; });
+      }
+    };
+  }
+  return { card: card, markDone: markDone, fetchAll: fetchAll, fetchDone: fetchDone };
+})();
+
 views['/read'] = function (root) {
   if (!S.user) return needLogin(root);
   var level = activeCefr();
@@ -6756,7 +6830,8 @@ views['/read'] = function (root) {
     tabs('/read') +
     '<div class="card" id="rd-lib"><h3 style="margin:0 0 6px">مكتبة القراءة</h3>' +
     '<p class="tiny" style="margin:0 0 8px">نصوص كاملة بالمستوى — تقراها هنا، والترجمة العربية تحت.</p>' +
-    '<div id="rd-levels"><p class="tiny" style="margin:0">بنجيب المكتبة…</p></div>' +
+    '<div id="rd-queue"></div>' +
+    '<div id="rd-levels" style="margin-top:12px"><p class="tiny" style="margin:0">بنجيب المكتبة…</p></div>' +
     '<div id="rd-body"></div></div>' +
     '<div class="card" id="daily-card"><div class="row between"><h3 style="margin:0">' + t("Today's text", 'نص النهارده') + '</h3>' +
     '<span class="pill">' + esc(level) + '</span></div>' +
@@ -6773,6 +6848,39 @@ views['/read'] = function (root) {
     '<button class="btn teal" id="b-send" style="width:auto;min-width:64px;padding:0 16px">بعت</button>' +
     '</div><p class="tiny" id="chat-err" style="margin:6px 0 0"></p></div>' +
     '</div>';
+
+  /* الطابور: كمّل من حيث وقفت */
+  (function () {
+    var qHost = document.getElementById('rd-queue');
+    if (!qHost) return;
+    var qc = QUEUE.card('read', level, function (it, done) {
+      var hostBody2 = document.getElementById('rd-body');
+      if (!hostBody2) return;
+      hostBody2.innerHTML = '<div style="border-top:1px solid var(--hair);margin-top:10px;padding-top:10px">' +
+        '<div class="row between" style="gap:8px"><b style="font-size:15px">' + esc(it.title) + '</b>' +
+        '<span class="pill">' + esc(it.level) + ' · ' + (it.words || 0) + ' كلمة</span></div>' +
+        '<p class="en" style="line-height:1.85;margin:10px 0 0;direction:ltr;text-align:start">' + esc(it.text_en) + '</p>' +
+        '<button class="btn ghost" id="rq-tr" style="margin-top:10px">الترجمة العربية</button>' +
+        '<p id="rq-ar" style="display:none;line-height:1.9;margin:10px 0 0">' + esc(it.text_ar || '') + '</p>' +
+        '<button class="btn teal" id="rq-done" style="margin-top:12px">خلصت النص</button></div>';
+      var tr = document.getElementById('rq-tr');
+      if (tr) tr.onclick = function () {
+        var a = document.getElementById('rq-ar');
+        var open = a.style.display !== 'none';
+        a.style.display = open ? 'none' : 'block';
+        tr.textContent = open ? 'الترجمة العربية' : 'إخفاء الترجمة';
+      };
+      var dn = document.getElementById('rq-done');
+      if (dn) dn.onclick = function () {
+        dn.disabled = true;
+        dn.textContent = 'بنسجل…';
+        done();
+        dn.textContent = 'اتسجل ✓';
+      };
+    });
+    qc.mount(qHost);
+    qc.load();
+  })();
 
   /* مكتبة القراءة من الداتابيز (content_read) */
   (function () {
