@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-y';
+var LISAN_BUILD = '2026-12-23-z';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -7909,35 +7909,130 @@ function mmss(sec) {
 }
 views['/listen'] = function (root) {
   if (!S.user) return needLogin(root);
+  var SBU = (window.CONFIG && CONFIG.SUPABASE_URL) || '';
+  var SBK = (window.CONFIG && CONFIG.SUPABASE_ANON_KEY) || '';
+  var API = SBU + '/rest/v1/content_audio';
   var mine = myLevel();
-  var levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-  /* نفس القاعدة: أقل مستوى فيه صوت بيفتح دايمًا، عشان A0 ما يبقاش حيطة مسدودة */
-  var _aRanks = levels.filter(function (l) { return (AUDIO_LIB[l] || []).length; }).map(lvRank).sort(function (a, b) { return a - b; });
-  var _myListenRank = Math.max(lvRank(mine), _aRanks.length ? _aRanks[0] : 0);
-  var blocks = levels.map(function (lv) {
-    var list = AUDIO_LIB[lv] || [];
-    var locked = lvRank(lv) > _myListenRank;
-    var body = list.length
-      ? list.map(function (a) {
-          return '<div style="margin-top:12px">' +
-            '<strong style="display:block;font-size:15px">' + esc(a.t) + '</strong>' +
-            '<audio controls preload="metadata" src="' + esc(a.src) + '" style="width:100%;margin:8px 0 4px"></audio>' +
-            '<p class="tiny" style="margin:0">' + esc(a.note || '') + ' · ' + mmss(a.dur) + '</p></div>';
-        }).join('')
-      : '<p class="tiny" style="margin:8px 0 0">لسه مفيش صوت في المستوى ده — بدأنا بعيّنة واحدة في A1.</p>';
-    return '<div class="card"' + (locked ? ' data-lock="المستوى ' + esc(lv) + ' مقفول — عدّي اختبار مستوى ' + esc(LEVEL_ORDER[lvRank(lv) - 1] || 'A1') + ' الأول"' : '') +
-      ' style="' + (locked ? 'opacity:.55;' : '') + '">' +
-      '<div class="row between"><h3 style="margin:0">اسمع · مستوى ' + lv + (locked ? ' 🔒' : '') + '</h3>' +
-      '<span class="pill">' + list.length + ' مقطع</span></div>' +
-      (locked ? '<p class="tiny" style="margin:8px 0 0">مقفول لحد ما تعدّي المستوى اللي قبله</p>' : body) +
+  var LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  var LK = 'lisan.listen.last', FK = 'lisan.listen.fav';
+  function favs() { try { return JSON.parse(localStorage.getItem(FK) || '[]'); } catch (e) { return []; } }
+  function toggleFav(id) {
+    var a = favs(), i = a.indexOf(id);
+    if (i < 0) a.push(id); else a.splice(i, 1);
+    try { localStorage.setItem(FK, JSON.stringify(a)); } catch (e) {}
+    return i < 0;
+  }
+  function lastPlayed() { try { return JSON.parse(localStorage.getItem(LK) || 'null'); } catch (e) { return null; } }
+  function remember(it) { try { localStorage.setItem(LK, JSON.stringify(it)); } catch (e) {} }
+  function api(q) {
+    return fetch(API + q, { headers: { apikey: SBK, Authorization: 'Bearer ' + SBK } }).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    });
+  }
+  function rowHtml(it) {
+    var on = favs().indexOf(it.id) > -1;
+    return '<div style="padding:10px 0;border-bottom:1px solid var(--hair)">' +
+      '<div class="row between" style="gap:8px;align-items:flex-start">' +
+      '<div style="min-width:0;flex:1"><b style="font-size:14px;display:block;line-height:1.35">' + esc(it.title) + '</b>' +
+      '<span class="tiny">' + esc(it.program) + (it.dur_sec ? ' · ' + mmss(it.dur_sec) : '') + '</span></div>' +
+      '<button class="btn ghost" data-fav="' + esc(it.id) + '" aria-label="مفضلة" style="flex:none;min-height:34px;padding:2px 10px;font-size:16px">' + (on ? '★' : '☆') + '</button>' +
+      '</div>' +
+      '<audio controls preload="none" src="' + esc(it.audio_url) + '" data-aid="' + esc(it.id) + '" style="width:100%;margin-top:6px"></audio>' +
       '</div>';
-  }).join('');
-  root.innerHTML = '<div class="wrap">' +
+  }
+  function render(host, items) {
+    if (!items.length) { host.innerHTML = '<p class="tiny" style="margin:8px 0 0">مفيش مقاطع مطابقة.</p>'; return; }
+    host.innerHTML = items.map(rowHtml).join('');
+    Array.prototype.forEach.call(host.querySelectorAll('audio'), function (a) {
+      a.addEventListener('play', function () {
+        var id = a.getAttribute('data-aid');
+        for (var i = 0; i < items.length; i++) if (items[i].id === id) { remember(items[i]); break; }
+        Array.prototype.forEach.call(host.querySelectorAll('audio'), function (b) { if (b !== a) b.pause(); });
+      });
+    });
+  }
+  var html = '<div class="wrap">' +
     '<div class="appbar"><span class="brand">اسمع</span>' + userPill() + '</div>' +
     tabs('/listen') +
-    '<div class="card"><p class="muted" style="margin:0">مكتبة صوت لكل مستوى. الصوت من ملفاتنا (VOA Learning English — ملك عام)، ' +
-    'وبيشتغل من غير نت بعد أول تحميل.</p></div>' +
-    blocks + '</div>';
+    '<div class="card"><h3 style="margin:0 0 6px">مكتبة صوت</h3>' +
+    '<p class="tiny" style="margin:0 0 10px">مقاطع VOA Learning English (ملك عام) — بتشتغل من المصدر، ومفيش تحميل جوه التطبيق.</p>' +
+    '<input id="ls-q" placeholder="دوّر على مقطع بالإنجليزي…" style="width:100%;padding:11px;border-radius:12px;border:1.5px solid var(--hair);background:transparent;color:inherit;font:inherit" />' +
+    '<div id="ls-last" style="margin-top:10px"></div>' +
+    '<div id="ls-results" style="margin-top:6px"></div></div>' +
+    '<div id="ls-levels"></div></div>';
+  root.innerHTML = html;
+  var hostLv = $('#ls-levels', root), hostRes = $('#ls-results', root), hostLast = $('#ls-last', root);
+
+  var lp = lastPlayed();
+  if (lp && lp.title) {
+    hostLast.innerHTML = '<div class="row between" style="gap:8px;align-items:center;background:var(--brand-soft);border-radius:12px;padding:8px 10px">' +
+      '<span class="tiny" style="min-width:0">كمّل: <b>' + esc(lp.title) + '</b></span>' +
+      '<button class="btn teal" id="ls-resume" style="flex:none;min-height:34px;padding:4px 12px">شغّله</button></div>';
+    var rb = $('#ls-resume', root);
+    if (rb) rb.onclick = function () {
+      hostRes.innerHTML = '<div class="card">' + rowHtml(lp) + '</div>';
+      var a = hostRes.querySelector('audio'); if (a) a.play().catch(function () {});
+      hostRes.scrollIntoView({ block: 'nearest' });
+    };
+  }
+
+  api('?select=level&limit=1000').then(function (rows) {
+    var cnt = {};
+    rows.forEach(function (r) { cnt[r.level] = (cnt[r.level] || 0) + 1; });
+    var withC = LEVELS.filter(function (l) { return (cnt[l] || 0) > 0; }).map(lvRank).sort(function (a, b) { return a - b; });
+    var floorR = withC.length ? withC[0] : 0;
+    var myR = Math.max(lvRank(mine), floorR);
+    hostLv.innerHTML = LEVELS.map(function (lv) {
+      var n = cnt[lv] || 0;
+      var locked = lvRank(lv) > myR;
+      if (!n) return '';
+      return '<div class="card" data-lv="' + lv + '"' + (locked ? ' data-lock="المستوى ' + lv + ' مقفول"' : '') + ' style="' + (locked ? 'opacity:.55;' : '') + '">' +
+        '<div class="row between"><h3 style="margin:0">مستوى ' + lv + (locked ? ' 🔒' : '') + '</h3>' +
+        '<span class="pill">' + n + ' مقطع</span></div>' +
+        (locked ? '<p class="tiny" style="margin:8px 0 0">مقفول لحد ما تعدّي المستوى اللي قبله</p>'
+          : '<button class="btn ghost" data-open="' + lv + '" style="margin-top:10px;width:100%">افتح المقاطع</button>' +
+            '<div data-host="' + lv + '"></div>') + '</div>';
+    }).join('') || '<div class="card"><p class="tiny" style="margin:0">مفيش مقاطع لسه.</p></div>';
+  }).catch(function () {
+    hostLv.innerHTML = '<div class="card"><p class="tiny" style="margin:0">مش قادر أجيب المكتبة دلوقتي. جرّب تاني.</p></div>';
+  });
+
+  var qTimer = null;
+  var qi = $('#ls-q', root);
+  if (qi) qi.oninput = function () {
+    var v = qi.value.trim();
+    clearTimeout(qTimer);
+    if (v.length < 2) { hostRes.innerHTML = ''; return; }
+    qTimer = setTimeout(function () {
+      hostRes.innerHTML = '<p class="tiny" style="margin:8px 0 0">بندوّر…</p>';
+      api('?select=id,title,level,program,dur_sec,audio_url&title=ilike.*' + encodeURIComponent(v) + '*&order=level&limit=60')
+        .then(function (items) { render(hostRes, items); })
+        .catch(function () { hostRes.innerHTML = '<p class="tiny">البحث مش شغال دلوقتي.</p>'; });
+    }, 350);
+  };
+
+  root.onclick = function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var ob = t.closest('[data-open]');
+    if (ob) {
+      var lv = ob.getAttribute('data-open');
+      var host = root.querySelector('[data-host="' + lv + '"]');
+      if (!host) return;
+      if (host.getAttribute('data-loaded')) { host.innerHTML = ''; host.removeAttribute('data-loaded'); return; }
+      host.innerHTML = '<p class="tiny" style="margin:8px 0 0">بجيب المقاطع…</p>';
+      api('?select=id,title,level,program,dur_sec,audio_url&level=eq.' + encodeURIComponent(lv) + '&order=program,title&limit=400')
+        .then(function (items) { host.setAttribute('data-loaded', '1'); render(host, items); })
+        .catch(function () { host.innerHTML = '<p class="tiny">مش قادر أجيب مقاطع المستوى ده.</p>'; });
+      return;
+    }
+    var fb = t.closest('[data-fav]');
+    if (fb) {
+      var on = toggleFav(fb.getAttribute('data-fav'));
+      fb.textContent = on ? '★' : '☆';
+    }
+  };
 };
 
 views['/video'] = function (root, arg) {
