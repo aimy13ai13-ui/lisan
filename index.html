@@ -5236,7 +5236,7 @@ function lessonDone(root, lesson) {
     '<span class="brand mark">' + BRAND_SVG + '</span></div>' +
     '<div class="card" style="text-align:center"><h2 style="margin:0">خلصت الدرس</h2>' +
     '<p class="muted" style="margin:6px 0 0">' + esc(lesson.title_ar) + '</p>' +
-    '<p class="tiny" style="margin:6px 0 0">' + (s.n ? 'نتيجة التمارين: ' + score + '%' : 'الدرس اتقرا') + '</p>' +
+    '<p class="tiny" style="margin:6px 0 0">' + (s.n ? 'نتيجة التمارين: ' + score + '%' : 'خلصت خطوات الدرس من غير تمارين') + '</p>' +
     '<div data-gain class="tiny" style="margin-top:10px"></div>' +
     '<button class="btn teal" data-quiz style="margin-top:12px">اختبار الدرس (٥ أسئلة)</button>' +
     '<a class="btn ghost" href="#/lchat/' + esc(lesson.id) + '" style="margin-top:8px;display:block;text-decoration:none">اتكلم مع الشخصية (محادثة الدرس)</a>' +
@@ -5246,11 +5246,26 @@ function lessonDone(root, lesson) {
   var qb = q('[data-quiz]', root);
   if (qb) qb.onclick = function () { lessonQuiz(root, lesson); };
   q('[data-next]', root).onclick = function () {
-    var d = COURSE.data(), next = null;
-    for (var i = 0; i < d.lessons.length; i++) {
-      if (d.lessons[i].id === lesson.id) { next = d.lessons[i + 1] || null; break; }
-    }
-    if (next) go('/course/' + next.id); else go('/levels');
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'بنسجل…';
+    /* المسار من غير اختبار كان مش بيسجل حاجة، والرئيسية كانت بترجّعه لنفس الدرس.
+       دلوقتي بيسجل بنفس دالة الإكمال، ولو فشل بيقول مش بيدّعي النجاح. */
+    completeCourseLesson(lesson, score).then(function (ok) {
+      if (!ok) {
+        btn.disabled = false;
+        btn.textContent = 'مش اتسجل — جرّب تاني';
+        return;
+      }
+      var d = COURSE.data(), next = null;
+      for (var i = 0; i < d.lessons.length; i++) {
+        if (d.lessons[i].id === lesson.id) { next = d.lessons[i + 1] || null; break; }
+      }
+      if (next) go('/course/' + next.id); else go('/levels');
+    }).catch(function () {
+      btn.disabled = false;
+      btn.textContent = 'مش اتسجل — جرّب تاني';
+    });
   };
   credit.then(function (g) {
     var box = q('[data-gain]', root);
