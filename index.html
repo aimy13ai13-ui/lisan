@@ -6776,7 +6776,7 @@ var QUEUE = (function () {
   }
   /* كارت الطابور: بيعرض «كمّل من حيث وقفت» و٥ عناصر، وكل واحد بيتسجل لما يخلص */
   function card(kind, level, onOpen) {
-    var BATCH = 5, shown = BATCH, all = [], doneSet = {}, host = null;
+    var BATCH = 5, shown = BATCH, all = [], doneSet = {}, host = null, noteText = '', shownLevel = level;
     function render() {
       if (!host) return;
       var undone = all.filter(function (it) { return !doneSet[it.id]; });
@@ -6788,7 +6788,8 @@ var QUEUE = (function () {
         return;
       }
       var slice = undone.slice(0, shown);
-      host.innerHTML = '<div class="row between" style="gap:8px"><p class="tiny" style="margin:0">كمّل من حيث وقفت · ' + esc(level) + '</p><span class="pill">' + doneCount + '/' + all.length + '</span></div>' +
+      host.innerHTML = (noteText ? '<p class="tiny" style="margin:0 0 8px;line-height:1.8">' + esc(noteText) + '</p>' : '') +
+        '<div class="row between" style="gap:8px"><p class="tiny" style="margin:0">كمّل من حيث وقفت · ' + esc(shownLevel) + '</p><span class="pill">' + doneCount + '/' + all.length + '</span></div>' +
         '<div class="stack" style="margin-top:8px">' + slice.map(function (it, i) {
           return '<button class="btn ghost" data-qopen="' + i + '" style="text-align:start;line-height:1.7">' + esc(it.title) + '</button>';
         }).join('') + '</div>' +
@@ -6824,11 +6825,8 @@ var QUEUE = (function () {
             return fetchAll(kind, lv, order).then(function (items) {
               if (items && items.length) {
                 all = items;
-                var note = document.createElement('p');
-                note.className = 'tiny';
-                note.style.margin = '0 0 8px';
-                note.textContent = 'محتوى ' + level + ' لسه مش جاهز، فبنعرض عليك ' + lv + ' — وده أقرب مستوى فيه محتوى.';
-                host.appendChild(note);
+                shownLevel = lv;
+                noteText = 'محتوى ' + level + ' لسه مش جاهز عندنا، فبنعرض عليك ' + lv + ' — أقرب مستوى فيه محتوى.';
                 render();
                 return;
               }
