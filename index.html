@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-z4';
+var LISAN_BUILD = '2026-12-23-z5';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -7795,11 +7795,69 @@ views['/videos'] = function (root) {
     kidTop +
     sourcesStripHtml() +
     (VSRC && VSRC !== 'USA Learns' ? '' : freeSourcesHtml()) +
+    '<div class="card" id="cv-lib"><h3 style="margin:0 0 6px">مكتبة فيديو VOA</h3>' +
+    '<p class="tiny" style="margin:0 0 8px">مقاطع VOA Learning English (ملك عام) — بتشتغل من المصدر، من غير تحميل جوه التطبيق.</p>' +
+    '<div id="cv-levels"><p class="tiny" style="margin:0">بنجيب المكتبة…</p></div>' +
+    '<div id="cv-items"></div></div>' +
     '<div class="card"><p class="muted" style="margin:0">كل فيديو درس، وبعده اختبار قصير على اللي سمعته. ' +
     'دروس A1–B2 من VOA Learning English (ملك عام)، ودروس C1 من BBC Learning English بتضمين يوتيوب الرسمي. ' +
     'المصدر والرخصة وطريقة العرض مكتوبين تحت كل فيديو.</p></div>' +
     blocks +
     '</div>';
+
+  /* مكتبة فيديو VOA من الداتابيز (content_videos) */
+  (function () {
+    var SBU = (window.CONFIG && CONFIG.SUPABASE_URL) || 'https://muuvevlezkeyvddihula.supabase.co';
+    var SBK = (window.CONFIG && CONFIG.SUPABASE_ANON_KEY) || 'sb_publishable_8WMTdp5HBnbrwrFIIa9Ueg_otSqB46M';
+    var API = SBU + '/rest/v1/content_videos';
+    var hostLv = $('#cv-levels', root), hostIt = $('#cv-items', root);
+    if (!hostLv || !hostIt) return;
+    var LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    function cnt(lv) {
+      return fetch(API + '?select=id&level=eq.' + lv + '&limit=1', {
+        method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
+      }).then(function (r) {
+        var cr = r.headers.get('content-range') || '';
+        var n = parseInt(cr.split('/')[1] || '0', 10);
+        return [lv, isNaN(n) ? 0 : n];
+      }).catch(function () { return [lv, 0]; });
+    }
+    Promise.all(LV.map(cnt)).then(function (pairs) {
+      var has = pairs.filter(function (p) { return p[1] > 0; });
+      if (!has.length) { hostLv.innerHTML = '<p class="tiny" style="margin:0">مفيش مقاطع لسه.</p>'; return; }
+      hostLv.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap">' + has.map(function (p) {
+        return '<button class="btn ghost" data-cv="' + p[0] + '" style="min-height:36px;padding:4px 12px">' + p[0] + ' · ' + p[1] + '</button>';
+      }).join('') + '</div>';
+    }).catch(function () {
+      hostLv.innerHTML = '<p class="tiny" style="margin:0">مش قادر أجيب المكتبة دلوقتي.</p>';
+    });
+    function renderItems(items) {
+      if (!items.length) { hostIt.innerHTML = ''; return; }
+      hostIt.innerHTML = items.map(function (it) {
+        return '<div style="padding:10px 0;border-top:1px solid var(--hair)">' +
+          '<div style="font-size:14px;font-weight:700;line-height:1.45;direction:ltr;text-align:start">' + esc(it.title) + '</div>' +
+          '<div class="tiny" style="margin:2px 0 6px">' + esc(it.program) + (it.dur_sec ? ' · ' + mmss(it.dur_sec) : '') + '</div>' +
+          '<video controls preload="none" playsinline src="' + esc(it.video_url) + '" style="width:100%;border-radius:12px;background:#000;display:block"></video>' +
+          '</div>';
+      }).join('');
+    }
+    root.onclick = (function (prev) {
+      return function (ev) {
+        if (typeof prev === 'function') prev.call(this, ev);
+        var t = ev.target;
+        if (!t || !t.closest) return;
+        var b = t.closest('[data-cv]');
+        if (!b) return;
+        var lv = b.getAttribute('data-cv');
+        hostIt.innerHTML = '<p class="tiny" style="margin:8px 0 0">بجيب المقاطع…</p>';
+        fetch(API + '?select=id,title,program,dur_sec,video_url&level=eq.' + lv + '&order=program,title&limit=200', {
+          headers: { apikey: SBK, Authorization: 'Bearer ' + SBK }
+        }).then(function (r) { return r.json(); }).then(renderItems).catch(function () {
+          hostIt.innerHTML = '<p class="tiny">مش قادر أجيب مقاطع المستوى ده.</p>';
+        });
+      };
+    })(root.onclick);
+  })();
 };
 
 /* تفاعل مهام المهارات: تصحيح فوري + نتيحة لكل مهارة + عدّاد كلمات + نموذج */
