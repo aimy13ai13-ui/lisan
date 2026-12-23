@@ -13473,7 +13473,7 @@ try {
     if (!host) return;
     if (PVP.sendTo) {
       host.innerHTML = '<div class="card"><div class="row between" style="gap:8px"><b style="font-size:14px">تحدي لـ' + esc(PVP.name) + '</b>' +
-        '<button class="btn ghost" data-pvpc="1" style="min-height:30px;padding:2px 10px;font-size:12px">إلغاء</button></div>' +
+        '<button class="btn ghost" data-pvpc="1" style="min-height:30px;padding:2px 12px;font-size:12px;width:auto;flex:none">إلغاء</button></div>' +
         '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">' +
         [3, 7, 14].map(function (n) {
           return '<button class="btn ghost" data-pvpd="' + n + '" style="flex:0 0 auto;width:auto;min-height:36px;padding:4px 14px' + (PVP.days === n ? ';border-color:#0a8a63;color:#0a8a63' : '') + '">' + n + ' يوم</button>';
@@ -13585,11 +13585,11 @@ try {
       if (mode === 'people') {
         body.innerHTML = '<div id="pvp-card"></div><div class="card"><h3>المشتركين</h3><p class="tiny" style="margin:0 0 6px">كل الناس على التطبيق، مرتبين بأنفاس الأسبوع.</p>' +
           (rows.length ? rows.map(function (r) {
-            return '<div class="race-row' + (r.profile_id === me ? ' race-you' : '') + '">' +
-              '<span class="race-face">' + raceFace(r.profile_id, 32) + '</span>' +
+            return '<div class="race-row' + (r.profile_id === me ? ' race-you' : '') + '" style="display:flex;align-items:center;gap:8px">' +
+              '<span class="race-face" style="flex:none">' + raceFace(r.profile_id, 32) + '</span>' +
               '<span style="flex:1;min-width:0"><b>' + esc(r.display_name || t('Learner', 'متعلم')) + '</b><br><span class="tiny">' + esc(r.level || '') + (r.is_child ? ' · طفل' : '') + '</span></span>' +
               '<span class="race-chip">' + r.week_breaths + ' نَفَس</span>' +
-              (r.profile_id === me ? '' : '<button class="btn ghost" data-chl="' + esc(r.profile_id) + '" data-chn="' + esc(r.display_name || 'متعلم') + '" style="min-height:32px;padding:2px 10px;font-size:12px;flex:none">تحدى</button>') +
+              (r.profile_id === me ? '' : '<button class="btn ghost" data-chl="' + esc(r.profile_id) + '" data-chn="' + esc(r.display_name || 'متعلم') + '" style="min-height:32px;padding:2px 12px;font-size:12px;width:auto;flex:none">تحدى</button>') +
               '</div>';
           }).join('') : '<p class="tiny">مفيش مشتركين لسه.</p>') + '</div>';
         try { pvpRender(); } catch (e) {}
