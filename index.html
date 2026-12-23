@@ -6590,7 +6590,7 @@ views['/lchat'] = function (root) {
       var has = pairs.filter(function (p) { return p[1] > 0; });
       if (!has.length) { hostLv.innerHTML = '<p class="tiny" style="margin:0">مفيش حوارات لسه.</p>'; return; }
       hostLv.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap">' + has.map(function (p) {
-        return '<button class="btn ghost" data-dl="' + p[0] + '" style="min-height:36px;padding:4px 12px">' + p[0] + ' · ' + p[1] + '</button>';
+        return '<button class="btn ghost" data-dl="' + p[0] + '" style="width:auto;flex:0 0 auto;min-height:32px;padding:3px 13px;border-radius:999px;background:var(--page2);border-color:var(--hair);font-size:13px;font-weight:600">' + p[0] + ' · ' + p[1] + '</button>';
       }).join('') + '</div>';
     }).catch(function () { hostLv.innerHTML = '<p class="tiny" style="margin:0">مش قادر أجيب الحوارات دلوقتي.</p>'; });
 
@@ -6819,7 +6819,9 @@ var QUEUE = (function () {
         '<div class="stack" style="margin-top:8px">' + slice.map(function (it, i) {
           return '<button class="btn ghost" data-qopen="' + i + '" style="text-align:start;line-height:1.7">' + esc(it.title) + '</button>';
         }).join('') + '</div>' +
-        (undone.length > slice.length ? '<button class="btn ghost" id="q-more" style="margin-top:10px">هات ٥ كمان</button>' : '');
+        (undone.length > slice.length ? '<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--hair2)">' +
+          '<button id="q-more" style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:transparent;color:var(--brand2);border:1.5px dashed var(--brand2);border-radius:var(--r-sm);padding:12px;font:700 14px inherit;cursor:pointer">' +
+          '<span aria-hidden="true" style="font-size:16px;line-height:1">＋</span><span>هات ٥ كمان</span></button></div>' : '');
       var mb = document.getElementById('q-more');
       if (mb) mb.onclick = function () { shown += BATCH; render(); };
       Array.prototype.forEach.call(host.querySelectorAll('[data-qopen]'), function (b) {
@@ -6952,7 +6954,7 @@ views['/read'] = function (root) {
       var has = pairs.filter(function (p) { return p[1] > 0; });
       if (!has.length) { hostLv.innerHTML = '<p class="tiny" style="margin:0">مفيش نصوص لسه.</p>'; return; }
       hostLv.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap">' + has.map(function (p) {
-        return '<button class="btn ghost" data-rd="' + p[0] + '" style="min-height:36px;padding:4px 12px">' + p[0] + ' · ' + p[1] + '</button>';
+        return '<button class="btn ghost" data-rd="' + p[0] + '" style="width:auto;flex:0 0 auto;min-height:32px;padding:3px 13px;border-radius:999px;background:var(--page2);border-color:var(--hair);font-size:13px;font-weight:600">' + p[0] + ' · ' + p[1] + '</button>';
       }).join('') + '</div>';
     }).catch(function () { hostLv.innerHTML = '<p class="tiny" style="margin:0">مش قادر أجيب المكتبة دلوقتي.</p>'; });
 
