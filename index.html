@@ -6531,6 +6531,9 @@ views['/lchat'] = function (root) {
       '<p class="tiny" style="margin:2px 0 0">مطعم، مطار، دكتور، مقابلة شغل، سوق، فندق — كل موقف سطور وترجمة و٥ عبارات و٣ أسئلة.</p></div>' +
       '<span class="pill" id="scn-n">—</span></div>' +
       '<a class="btn ghost" href="#/scn" style="margin-top:12px;display:block;text-align:center">افتح السيناريوهات</a></div>' +
+      '<div class="card"><h3 style="margin:0 0 6px">كمّل من حيث وقفت</h3>' +
+      '<p class="tiny" style="margin:0 0 8px">٥ حوارات في المرة، وبنفتكر آخر واحد خلصته.</p>' +
+      '<div id="dl-queue"><p class="tiny" style="margin:0">بجيب الطابور…</p></div></div>' +
       '<div class="card"><h3 style="margin:0 0 6px">حوارات مواقف حقيقية</h3>' +
       '<p class="tiny" style="margin:0 0 8px">حوار قصير بترجمة عربية لكل سطر، وبعده ٣ أسئلة فهم.</p>' +
       '<div id="dl-levels"><p class="tiny" style="margin:0">بجيب الحوارات…</p></div>' +
@@ -6542,6 +6545,29 @@ views['/lchat'] = function (root) {
     var API = SBU + '/rest/v1/content_dialogue';
     var hostLv = $('#dl-levels', root), hostBody = $('#dl-body', root);
     if (!hostLv || !hostBody) return;
+    (function () {
+      var qHost = document.getElementById('dl-queue');
+      if (!qHost) return;
+      var qc = QUEUE.card('dlg', activeCefr(), function (it, done) {
+        var lines = (it.lines || []).map(function (l) {
+          return '<div style="margin:10px 0;padding-inline-start:8px;border-inline-start:2px solid var(--hair)">' +
+            '<div class="row" style="gap:6px;align-items:baseline;direction:ltr;justify-content:flex-start;flex-wrap:nowrap">' +
+            '<span class="pill" style="flex:none">' + esc(l.s || '') + '</span>' +
+            '<span class="en" style="direction:ltr;text-align:start;line-height:1.7;flex:1 1 auto;min-width:0">' + esc(l.en || '') + '</span></div>' +
+            '<div class="tiny" style="margin-top:2px;line-height:1.8">' + esc(l.ar || '') + '</div></div>';
+        }).join('');
+        hostBody.innerHTML = '<div style="border-top:1px solid var(--hair);margin-top:10px;padding-top:10px">' +
+          '<div class="row between" style="gap:8px"><b style="font-size:15px">' + esc(it.title) + '</b>' +
+          '<span class="pill">' + esc(it.level) + '</span></div>' +
+          (it.setting_ar ? '<p class="tiny" style="margin:6px 0 0">' + esc(it.setting_ar) + '</p>' : '') +
+          '<div style="margin-top:8px">' + lines + '</div>' +
+          '<button class="btn teal" id="dlq-done" style="margin-top:12px">خلصت الحوار</button></div>';
+        var dn = document.getElementById('dlq-done');
+        if (dn) dn.onclick = function () { dn.disabled = true; dn.textContent = 'اتسجل ✓'; done(); };
+      });
+      qc.mount(qHost);
+      qc.load();
+    })();
     fetch(SBU + '/rest/v1/content_scenarios?select=id&limit=1', {
       method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
     }).then(function (r) {
