@@ -2035,7 +2035,7 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     if (!_hadSW || _swReloaded) return;
     _swReloaded = true;
-    try { location.reload(); } catch (e) {}
+    try { UPDATE_BAR.show(); } catch (e) {}
   });
   function _swStart() {
     navigator.serviceWorker.register('./sw.js?v=13', { updateViaCache: 'none' }).then(function (reg) {
@@ -2056,7 +2056,7 @@ if ('serviceWorker' in navigator) {
         nw.addEventListener('statechange', function () {
           if (nw.state === 'installed' && navigator.serviceWorker.controller && !_swReloaded) {
             _swReloaded = true;
-            try { location.reload(); } catch (e) {}
+            try { UPDATE_BAR.show(); } catch (e) {}
           }
         });
       });
@@ -2066,6 +2066,86 @@ if ('serviceWorker' in navigator) {
   else window.addEventListener('load', _swStart);
 }
 
+
+/* ===== شريط «فيه نسخة جديدة» =====
+   بيظهر لو فيه بيلد أحدث على السيرفر، وبيقعد لحد ما المستخدم يضغط «تحديث»
+   أو يقفله بـ×. القفل للجلسة دي بس: أول ما التطبيق يتفتح تاني الشريط بيرجع.
+   مش بيختفي لوحده أبداً وهو مفتوح. */
+var BUILD = '2026-12-23T1812';
+var UPDATE_BAR = (function () {
+  var KEY = 'lisan.upbar.dismissed', RKEY = 'lisan.upbar.resume';
+  var el = null;
+  function dismissed() { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; } }
+  function build() {
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'upbar';
+    el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;left:0;right:0;bottom:58px;z-index:9000;display:none;align-items:center;gap:6px;' +
+      'padding:5px 6px 5px 12px;background:var(--brand2,#4c1d95);color:#fff;font-size:13px;' +
+      'box-shadow:0 -2px 10px rgba(0,0,0,.18)';
+    el.innerHTML = '<span style="flex:1 1 auto;min-width:0;line-height:1.45">فيه نسخة جديدة من لسان</span>' +
+      '<button id="up-go" style="flex:0 0 auto;min-height:40px;padding:0 16px;border:0;border-radius:10px;' +
+      'background:#fff;color:#111;font-weight:700;font-size:13px">تحديث</button>' +
+      '<button id="up-x" aria-label="إخفاء الشريط" style="flex:0 0 auto;width:44px;height:44px;border:0;' +
+      'background:transparent;color:#fff;font-size:22px;line-height:1;padding:0">×</button>';
+    document.body.appendChild(el);
+    el.querySelector('#up-go').onclick = applyUpdate;
+    el.querySelector('#up-x').onclick = function () {
+      try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+      if (el) el.style.display = 'none';
+    };
+    return el;
+  }
+  function show() {
+    if (dismissed()) return;
+    build().style.display = 'flex';
+  }
+  function applyUpdate() {
+    try { sessionStorage.setItem(RKEY, JSON.stringify({ h: location.hash, y: window.scrollY || 0 })); } catch (e) {}
+    var go = function () { location.reload(); };
+    try {
+      if (window.caches && caches.keys) {
+        caches.keys().then(function (ks) {
+          return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+        }).then(function () {
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+            navigator.serviceWorker.getRegistration().then(function (r) {
+              if (r && r.waiting) { try { r.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {} }
+              setTimeout(go, 120);
+            }, go);
+          } else setTimeout(go, 60);
+        }, go);
+      } else setTimeout(go, 60);
+    } catch (e) { go(); }
+  }
+  function resume() {
+    var v = null;
+    try { v = JSON.parse(sessionStorage.getItem(RKEY) || 'null'); } catch (e) {}
+    if (!v) return;
+    try { sessionStorage.removeItem(RKEY); } catch (e) {}
+    if (v.h && location.hash !== v.h) { try { location.hash = v.h; } catch (e) {} }
+    setTimeout(function () { try { window.scrollTo(0, v.y || 0); } catch (e) {} }, 500);
+  }
+  function check() {
+    fetch('./index.html?cb=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var m = t.match(/var BUILD = '([^']+)'/);
+        if (m && m[1] && m[1] !== BUILD) show();
+      }).catch(function () {});
+  }
+  var api = { show: show, check: check, resume: resume };
+  try { window.__UPDATE_BAR = api; } catch (e) {}
+  return api;
+})();
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') { try { UPDATE_BAR.check(); } catch (e) {} }
+});
+window.addEventListener('load', function () {
+  try { UPDATE_BAR.resume(); } catch (e) {}
+  setTimeout(function () { try { UPDATE_BAR.check(); } catch (e) {} }, 2000);
+});
 
 views['/delete-account'] = function (root) {
   if (!S.user) return needLogin(root);
@@ -4994,8 +5074,17 @@ views['/course'] = function (root) {
     if (needsGuardian(COURSE.data()) && !guardianOk()) { guardianGate(root, COURSE.data()); return; }
     var lesson = COURSE.lesson(lessonId);
     if (!lesson || !lesson.steps || !lesson.steps.length) {
-      root.innerHTML = '<div class="wrap"><div class="card"><h2>الدرس مش موجود</h2>' +
-        '<button class="btn ghost" onclick="location.hash=\'/levels\'">رجوع للمستويات</button></div></div>';
+      var _lv = activeCefr() || 'A1';
+      root.innerHTML = '<div class="wrap">' + appbar('الدرس', '/levels') +
+        '<div class="card">' +
+        '<h2 style="margin:0 0 6px">درس الكورس لمستوى ' + esc(_lv) + ' لسه مش جاهز</h2>' +
+        '<p class="muted" style="margin:0 0 12px;line-height:1.8">بس المحتوى بتاع مستواك موجود في الأقسام دي، وكلها بتفتح على نفس المستوى:</p>' +
+        '<a class="btn teal" href="#/read" style="display:block;text-align:center">نصوص القراءة</a>' +
+        '<a class="btn ghost" href="#/dlg" style="display:block;text-align:center;margin-top:8px">الحوارات</a>' +
+        '<a class="btn ghost" href="#/write" style="display:block;text-align:center;margin-top:8px">تمارين الكتابة</a>' +
+        '<a class="btn ghost" href="#/packs" style="display:block;text-align:center;margin-top:8px">الباكات</a>' +
+        '<a class="btn ghost" href="#/levels" style="display:block;text-align:center;margin-top:8px">رجوع للمستويات</a>' +
+        '</div></div>';
       return;
     }
     if (idx >= lesson.steps.length) return lessonDone(root, lesson);
