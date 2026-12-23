@@ -8020,7 +8020,7 @@ function lemmaCands(w) {
 }
 function glosLookup(word) {
   var m = GLOS.map || {};
-  var w = String(word || '').toLowerCase().replace(/[^a-z'\-]/g, '');
+  var w = String(word || '').toLowerCase().replace(/[^a-z'\-]/g, '').replace(/^'+|'+$/g, '');
   if (!w) return null;
   if (m[w]) return { word: w, ar: m[w], lemma: w };
   var cs = lemmaCands(w);
@@ -8146,7 +8146,7 @@ function installWordTap() {
         try { g = glossFor(hitp.word); } catch (e) {}
         if (g && g.ar) hit = { word: hitp.word, ar: g.ar, lemma: hitp.word };
       }
-      if (!hit || !hit.ar) return; /* مش بنطلع رسالة «مش موجودة» — نسكت أحسن */
+      if (!hit || !hit.ar) { wpopShow(hitp.rect, 'مش متاح دلوقتي', hitp.word); return; }
       wpopShow(hitp.rect, hit.ar, hitp.word);
       noteReview(hitp.word, hit.ar, 'lookup', hitp.sentence);
       try { pushGloss(hitp.word, hit.ar); } catch (e) {}
