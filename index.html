@@ -353,6 +353,8 @@ html:not([data-theme="dark"]) .hero h1{background:var(--grad);-webkit-background
 .list li{padding:12px 0;border-bottom:1px solid var(--hair);display:flex;
   justify-content:space-between;gap:12px;align-items:center;}
 .list li:last-child{border-bottom:0;}
+html.upbar-on body{padding-bottom:54px;}
+html.upbar-on .composer{bottom:calc(112px + env(safe-area-inset-bottom,0px));}
 .composer{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom,0px));background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));z-index:70;}
 .composer .row{gap:8px;}
 .composer input{flex:1;}
@@ -2093,13 +2095,18 @@ var UPDATE_BAR = (function () {
     el.querySelector('#up-go').onclick = applyUpdate;
     el.querySelector('#up-x').onclick = function () {
       try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
-      if (el) el.style.display = 'none';
+      hide();
     };
     return el;
   }
   function show() {
     if (dismissed()) return;
     build().style.display = 'flex';
+    try { document.documentElement.classList.add('upbar-on'); } catch (e) {}
+  }
+  function hide() {
+    if (el) el.style.display = 'none';
+    try { document.documentElement.classList.remove('upbar-on'); } catch (e) {}
   }
   function applyUpdate() {
     try { sessionStorage.setItem(RKEY, JSON.stringify({ h: location.hash, y: window.scrollY || 0 })); } catch (e) {}
@@ -2135,7 +2142,7 @@ var UPDATE_BAR = (function () {
         if (m && m[1] && m[1] !== BUILD) show();
       }).catch(function () {});
   }
-  var api = { show: show, check: check, resume: resume };
+  var api = { show: show, hide: hide, check: check, resume: resume };
   try { window.__UPDATE_BAR = api; } catch (e) {}
   return api;
 })();
