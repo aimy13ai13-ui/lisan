@@ -6815,7 +6815,7 @@ var QUEUE = (function () {
       }
       var slice = undone.slice(0, shown);
       host.innerHTML = (noteText ? '<p class="tiny" style="margin:0 0 8px;line-height:1.8">' + esc(noteText) + '</p>' : '') +
-        '<div class="row between" style="gap:8px"><p class="tiny" style="margin:0">كمّل من حيث وقفت · ' + esc(shownLevel) + '</p><span class="pill">' + doneCount + '/' + all.length + '</span></div>' +
+        '<div class="row between" style="gap:8px"><p class="tiny" style="margin:0">كمّل من حيث وقفت · ' + esc(shownLevel) + '</p><span class="pill">' + (doneCount ? 'خلصت ' + doneCount + ' · ' : '') + slice.length + ' من ' + all.length + '</span></div>' +
         '<div class="stack" style="margin-top:8px">' + slice.map(function (it, i) {
           return '<button class="btn ghost" data-qopen="' + i + '" style="text-align:start;line-height:1.7">' + esc(it.title) + '</button>';
         }).join('') + '</div>' +
