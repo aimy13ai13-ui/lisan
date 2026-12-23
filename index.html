@@ -3353,19 +3353,24 @@ views['/placement'] = function (root) {
       var cardEl = root.querySelector('.card');
       if (cardEl) cardEl.appendChild(noteEl);
     }
+    /* مهم: جدول profiles مفيهوش عمود entry — أي كتابة فيه كانت بترجع 400
+       فالنتيجة مكانت بتتحفظش أصلاً. بنكتب level و placement بس، والمسار
+       بيتحسب من level وقت العرض (levelIdForProfile). */
     var save = S.user
       ? store.saveProfile(S.user.id, {
         level: level,
-        entry: entryId,
-        placement: { correct: st.correct, asked: st.asked, held: st.held, stopped_at: st.stoppedAt || null, levels: PLACEMENT_TIERS.length }
-      })
+        placement: { correct: st.correct, asked: st.asked, held: st.held, stopped_at: st.stoppedAt || null, levels: PLACEMENT_TIERS.length, entry: entryId }
+      }).catch(function () { return null; })
       : Promise.resolve(null);
-    var saveLearner = (S.user && S.learner && S.learner.id) ? store.setLearnerLevel(S.learner.id, level) : Promise.resolve(null);
+    var saveLearner = (S.user && S.learner && S.learner.id)
+      ? store.setLearnerLevel(S.learner.id, level).catch(function () { return null; })
+      : Promise.resolve(null);
     Promise.all([save, saveLearner]).then(function (r) {
       if (r[0]) S.profile = r[0];
       S.profile = Object.assign({}, S.profile || {}, { level: level });
       if (S.learner && S.learner.id) S.learner = Object.assign({}, S.learner, { level: level });
       try { COURSE.reset(); } catch (e) {}
+      if (!r[0] || !r[1]) toast('مستواك اتطبق دلوقتي، بس ماقدرتش أحفظه على حسابك — جرّب تدخل تاني.');
       $('#b-start').onclick = function () { go('/levels'); };
     }).catch(function () {
       $('#b-start').onclick = function () { go('/levels'); };
