@@ -764,7 +764,14 @@ function pickPlacementItems(exclude) {
 
 function placementLastIds() {
   var p = (typeof S !== 'undefined' && S && S.profile && S.profile.placement) || {};
-  return Array.isArray(p.last_ids) ? p.last_ids : [];
+  var out = Array.isArray(p.last_ids) ? p.last_ids.slice() : [];
+  /* أسئلة المحاولة اللي فاتت على نفس الجهاز، حتى لو الحفظ للسيرفر اتأخر. */
+  try {
+    var pid = (typeof S !== 'undefined' && S && S.profile && S.profile.id) || 'anon';
+    var raw = localStorage.getItem('lisan.pl.last.' + pid);
+    if (raw) { JSON.parse(raw).forEach(function (x) { if (out.indexOf(x) === -1) out.push(x); }); }
+  } catch (e) {}
+  return out;
 }
 function placementPickedIds() {
   var out = [];
@@ -3603,6 +3610,11 @@ views['/placement'] = function (root) {
       level: level,
       placement: { correct: st.correct, asked: st.asked, held: st.held, stopped_at: st.stoppedAt || null, levels: PLACEMENT_TIERS.length, entry: entryId, last_ids: (st.askedIds.length ? st.askedIds.slice() : placementPickedIds()) }
     };
+    try {
+      var __pid = (S.profile && S.profile.id) || 'anon';
+      localStorage.setItem('lisan.pl.last.' + __pid, JSON.stringify(payload.placement.last_ids));
+      if (S.profile) { S.profile.placement = payload.placement; if (payload.level) S.profile.level = payload.level; }
+    } catch (e) {}
     function trySave(n) {
       if (!S.user) return Promise.resolve(null);
       return store.saveProfile(S.user.id, payload).catch(function () {
