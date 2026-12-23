@@ -4514,10 +4514,9 @@ views['/levels'] = function (root) {
           toast(t('Locked: pass the exam of the level before it first.', 'مقفول: عدّي امتحان المستوى اللي قبله الأول.'));
           return;
         }
-        askChangeLevel(id, function (ok) {
-          if (!ok) return;
-          applyLevel(id).then(function () { go('/levels'); }, function () { toast('مش اتغيّر — جرّب تاني'); });
-        });
+        /* الشيبس بتفتح المستوى للدراسة بس — مش بتغيّر مستوى المتعلم.
+           الطريق الوحيد اللي بيكتب level هو اختبار تحديد المستوى. */
+        go('/course/' + id);
       };
     });
     Array.prototype.forEach.call(root.querySelectorAll('[data-lesson]'), function (b) {
