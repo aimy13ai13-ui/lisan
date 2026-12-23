@@ -9603,11 +9603,11 @@ views['/packs'] = function (root, arg) {
   root.innerHTML = '<div class="wrap">' +
     '<div class="appbar"><span class="brand">باكات المحتوى</span>' + userPill() + '</div>' +
     tabs('/packs') +
-    '<div class="card"><h3 style="margin:0 0 6px">محتوى زيادة برّه الدروس</h3>' +
+    (arg ? '' : '<div class="card"><h3 style="margin:0 0 6px">محتوى زيادة برّه الدروس</h3>' +
     '<p class="tiny" style="margin:0;line-height:1.8">كل باك صفحة قصيرة و٣ أسئلة عليها. الباكات مش بتفتح دروس، ومش بتخطّي حاجة، ومش بتزوّد أنفاس — بتديك كلمات بس.</p>' +
     '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px" id="pk-kinds">' + chipRow(KINDS, 'pk', st.kind) + '</div>' +
     '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px" id="pk-levels">' + chipRow([['', 'كل المستويات']].concat(LEVELS.slice(1).map(function (l) { return [l, l]; })), 'plv', st.level) + '</div>' +
-    '</div>' +
+    '</div>') +
     '<div id="pk-list"><p class="tiny" style="margin:10px 4px">بجيب الباكات…</p></div>' +
     '</div>';
 
