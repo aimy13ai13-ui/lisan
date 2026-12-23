@@ -8075,14 +8075,16 @@ function wordAtPoint(x, y) {
 }
 function noteReview(word, ar, source, sentence) {
   var pid = glossPid();
-  var w = String(word || '').toLowerCase().replace(/[^a-z'\-]/g, '');
+  var raw = String(word || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  var w = raw.split(' ')[0].replace(/[^a-z'\-]/g, '');
+  var phraseAr = raw.indexOf(' ') > -1 ? null : ar;
   if (!pid || !w) return;
   var hit = glosLookup(w);
   loadSupabase().then(function (c) {
     return c.rpc('review_add', {
       p_profile: pid, p_word: w,
       p_lemma: (hit && hit.lemma) || null,
-      p_ar: ar || (hit && hit.ar) || null,
+      p_ar: phraseAr || (hit && hit.ar) || null,
       p_source: source || 'lookup',
       p_sentence: sentence ? String(sentence).slice(0, 240) : null
     });
