@@ -13583,7 +13583,7 @@ try {
       var me = '';
       try { var m = JSON.parse(localStorage.getItem('lisan.activeProfile') || '{}'); me = (S.user && m[S.user.id]) || ''; } catch (e) {}
       if (mode === 'people') {
-        body.innerHTML = '<div class="card"><h3>المشتركين</h3><p class="tiny" style="margin:0 0 6px">كل الناس على التطبيق، مرتبين بأنفاس الأسبوع.</p>' +
+        body.innerHTML = '<div id="pvp-card"></div><div class="card"><h3>المشتركين</h3><p class="tiny" style="margin:0 0 6px">كل الناس على التطبيق، مرتبين بأنفاس الأسبوع.</p>' +
           (rows.length ? rows.map(function (r) {
             return '<div class="race-row' + (r.profile_id === me ? ' race-you' : '') + '">' +
               '<span class="race-face">' + raceFace(r.profile_id, 32) + '</span>' +
@@ -13592,6 +13592,7 @@ try {
               (r.profile_id === me ? '' : '<button class="btn ghost" data-chl="' + esc(r.profile_id) + '" data-chn="' + esc(r.display_name || 'متعلم') + '" style="min-height:32px;padding:2px 10px;font-size:12px;flex:none">تحدى</button>') +
               '</div>';
           }).join('') : '<p class="tiny">مفيش مشتركين لسه.</p>') + '</div>';
+        try { pvpRender(); } catch (e) {}
         return;
       }
       var sorted = rows.slice().sort(function (a, b) { return (b.week_breaths || 0) - (a.week_breaths || 0); });
