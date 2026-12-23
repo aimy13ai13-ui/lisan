@@ -3528,24 +3528,55 @@ views['/placement'] = function (root) {
     /* مهم: جدول profiles مفيهوش عمود entry — أي كتابة فيه كانت بترجع 400
        فالنتيجة مكانت بتتحفظش أصلاً. بنكتب level و placement بس، والمسار
        بيتحسب من level وقت العرض (levelIdForProfile). */
-    var save = S.user
-      ? store.saveProfile(S.user.id, {
-        level: level,
-        placement: { correct: st.correct, asked: st.asked, held: st.held, stopped_at: st.stoppedAt || null, levels: PLACEMENT_TIERS.length, entry: entryId }
-      }).catch(function () { return null; })
-      : Promise.resolve(null);
-    var saveLearner = (S.user && S.learner && S.learner.id)
-      ? store.setLearnerLevel(S.learner.id, level).catch(function () { return null; })
-      : Promise.resolve(null);
-    Promise.all([save, saveLearner]).then(function (r) {
+    var payload = {
+      level: level,
+      placement: { correct: st.correct, asked: st.asked, held: st.held, stopped_at: st.stoppedAt || null, levels: PLACEMENT_TIERS.length, entry: entryId }
+    };
+    function trySave(n) {
+      if (!S.user) return Promise.resolve(null);
+      return store.saveProfile(S.user.id, payload).catch(function () {
+        if (n > 0) return new Promise(function (res) { setTimeout(res, 700); }).then(function () { return trySave(n - 1); });
+        return null;
+      });
+    }
+    function tryLearner(n) {
+      if (!(S.user && S.learner && S.learner.id)) return Promise.resolve(null);
+      return store.setLearnerLevel(S.learner.id, level).catch(function () {
+        if (n > 0) return new Promise(function (res) { setTimeout(res, 700); }).then(function () { return tryLearner(n - 1); });
+        return null;
+      });
+    }
+    Promise.all([trySave(2), tryLearner(2)]).then(function (r) {
+      var profileOK = !!r[0];
       if (r[0]) S.profile = r[0];
       S.profile = Object.assign({}, S.profile || {}, { level: level });
       if (S.learner && S.learner.id) S.learner = Object.assign({}, S.learner, { level: level });
       try { COURSE.reset(); } catch (e) {}
-      if (!r[0] || !r[1]) toast('مستواك اتطبق دلوقتي، بس ماقدرتش أحفظه على حسابك — جرّب تدخل تاني.');
-      $('#b-start').onclick = function () { go('/levels'); };
+      var startBtn = $('#b-start');
+      if (startBtn) startBtn.onclick = function () { go('/levels'); };
+      if (!profileOK) {
+        /* مش بنقول «اتحفظ» وهو ما اتحفظش: بنقول صريح ونعطي زرار محاولة تانية */
+        var card = root.querySelector('.card');
+        if (card) {
+          var box = document.createElement('div');
+          box.style.cssText = 'margin-top:12px;padding:10px;border:1px solid var(--hair2);border-radius:12px';
+          box.innerHTML = '<p style="margin:0 0 8px;font-weight:700">مستواك ما اتحفظش على حسابك</p>' +
+            '<p class="tiny" style="margin:0 0 10px;line-height:1.8">النتيجة اللي شفتها صح، لكن الكتابة على السيرفر فشلت. جرّب تحفظ تاني — لو فضلت تفشل، اطلع وادخل تاني وهتلاقي مستواك محفوظ أو تعيد الاختبار.</p>' +
+            '<button class="btn teal" id="pl-retry" style="width:100%">جرّب تحفظ تاني</button>';
+          card.appendChild(box);
+          var rb = box.querySelector('#pl-retry');
+          if (rb) rb.onclick = function () {
+            rb.disabled = true; rb.textContent = 'بنحفظ…';
+            trySave(1).then(function (ok) {
+              if (ok) { box.innerHTML = '<p class="ok" style="margin:0">اتحفظ ✓ — مستواك ' + esc(level) + '</p>'; }
+              else { rb.disabled = false; rb.textContent = 'لسه مش راضي — جرّب تاني'; }
+            });
+          };
+        }
+      }
     }).catch(function () {
-      $('#b-start').onclick = function () { go('/levels'); };
+      var startBtn2 = $('#b-start');
+      if (startBtn2) startBtn2.onclick = function () { go('/levels'); };
     });
   }
 
