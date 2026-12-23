@@ -2612,6 +2612,7 @@ var GAME = (function () {
       '<p class="tiny" style="margin:12px 0 4px">أنفاس الأسبوع</p>' +
       '<div class="week">' + weekDots() + '</div>' +
       (function () { var rl = null; try { rl = window.__restLabel && window.__restLabel(); } catch (e) {} return rl ? '<p class="tiny rest-line' + (rl.used ? ' used' : '') + '" style="margin:8px 0 0">' + esc(rl.text) + '</p>' : ''; })() +
+      (function () { try { return window.__extraRestBtn ? window.__extraRestBtn() : ''; } catch (e) { return ''; } })() +
       '<div class="row between" style="gap:8px;align-items:center;margin-top:12px">' +
       '<span class="maqam-chip">' + t('station', esc(LISAN_W.maqam)) + ': ' + esc(maqamName(m)) + '</span>' +
       '<span class="tiny" style="text-align:left">' + t('Longest streak: ', 'أطول نَفَس: ') + G.longest + '</span>' +
@@ -12936,6 +12937,40 @@ try {
   }
   function restGet() { try { return JSON.parse(localStorage.getItem(REST_KEY) || 'null'); } catch (e) { return null; } }
   function restSet(v) { try { localStorage.setItem(REST_KEY, JSON.stringify(v)); } catch (e) {} }
+  var EXTRA_KEY = 'lisan.restExtra';
+  function extraGet() { try { return JSON.parse(localStorage.getItem(EXTRA_KEY) || 'null'); } catch (e) { return null; } }
+  function extraSet(v) { try { localStorage.setItem(EXTRA_KEY, JSON.stringify(v)); } catch (e) {} }
+  function extraLeft() { var e = extraGet(), cw = weekStartKey(); return (e && e.week === cw && e.left > 0) ? e.left : 0; }
+  window.__extraRestBtn = function () {
+    if (extraLeft() > 0) {
+      return '<p class="tiny" style="margin:6px 0 0;color:#0a8a63"><b>حماية إضافية جاهزة ✓</b> — لو فوّتت يوم تاني الأسبوع ده، النَفَس مش هيكسر.</p>';
+    }
+    return '<button class="btn ghost small" id="buy-extra-rest" style="min-height:34px;padding:4px 12px;margin-top:6px">حماية إضافية · ٢٥٠ كلمة</button>';
+  };
+  try {
+    document.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest && ev.target.closest('#buy-extra-rest');
+      if (!b) return;
+      ev.preventDefault();
+      if (b.getAttribute('data-busy')) return;
+      if (extraLeft() > 0) return;
+      b.setAttribute('data-busy', '1');
+      b.textContent = 'بشتري…';
+      var cw = weekStartKey();
+      loadSupabase().then(function (c) {
+        return c.rpc('spend_coins', { p_amount: 250, p_reason: 'extra_rest' });
+      }).then(function (res) {
+        if (res && res.error) throw new Error(res.error.message || 'error');
+        extraSet({ week: cw, left: 1 });
+        try { if (window.GAME && GAME.refresh) GAME.refresh(); } catch (e) {}
+        if (b.parentNode) b.parentNode.innerHTML = '<p class="tiny" style="margin:6px 0 0;color:#0a8a63"><b>حماية إضافية جاهزة ✓</b> — لو فوّتت يوم تاني الأسبوع ده، النَفَس مش هيكسر.</p>';
+      }).catch(function (err) {
+        b.removeAttribute('data-busy');
+        var msg = String((err && err.message) || '');
+        b.textContent = msg.indexOf('not enough') > -1 ? 'كلماتك مش كفاية (محتاج ٢٥٠)' : 'مش قادر أشتري دلوقتي';
+      });
+    }, true);
+  } catch (e) {}
   function run(a) {
     a = a || load();
     var n = 0, used = false, cw = weekStartKey(), rest = restGet();
@@ -12945,6 +12980,11 @@ try {
       if (i > 0 && !used && weekStartKey(d) === cw && (!rest || rest.week !== cw || rest.date === d)) {
         if (!rest || rest.date !== d) restSet({ week: cw, date: d });
         used = true; continue;
+      }
+      if (i > 0 && used && weekStartKey(d) === cw && extraLeft() > 0) {
+        var ex = extraGet();
+        extraSet({ week: cw, left: Math.max(0, (ex.left || 0) - 1) });
+        continue;
       }
       break;
     }
