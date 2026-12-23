@@ -3494,7 +3494,7 @@ views['/placement'] = function (root) {
   /* اختبار المستوى: كل مستوى بيتسأل عليه ٣ أسئلة، وكل سؤال أصعب من اللي قبله.
      المستوى بيتحسب لما تجيب اتنين من تلاتة على الأقل،
      وبنتطلع للمستوى اللي بعده بس لما تجيب التلاتة. */
-  var st = { tier: 0, step: 0, right: 0, asked: 0, correct: 0, held: [], done: false, reason: '', stoppedAt: '' };
+  var st = { tier: 0, step: 0, right: 0, asked: 0, correct: 0, held: [], done: false, reason: '', stoppedAt: '', askedIds: [] };
 
   function chips() {
     return PLACEMENT_TIERS.map(function (T, i) {
@@ -3510,6 +3510,8 @@ views['/placement'] = function (root) {
     if (st.tier >= PLACEMENT_TIERS.length) { st.reason = 'top'; st.done = true; return renderResult(); }
     var T = PLACEMENT_TIERS[st.tier];
     var item = T.items[st.step];
+    /* بنسجّل الأسئلة اللي اتسألت فعلاً، عشان المحاولة الجاية تستبعدها بالظبط. */
+    if (item && item.id && st.askedIds.indexOf(item.id) === -1) st.askedIds.push(item.id);
     var opts = item.options.map(function (o, i) {
       var cls = hasArabic(o) ? 'option' : 'option ltr';
       return '<button class="' + cls + '" data-i="' + i + '">' + esc(o) + '</button>';
@@ -3599,7 +3601,7 @@ views['/placement'] = function (root) {
        بيتحسب من level وقت العرض (levelIdForProfile). */
     var payload = {
       level: level,
-      placement: { correct: st.correct, asked: st.asked, held: st.held, stopped_at: st.stoppedAt || null, levels: PLACEMENT_TIERS.length, entry: entryId, last_ids: placementPickedIds() }
+      placement: { correct: st.correct, asked: st.asked, held: st.held, stopped_at: st.stoppedAt || null, levels: PLACEMENT_TIERS.length, entry: entryId, last_ids: (st.askedIds.length ? st.askedIds.slice() : placementPickedIds()) }
     };
     function trySave(n) {
       if (!S.user) return Promise.resolve(null);
