@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-t';
+var LISAN_BUILD = '2026-12-23-u';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -12588,20 +12588,33 @@ try {
 
   /* الشريط: نفس الصفحة بتابها، والروابط القديمة شغالة */
   var LEARN_PATHS = { '/levels': 'levels', '/videos': 'videos', '/listen': 'listen', '/read': 'read' };
+  /* الصفحات دي بترسم تاني بعد ما بياناتها توصل، فبنعيد تركيب المفتاح كل مرة */
+  function ensureSeg(root, key) {
+    try {
+      if (!root || !document.body.contains(root)) return;
+      if (root.querySelector('#pr-seg')) return;
+      var bar = root.querySelector('.appbar');
+      var html = seg(key);
+      if (bar) bar.insertAdjacentHTML('afterend', html);
+      else {
+        var w = root.querySelector('.wrap');
+        if (w) w.insertAdjacentHTML('afterbegin', html);
+      }
+    } catch (e) {}
+  }
+  window.__ensureSeg = ensureSeg;
   Object.keys(LEARN_PATHS).forEach(function (path) {
     var base = views[path];
     if (!base) return;
     views[path] = function (root, arg) {
       var r = base(root, arg);
+      var key = LEARN_PATHS[path];
+      ensureSeg(root, key);
+      [80, 350, 900, 1800, 3000].forEach(function (ms) { setTimeout(function () { ensureSeg(root, key); }, ms); });
       try {
-        if (!root.querySelector('#pr-seg')) {
-          var bar = root.querySelector('.appbar');
-          var html = seg(LEARN_PATHS[path]);
-          if (bar) bar.insertAdjacentHTML('afterend', html);
-          else {
-            var w = root.querySelector('.wrap');
-            if (w) w.insertAdjacentHTML('afterbegin', html);
-          }
+        if (!root.__segObs && window.MutationObserver) {
+          root.__segObs = new MutationObserver(function () { ensureSeg(root, key); });
+          root.__segObs.observe(root, { childList: true, subtree: false });
         }
       } catch (e) {}
       return r;
