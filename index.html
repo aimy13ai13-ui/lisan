@@ -9228,7 +9228,7 @@ views['/videos'] = function (root) {
     sourcesStripHtml() +
     (VSRC && VSRC !== 'USA Learns' ? '' : freeSourcesHtml()) +
     '<div class="card" id="cv-lib"><h3 style="margin:0 0 6px">مكتبة فيديو VOA</h3>' +
-    '<p class="tiny" style="margin:0 0 8px">مقاطع VOA Learning English (ملك عام) — بتشتغل من المصدر، من غير تحميل جوه التطبيق.</p>' +
+    '<p class="tiny" style="margin:0 0 8px">مقاطع VOA Learning English (ملك عام) ومقاطع يوتيوب من قنوات تعليمية — بتشتغل من المصدر، من غير تحميل جوه التطبيق.</p>' +
     '<div id="cv-levels"><p class="tiny" style="margin:0">بنجيب المكتبة…</p></div>' +
     '<div id="cv-items"></div></div>' +
     '<div class="card"><p class="muted" style="margin:0">كل فيديو درس، وبعده اختبار قصير على اللي سمعته. ' +
@@ -9263,15 +9263,67 @@ views['/videos'] = function (root) {
     }).catch(function () {
       hostLv.innerHTML = '<p class="tiny" style="margin:0">مش قادر أجيب المكتبة دلوقتي.</p>';
     });
+    function ytIdOf(u) {
+      var m = String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/embed\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : '';
+    }
+    var _ytQ = [], _ytLoading = false;
+    function ytReady(cb) {
+      if (window.YT && window.YT.Player) { cb(); return; }
+      _ytQ.push(cb);
+      if (_ytLoading) return;
+      _ytLoading = true;
+      window.onYouTubeIframeAPIReady = function () {
+        var q = _ytQ.slice(); _ytQ = [];
+        q.forEach(function (f) { try { f(); } catch (e) {} });
+      };
+      var sc = document.createElement('script');
+      sc.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(sc);
+    }
     function renderItems(items) {
       if (!items.length) { hostIt.innerHTML = ''; return; }
-      hostIt.innerHTML = items.map(function (it) {
+      hostIt.innerHTML = items.map(function (it, i) {
+        var yid = ytIdOf(it.video_url);
+        var head = '<div style="font-size:14px;font-weight:700;line-height:1.45;direction:ltr;text-align:start">' + esc(it.title) + '</div>' +
+          '<div class="tiny" style="margin:2px 0 6px">' + esc(it.program) + (it.dur_sec ? ' · ' + mmss(it.dur_sec) : '') + '</div>';
+        if (yid) {
+          return '<div class="cvcard" data-yt="' + yid + '" data-i="' + i + '" style="padding:10px 0;border-top:1px solid var(--hair)">' +
+            head +
+            '<div id="ytp-' + i + '" style="width:100%;border-radius:12px;overflow:hidden;background:#000;min-height:200px"></div>' +
+            '<div class="tiny" style="margin-top:6px">يوتيوب — القناة: ' + esc(it.program) + '</div>' +
+            '</div>';
+        }
         return '<div style="padding:10px 0;border-top:1px solid var(--hair)">' +
-          '<div style="font-size:14px;font-weight:700;line-height:1.45;direction:ltr;text-align:start">' + esc(it.title) + '</div>' +
-          '<div class="tiny" style="margin:2px 0 6px">' + esc(it.program) + (it.dur_sec ? ' · ' + mmss(it.dur_sec) : '') + '</div>' +
+          head +
           '<video controls preload="none" playsinline src="' + esc(it.video_url) + '" style="width:100%;border-radius:12px;background:#000;display:block"></video>' +
           '</div>';
       }).join('');
+      Array.prototype.forEach.call(hostIt.querySelectorAll('[data-yt]'), function (card) {
+        var yid = card.getAttribute('data-yt'), i = card.getAttribute('data-i');
+        ytReady(function () {
+          try {
+            new window.YT.Player('ytp-' + i, {
+              videoId: yid,
+              width: '100%',
+              height: '200',
+              playerVars: { rel: 0, modestbranding: 1, playsinline: 1 },
+              events: {
+                onReady: function (e) { try { e.target.getIframe().style.width = '100%'; } catch (x) {} },
+                onError: function () {
+                  /* الفيديو اتشال أو مش مسموح بتضمينه: الكارت بيختفي بدل ما يبان مشغل ميت */
+                  card.style.display = 'none';
+                  var left = hostIt.querySelectorAll('[data-yt]:not([style*="display: none"])').length;
+                  if (!left) {
+                    hostIt.insertAdjacentHTML('beforeend',
+                      '<p class="tiny" style="margin:10px 0 0">مقاطع المستوى ده مش متاحة دلوقتي — باقي أقسام المستوى شغالة عادي.</p>');
+                  }
+                }
+              }
+            });
+          } catch (e) { card.style.display = 'none'; }
+        });
+      });
     }
     root.onclick = (function (prev) {
       return function (ev) {
