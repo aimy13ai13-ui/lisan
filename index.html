@@ -47,7 +47,7 @@
 .kid-img-empty{background:transparent}
 </style>
 <script>
-var LISAN_BUILD = '2026-12-23-w';
+var LISAN_BUILD = '2026-12-23-x';
 
 /* الشاشة السودة بتتحط بس لو الافتتاحية هتتشغّل فعلًا. ولو حصل أي عطل،
    بنشيلها بعد ثانية ونص مهما كان — التطبيق مبيفضلش مخفي ورا حاجة. */
@@ -7699,6 +7699,14 @@ views['/videos'] = function (root) {
   var levels = VSRC
     ? LEVEL_ORDER.filter(function (l) { return pool.some(function (v) { return v.level === l; }) || bcFor(l).length; })
     : ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  /* مفيش قسم يفضل مقفول بمحتوى مش موجود: أقل مستوى فيه محتوى في القسم ده بيفتح دايمًا */
+  (function () {
+    var withC = levels.filter(function (l) { return pool.some(function (v) { return v.level === l; }) || bcFor(l).length; });
+    if (withC.length) {
+      var floorV = withC.map(lvRank).sort(function (a, b) { return a - b; })[0];
+      if (myRank < floorV) myRank = floorV;
+    }
+  })();
   var blocks = levels.map(function (lv) {
     var list = pool.filter(function (v) { return v.level === lv; })
       .sort(function (a, b) { return a.order - b.order; });
@@ -7897,9 +7905,12 @@ views['/listen'] = function (root) {
   if (!S.user) return needLogin(root);
   var mine = myLevel();
   var levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  /* نفس القاعدة: أقل مستوى فيه صوت بيفتح دايمًا، عشان A0 ما يبقاش حيطة مسدودة */
+  var _aRanks = levels.filter(function (l) { return (AUDIO_LIB[l] || []).length; }).map(lvRank).sort(function (a, b) { return a - b; });
+  var _myListenRank = Math.max(lvRank(mine), _aRanks.length ? _aRanks[0] : 0);
   var blocks = levels.map(function (lv) {
     var list = AUDIO_LIB[lv] || [];
-    var locked = lvRank(lv) > lvRank(mine);
+    var locked = lvRank(lv) > _myListenRank;
     var body = list.length
       ? list.map(function (a) {
           return '<div style="margin-top:12px">' +
