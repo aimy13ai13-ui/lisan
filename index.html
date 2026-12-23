@@ -6854,7 +6854,9 @@ var QUEUE = (function () {
               if (items && items.length) {
                 all = items;
                 shownLevel = lv;
-                noteText = 'محتوى ' + level + ' لسه مش جاهز عندنا، فبنعرض عليك ' + lv + ' — أقرب مستوى فيه محتوى.';
+                noteText = (kind === 'read'
+                  ? 'نصوص القراءة لمستوى ' + level + ' لسه مش جاهزة عندنا، فبنعرض عليك ' + lv + ' — أقرب مستوى فيه نصوص.'
+                  : 'حوارات مستوى ' + level + ' لسه مش جاهزة عندنا، فبنعرض عليك ' + lv + ' — أقرب مستوى فيه حوارات.');
                 render();
                 return;
               }
