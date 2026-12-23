@@ -5411,10 +5411,46 @@ function awardExamPass(d, exam) {
   });
 }
 
+/* فهرس الامتحانات: بيجمع كل امتحان موجود في أي مستوى، وبيورّي المستخدم
+   عنده إيه قبل ما يبدأ — بدل ما يدخل على شاشة فاضية. */
+function examIndexOf() {
+  var seeds = window.COURSE_SEEDS || {};
+  var out = [];
+  Object.keys(seeds).forEach(function (lid) {
+    var lv = seeds[lid] || {};
+    (lv.exams || []).forEach(function (ex) {
+      out.push({ levelId: lid, band: cefrOf(lid), exam: ex });
+    });
+  });
+  return out;
+}
 views['/exam'] = function (root) {
   if (!S.user) return needLogin(root);
   var parts = hashParts();
   var examId = parts[1];
+  if (!examId) {
+    var all = examIndexOf();
+    var bands = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    var body = '';
+    bands.forEach(function (b) {
+      var rows = all.filter(function (x) { return x.band === b; });
+      if (!rows.length) return;
+      body += '<h3 style="margin:16px 0 8px">' + esc(b) + '</h3>';
+      rows.forEach(function (x) {
+        var ex = x.exam;
+        body += '<a class="card" href="#/exam/' + esc(ex.id) + '" style="display:block;text-decoration:none;color:inherit;margin-bottom:10px">' +
+          '<div class="row between"><b>' + esc(ex.title_ar || ex.id) + '</b>' +
+          '<span class="pill">' + (ex.minutes || 0) + ' د</span></div>' +
+          '<div class="tiny" style="margin-top:4px">' + (ex.sections || []).length + ' قسم · نجاح ' +
+          (ex.pass_percent || 60) + '% · ' + esc(x.levelId) + '</div></a>';
+      });
+    });
+    root.innerHTML = '<div class="wrap">' + appbar('الامتحانات', '/') +
+      (body ? '<p class="tiny" style="margin:0 0 4px">كل امتحان بيفتح من غير حد أقصى للمحاولات، وكل محاولة بتبدأ نضيفة.</p>' + body
+            : '<div class="card"><h2>مفيش امتحانات لسه</h2></div>') +
+      '</div>';
+    return;
+  }
   var idx = (parts[2] != null && parts[2] !== '') ? (parseInt(parts[2], 10) || 0) : null;
   root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنفتح الاختبار...</p></div></div>';
   var mExp = /^([a-z0-9]+-\d+)-/.exec(String(examId || ''));
