@@ -2934,7 +2934,7 @@ var NAV_ITEMS = [
 ];
 function tabs(active) {
   /* المستويات/فيديوهات/اسمع/قراءة كلهم تحت «تعلّم»، وتقدمي جوه حسابي */
-  if (active === '/levels' || active === '/videos' || active === '/listen' || active === '/read' || active === '/write' || active === '/practice') active = '/learn';
+  if (active === '/levels' || active === '/videos' || active === '/listen' || active === '/read' || active === '/write' || active === '/dlg' || active === '/practice') active = '/learn';
   if (active === '/progress') active = '/settings';
   return '<nav class="tabbar" aria-label="' + t('Sections', 'الأقسام') + '">' + NAV_ITEMS.map(function (it) {
     var on = active === it[0];
@@ -6044,6 +6044,104 @@ views['/lchat'] = function (root) {
 /* ============================================================
    15) قراءة ورد
    ============================================================ */
+  /* ============================================================
+     15ج) حوارات: مواقف حياة حقيقية من الداتابيز (content_dialogue)
+     ============================================================ */
+  views['/dlg'] = function (root) {
+    if (!S.user) return needLogin(root);
+    root.innerHTML = '<div class="wrap">' +
+      '<div class="appbar"><span class="brand">حوارات</span>' + userPill() + '</div>' +
+      tabs('/dlg') +
+      '<div class="card"><h3 style="margin:0 0 6px">حوارات مواقف حقيقية</h3>' +
+      '<p class="tiny" style="margin:0 0 8px">حوار قصير بترجمة عربية لكل سطر، وبعده ٣ أسئلة فهم.</p>' +
+      '<div id="dl-levels"><p class="tiny" style="margin:0">بجيب الحوارات…</p></div>' +
+      '<div id="dl-body"></div></div>' +
+      '<div class="card"><p class="muted" style="margin:0">اقرا الحوار مرتين: مرة بالعربي عشان تفهم الموقف، ومرة بالإنجليزي بس. بعدين جاوب الأسئلة من غير ما ترجع للسطور.</p></div>' +
+      '</div>';
+    var SBU = (window.CONFIG && CONFIG.SUPABASE_URL) || 'https://muuvevlezkeyvddihula.supabase.co';
+    var SBK = (window.CONFIG && CONFIG.SUPABASE_ANON_KEY) || 'sb_publishable_8WMTdp5HBnbrwrFIIa9Ueg_otSqB46M';
+    var API = SBU + '/rest/v1/content_dialogue';
+    var hostLv = $('#dl-levels', root), hostBody = $('#dl-body', root);
+    if (!hostLv || !hostBody) return;
+    var LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    function cnt(lv) {
+      return fetch(API + '?select=id&level=eq.' + lv + '&limit=1', {
+        method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
+      }).then(function (r) {
+        var cr = r.headers.get('content-range') || '';
+        var n = parseInt(cr.split('/')[1] || '0', 10);
+        return [lv, isNaN(n) ? 0 : n];
+      }).catch(function () { return [lv, 0]; });
+    }
+    Promise.all(LV.map(cnt)).then(function (pairs) {
+      var has = pairs.filter(function (p) { return p[1] > 0; });
+      if (!has.length) { hostLv.innerHTML = '<p class="tiny" style="margin:0">مفيش حوارات لسه.</p>'; return; }
+      hostLv.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap">' + has.map(function (p) {
+        return '<button class="btn ghost" data-dl="' + p[0] + '" style="min-height:36px;padding:4px 12px">' + p[0] + ' · ' + p[1] + '</button>';
+      }).join('') + '</div>';
+    }).catch(function () { hostLv.innerHTML = '<p class="tiny" style="margin:0">مش قادر أجيب الحوارات دلوقتي.</p>'; });
+
+    function showDlg(it) {
+      var lines = (it.lines || []).map(function (l) {
+        return '<div style="margin:10px 0;padding-inline-start:8px;border-inline-start:2px solid var(--hair)">' +
+          '<div class="row" style="gap:6px;align-items:baseline"><span class="pill" style="flex:none">' + esc(l.s || '') + '</span>' +
+          '<span class="en" style="direction:ltr;text-align:start;line-height:1.7">' + esc(l.en || '') + '</span></div>' +
+          '<div class="tiny" style="margin-top:2px;line-height:1.8">' + esc(l.ar || '') + '</div></div>';
+      }).join('');
+      var qs = (it.questions || []).map(function (q, i) {
+        return '<div style="margin:12px 0"><p style="margin:0 0 4px;line-height:1.8"><b>' + (i + 1) + '.</b> ' + esc(q.q_ar || '') + '</p>' +
+          '<p class="tiny en" style="margin:0 0 6px;direction:ltr;text-align:start">' + esc(q.q_en || '') + '</p>' +
+          '<button class="btn ghost small" data-dq="' + i + '" style="min-height:32px">شوف الإجابة</button>' +
+          '<p class="tiny" id="dq-' + i + '" style="display:none;margin:6px 0 0;line-height:1.7">' + esc(q.a_en || '') + '</p></div>';
+      }).join('');
+      hostBody.innerHTML = '<div style="border-top:1px solid var(--hair);margin-top:10px;padding-top:10px">' +
+        '<div class="row between" style="gap:8px"><b style="font-size:15px">' + esc(it.title) + '</b>' +
+        '<span class="pill">' + esc(it.level) + '</span></div>' +
+        (it.setting_ar ? '<p class="tiny" style="margin:6px 0 0">' + esc(it.setting_ar) + '</p>' : '') +
+        '<div style="margin-top:8px">' + lines + '</div>' +
+        '<p style="margin:18px 0 4px"><b>أسئلة الفهم</b></p>' + qs +
+        '</div>';
+      hostBody.scrollIntoView({ block: 'nearest' });
+    }
+    root.onclick = (function (prev) {
+      return function (ev) {
+        if (typeof prev === 'function') prev.call(this, ev);
+        var t = ev.target;
+        if (!t || !t.closest) return;
+        var b = t.closest('[data-dl]');
+        if (b) {
+          var lv = b.getAttribute('data-dl');
+          hostBody.innerHTML = '<p class="tiny" style="margin:8px 0 0">بجيب الحوارات…</p>';
+          fetch(API + '?select=id,level,title,setting_ar,lines,questions&level=eq.' + lv + '&order=id&limit=100', {
+            headers: { apikey: SBK, Authorization: 'Bearer ' + SBK }
+          }).then(function (r) { return r.json(); }).then(function (items) {
+            if (!items.length) { hostBody.innerHTML = '<p class="tiny">مفيش حوارات.</p>'; return; }
+            window.__dlItems = items;
+            hostBody.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' + items.map(function (it, i) {
+              return '<button class="btn ghost" data-dt="' + i + '" style="min-height:34px;padding:4px 10px;text-align:start">' + esc(it.title) + '</button>';
+            }).join('') + '</div>';
+          }).catch(function () { hostBody.innerHTML = '<p class="tiny">مش قادر أجيب الحوارات.</p>'; });
+          return;
+        }
+        var dt = t.closest('[data-dt]');
+        if (dt && window.__dlItems) {
+          var it = window.__dlItems[Number(dt.getAttribute('data-dt'))];
+          if (it) showDlg(it);
+          return;
+        }
+        var dq = t.closest('[data-dq]');
+        if (dq) {
+          var i = dq.getAttribute('data-dq');
+          var el = $('#dq-' + i, root);
+          if (!el) return;
+          var open = el.style.display !== 'none';
+          el.style.display = open ? 'none' : 'block';
+          dq.textContent = open ? 'شوف الإجابة' : 'اخفي الإجابة';
+        }
+      };
+    })(root.onclick);
+  };
+
   /* ============================================================
      15ب) كتابة: تمارين من الداتابيز (content_write)
      ============================================================ */
@@ -12981,8 +13079,8 @@ try {
   if (window.__navReady) return;
   window.__navReady = 1;
 
-  var CSS = '.pr-seg{display:flex;background:#eceff6;border-radius:14px;padding:4px;margin:0 0 12px}' +
-    '.pr-seg button{flex:1;border:0;background:transparent;padding:10px;border-radius:11px;font:700 13.5px system-ui;color:var(--muted,#7b8191);min-height:44px;cursor:pointer}' +
+  var CSS = '.pr-seg{display:flex;flex-wrap:wrap;gap:2px;background:#eceff6;border-radius:14px;padding:4px;margin:0 0 12px}' +
+    '.pr-seg button{flex:1 1 auto;min-width:62px;border:0;background:transparent;padding:8px 6px;border-radius:11px;font:700 12.5px system-ui;color:var(--muted,#7b8191);min-height:40px;cursor:pointer;white-space:nowrap}' +
     '.pr-seg button.on{background:#fff;color:var(--brand,#0a8a63);box-shadow:0 1px 3px rgba(20,22,28,.08)}' +
     '[data-theme="dark"] .pr-seg{background:#20272b}[data-theme="dark"] .pr-seg button.on{background:#2b343a;color:#8ee6c6}' +
     '.race-lane{padding:10px 0 6px}.race-lane+.race-lane{border-top:1px solid var(--hair,#e9ecf3)}' +
@@ -13000,7 +13098,7 @@ try {
     '[data-theme="dark"] .race-chip{background:#17332b;color:#8ee6c6}';
   try { var st = document.createElement('style'); st.id = 'nav-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); } catch (e) {}
 
-  var LEARN_TABS = [['levels', 'المستويات', '/levels'], ['videos', 'فيديوهات', '/videos'], ['listen', 'اسمع', '/listen'], ['read', 'قراءة', '/read'], ['write', 'كتابة', '/write']];
+  var LEARN_TABS = [['levels', 'المستويات', '/levels'], ['videos', 'فيديوهات', '/videos'], ['listen', 'اسمع', '/listen'], ['read', 'قراءة', '/read'], ['dlg', 'حوارات', '/dlg'], ['write', 'كتابة', '/write']];
   function seg(active) {
     return '<div class="pr-seg" id="pr-seg">' + LEARN_TABS.map(function (t) {
       return '<button data-pr="' + t[0] + '" class="' + (active === t[0] ? 'on' : '') + '">' + t[1] + '</button>';
@@ -13020,7 +13118,7 @@ try {
   } catch (e) {}
 
   /* الشريط: نفس الصفحة بتابها، والروابط القديمة شغالة */
-  var LEARN_PATHS = { '/levels': 'levels', '/videos': 'videos', '/listen': 'listen', '/read': 'read', '/write': 'write' };
+  var LEARN_PATHS = { '/levels': 'levels', '/videos': 'videos', '/listen': 'listen', '/read': 'read', '/write': 'write', '/dlg': 'dlg' };
   /* الصفحات دي بترسم تاني بعد ما بياناتها توصل، فبنعيد تركيب المفتاح كل مرة */
   function ensureSeg(root, key) {
     try {
