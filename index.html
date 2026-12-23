@@ -6601,7 +6601,7 @@ views['/lchat'] = function (root) {
       var el = document.getElementById('scn-n');
       if (el) el.textContent = isNaN(n) ? '—' : String(n);
     }).catch(function () {});
-    var LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    var LV = ['A1', 'A2', 'B1', 'B2', 'C1'];
     function cnt(lv) {
       return fetch(API + '?select=id&level=eq.' + lv + '&limit=1', {
         method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
@@ -6699,7 +6699,7 @@ views['/lchat'] = function (root) {
     var API = SBU + '/rest/v1/content_write';
     var hostLv = $('#wr-levels', root), hostBody = $('#wr-body', root);
     if (!hostLv || !hostBody) return;
-    var LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    var LV = ['A1', 'A2', 'B1', 'B2', 'C1'];
     function cnt(lv) {
       return fetch(API + '?select=id&level=eq.' + lv + '&limit=1', {
         method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
@@ -6982,7 +6982,7 @@ views['/read'] = function (root) {
     var API = SBU + '/rest/v1/content_read';
     var hostLv = $('#rd-levels', root), hostBody = $('#rd-body', root);
     if (!hostLv || !hostBody) return;
-    var LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    var LV = ['A1', 'A2', 'B1', 'B2', 'C1'];
     function cnt(lv) {
       return fetch(API + '?select=id&level=eq.' + lv + '&limit=1', {
         method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
@@ -7000,6 +7000,33 @@ views['/read'] = function (root) {
       }).join('') + '</div>';
     }).catch(function () { hostLv.innerHTML = '<p class="tiny" style="margin:0">مش قادر أجيب المكتبة دلوقتي.</p>'; });
 
+    function rdTok() {
+      try { var s = JSON.parse(localStorage['sb-muuvevlezkeyvddihula-auth-token'] || '{}'); return s.access_token || ''; } catch (e) { return ''; }
+    }
+    function growStock(lv) {
+      var k = 'rd_grow_' + lv;
+      try { if (sessionStorage.getItem(k)) return false; sessionStorage.setItem(k, '1'); } catch (e) { return false; }
+      var t = rdTok();
+      if (!t) return false;
+      fetch(SBU + '/functions/v1/groq-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SBK, Authorization: 'Bearer ' + t },
+        body: JSON.stringify({ mode: 'generate', kind: 'read', level: lv })
+      }).catch(function () {});
+      return true;
+    }
+    function rdList(lv, host) {
+      return fetch(API + '?select=id,title,level,text_en,text_ar,words&level=eq.' + lv + '&order=title&limit=100', {
+        headers: { apikey: SBK, Authorization: 'Bearer ' + SBK }
+      }).then(function (r) { return r.json(); }).then(function (items) {
+        if (!items || !items.length) { host.innerHTML = '<p class="tiny">مفيش نصوص.</p>'; return 0; }
+        host.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' + items.map(function (it, i) {
+          return '<button class="btn ghost" data-rt="' + i + '" style="min-height:34px;padding:4px 10px;text-align:start">' + esc(it.title) + '</button>';
+        }).join('') + '</div>';
+        window.__rdItems = items;
+        return items.length;
+      });
+    }
     function showText(it) {
       hostBody.innerHTML = '<div style="border-top:1px solid var(--hair);margin-top:10px;padding-top:10px">' +
         '<div class="row between" style="gap:8px"><b style="font-size:15px">' + esc(it.title) + '</b>' +
@@ -7027,14 +7054,17 @@ views['/read'] = function (root) {
         if (b) {
           var lv = b.getAttribute('data-rd');
           hostBody.innerHTML = '<p class="tiny" style="margin:8px 0 0">بجيب النصوص…</p>';
-          fetch(API + '?select=id,title,level,text_en,text_ar,words&level=eq.' + lv + '&order=title&limit=100', {
-            headers: { apikey: SBK, Authorization: 'Bearer ' + SBK }
-          }).then(function (r) { return r.json(); }).then(function (items) {
-            if (!items.length) { hostBody.innerHTML = '<p class="tiny">مفيش نصوص.</p>'; return; }
-            hostBody.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' + items.map(function (it, i) {
-              return '<button class="btn ghost" data-rt="' + i + '" style="min-height:34px;padding:4px 10px;text-align:start">' + esc(it.title) + '</button>';
-            }).join('') + '</div>';
-            window.__rdItems = items;
+          rdList(lv, hostBody).then(function (n) {
+            if (!n) return;
+            if (n >= 8) return;
+            if (!growStock(lv)) return;
+            var tries = 0;
+            var t = setInterval(function () {
+              tries++;
+              rdList(lv, hostBody).then(function (m) {
+                if (m > n || tries >= 6) clearInterval(t);
+              }).catch(function () { if (tries >= 6) clearInterval(t); });
+            }, 12000);
           }).catch(function () { hostBody.innerHTML = '<p class="tiny">مش قادر أجيب النصوص.</p>'; });
           return;
         }
@@ -9118,7 +9148,7 @@ views['/videos'] = function (root) {
     var API = SBU + '/rest/v1/content_videos';
     var hostLv = $('#cv-levels', root), hostIt = $('#cv-items', root);
     if (!hostLv || !hostIt) return;
-    var LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    var LV = ['A1', 'A2', 'B1', 'B2', 'C1'];
     function cnt(lv) {
       return fetch(API + '?select=id&level=eq.' + lv + '&limit=1', {
         method: 'HEAD', headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, Prefer: 'count=exact' }
