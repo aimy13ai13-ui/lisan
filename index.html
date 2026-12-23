@@ -5440,6 +5440,7 @@ views['/app'] = function (root) {
 
   wireInstallBanner();
   try { paintDailyCard(); } catch (e) {}
+  try { if (window.settleBets) window.settleBets(); } catch (e) {}
   var gOpen = $('#g-open');
   if (gOpen) gOpen.onclick = function () { go('/games'); };
   $('#b-lesson').onclick = function () { go('/lesson/' + lesson.id); };
@@ -13351,7 +13352,13 @@ try {
         [3, 5, 7, 10].map(function (n, i) {
           return '<button class="btn ghost" data-cht="' + n + '" style="flex:0 0 auto;width:auto;min-height:38px;padding:4px 16px' + (i === 1 ? ';border-color:#0a8a63;color:#0a8a63' : '') + '">' + n + ' أنفاس</button>';
         }).join('') + '</div>' +
-        '<button class="btn teal" id="ch-start" style="width:100%">ابدأ التحدي</button></div>';
+        '<p class="tiny" style="margin:0 0 6px">رهان (اختياري): لو كمّلت التحدي بتاخد الضعف، لو فشلت بتخسر الرهان.</p>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px" id="ch-stake">' +
+        [0, 50, 100, 250].map(function (n, i) {
+          return '<button class="btn ghost" data-chs="' + n + '" style="flex:0 0 auto;width:auto;min-height:38px;padding:4px 14px' + (i === 0 ? ';border-color:#0a8a63;color:#0a8a63' : '') + '">' + (n === 0 ? 'بدون رهان' : n + ' كلمة') + '</button>';
+        }).join('') + '</div>' +
+        '<button class="btn teal" id="ch-start" style="width:100%">ابدأ التحدي</button>' +
+        '<p class="tiny" id="ch-msg" style="margin:8px 0 0"></p></div>';
     }
     var p = chalProgress(c);
     var pct = Math.min(100, Math.round(100 * p.got / Math.max(1, p.target)));
@@ -13362,10 +13369,34 @@ try {
       '<p style="margin:8px 0 4px;font-size:14px">' + p.got + ' من ' + p.target + ' أنفاس</p>' +
       '<div style="height:10px;border-radius:99px;background:var(--hair,#e9ecf3);overflow:hidden">' +
       '<div style="height:100%;width:' + pct + '%;background:#0a8a63"></div></div>' +
-      '<p class="tiny" style="margin:6px 0 0">بدأ ' + c.start + ' · النَفَس = يوم فيه نشاط</p>' +
+      '<p class="tiny" style="margin:6px 0 0">بدأ ' + c.start + ' · النَفَس = يوم فيه نشاط' + (c.stake ? ' · رهانك ' + c.stake + ' كلمة' : '') + '</p>' +
       '<button class="btn ghost" id="ch-cancel" style="margin-top:10px">ألغِ التحدي</button></div>';
   }
   window.__chalCard = chalCard;
+  var betsSettled = false;
+  window.settleBets = function () {
+    if (betsSettled) return;
+    betsSettled = true;
+    try {
+      loadSupabase().then(function (c) { return c.rpc('settle_my_challenges'); }).then(function (res) {
+        var list = (res && res.data) || [];
+        if (!list || !list.length) return;
+        var won = list.filter(function (x) { return x.status === 'won'; });
+        var lost = list.filter(function (x) { return x.status === 'lost'; });
+        var bits = [];
+        if (won.length) bits.push('كسبت ' + won.reduce(function (a, x) { return a + (x.payout || 0); }, 0) + ' كلمة من رهان');
+        if (lost.length) bits.push('خسرت ' + lost.length + ' رهان');
+        try { chalWrite(null); } catch (e) {}
+        try { if (window.GAME && GAME.refresh) GAME.refresh(); } catch (e) {}
+        var host = document.createElement('div');
+        host.className = 'card';
+        host.style.cssText = 'position:fixed;inset-inline:12px;bottom:84px;z-index:10060;padding:12px 14px;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.18)';
+        host.innerHTML = '<b>خلص التحدي</b><p class="tiny" style="margin:6px 0 0">' + bits.join(' · ') + '</p>';
+        document.body.appendChild(host);
+        setTimeout(function () { try { host.remove(); } catch (e) {} }, 9000);
+      });
+    } catch (e) {}
+  };
 
   /* شاشة السباق */
   views['/race'] = function (root) {
@@ -13452,7 +13483,7 @@ try {
         (!sorted.length ? '<p class="tiny">مفيش بيانات لسه.</p>' : '') + '</div>';
       bindChal();
     }
-    var chalDays = 7, chalTarget = 5;
+    var chalDays = 7, chalTarget = 5, chalStake = 0;
     function bindChal() {
       try {
         Array.prototype.forEach.call(root.querySelectorAll('[data-chd]'), function (b) {
@@ -13473,10 +13504,32 @@ try {
             b.style.borderColor = '#0a8a63'; b.style.color = '#0a8a63';
           };
         });
+        Array.prototype.forEach.call(root.querySelectorAll('[data-chs]'), function (b) {
+          b.onclick = function () {
+            chalStake = Number(b.getAttribute('data-chs'));
+            Array.prototype.forEach.call(root.querySelectorAll('[data-chs]'), function (x) {
+              x.style.borderColor = ''; x.style.color = '';
+            });
+            b.style.borderColor = '#0a8a63'; b.style.color = '#0a8a63';
+          };
+        });
         var st = root.querySelector('#ch-start');
         if (st) st.onclick = function () {
-          chalWrite({ start: chalDayKey(), days: chalDays, target: chalTarget });
-          paint('race', rows);
+          var msg = root.querySelector('#ch-msg');
+          st.disabled = true;
+          if (msg) msg.textContent = 'بسجّل التحدي…';
+          loadSupabase().then(function (c) {
+            return c.rpc('start_challenge', { p_target: chalTarget, p_days: chalDays, p_stake: chalStake });
+          }).then(function (res) {
+            if (res && res.error) throw new Error(res.error.message || 'error');
+            chalWrite({ start: chalDayKey(), days: chalDays, target: chalTarget, stake: chalStake, id: (res.data && res.data.id) || null });
+            try { if (window.GAME && GAME.refresh) GAME.refresh(); } catch (e) {}
+            paint('race', rows);
+          }).catch(function (err) {
+            st.disabled = false;
+            var m = String((err && err.message) || '');
+            if (msg) msg.textContent = m.indexOf('not enough') > -1 ? 'كلماتك مش كفاية للرهان ده.' : 'مش قادر أبدأ التحدي دلوقتي.';
+          });
         };
         var cc = root.querySelector('#ch-cancel');
         if (cc) cc.onclick = function () { chalWrite(null); paint('race', rows); };
