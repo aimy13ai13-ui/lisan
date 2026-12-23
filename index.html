@@ -9223,6 +9223,65 @@ function skWritingCheck(key) {
   fb.style.display = 'block';
 }
 
+/* الاستماع: بيقرا من content_listening، وبيعرض الوحدات اللي ليها صوت بس —
+   أي وحدة من غير ملف صوت مش بتظهر، عشان ما يبقاش فيه مشغّل مكسور. */
+views['/listening'] = function (root) {
+  if (!S.user) return needLogin(root);
+  var lvl = String((S.profile && S.profile.level) || 'A0').toUpperCase();
+  var wrap = '<div class="wrap">' + appbar(t('Listening', 'استماع'), '/');
+  root.innerHTML = wrap + '<div class="card"><p class="muted">بنحمّل…</p></div></div>';
+  var url = SUPABASE_URL + '/rest/v1/content_listening?select=id,level,q_ar,options,answer,audio_url,dur_sec&level=eq.' +
+    encodeURIComponent(lvl) + '&audio_url=not.is.null&order=id.asc';
+  fetch(url, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY } })
+    .then(function (r) { return r.json(); })
+    .then(function (rows) {
+      rows = (rows || []).filter(function (x) { return x && x.audio_url; });
+      if (!rows.length) {
+        root.innerHTML = wrap + '<div class="card"><h2>' + t('Nothing for this level yet', 'مفيش استماع للمستوى ده لسه') + '</h2>' +
+          '<p class="tiny">' + t('Listening sets are being added level by level.', 'بنضيف الاستماع مستوى مستوى.') + '</p></div></div>';
+        return;
+      }
+      var st = { i: 0, right: 0, answered: false };
+      function renderQ() {
+        if (st.i >= rows.length) return renderEnd();
+        var it = rows[st.i];
+        var opts = it.options || [];
+        root.innerHTML = wrap + '<div class="card">' +
+          '<div class="tiny">' + (st.i + 1) + ' / ' + rows.length + ' · ' + esc(it.level) + '</div>' +
+          '<audio id="lis-a" controls preload="auto" src="' + esc(it.audio_url) + '" style="width:100%;margin:8px 0"></audio>' +
+          '<p style="font-weight:800;margin:6px 0 10px">' + esc(it.q_ar) + '</p>' +
+          '<div style="display:grid;gap:8px">' +
+          opts.map(function (o, k) { return '<button class="btn opt" data-k="' + k + '" style="width:100%">' + esc(o) + '</button>'; }).join('') +
+          '</div><div id="lis-fb" class="tiny" style="min-height:22px;margin-top:8px"></div></div></div>';
+        $$('.opt', root).forEach(function (b) {
+          b.onclick = function () {
+            if (st.answered) return;
+            st.answered = true;
+            var k = Number(b.getAttribute('data-k'));
+            var ok = k === Number(it.answer);
+            $$('.opt', root).forEach(function (x) { x.disabled = true; });
+            if (ok) { b.classList.add('correct'); st.right++; } else { b.classList.add('wrong'); }
+            var fb = $('#lis-fb', root);
+            if (fb) fb.innerHTML = ok ? '✅' : ('❌ ' + t('Right answer:', 'الصح:') + ' ' + esc(opts[Number(it.answer)]));
+            setTimeout(function () { st.i++; st.answered = false; renderQ(); }, 900);
+          };
+        });
+        var au = $('#lis-a', root);
+        if (au) { try { au.play().catch(function () {}); } catch (e) {} }
+      }
+      function renderEnd() {
+        root.innerHTML = wrap + '<div class="card" style="text-align:center"><h2>' + st.right + ' / ' + rows.length + '</h2>' +
+          '<button class="btn" id="lis-again" style="margin-top:8px">' + t('Again', 'تاني') + '</button></div></div>';
+        var ag = $('#lis-again', root);
+        if (ag) ag.onclick = function () { st = { i: 0, right: 0, answered: false }; renderQ(); };
+      }
+      renderQ();
+    })
+    .catch(function () {
+      root.innerHTML = wrap + '<div class="card"><h2>' + t('Could not load', 'مش قادر أجيب الاستماع') + '</h2></div></div>';
+    });
+};
+
 /* تمرين الأطفال: بص على الصورة واختار الكلمة. بيشتغل على الكلمات اللي ليها صورة بس،
    وأي كلمة من غير صورة مش بتظهر هنا خالص. */
 views['/kidquiz'] = function (root, arg) {
@@ -9671,6 +9730,20 @@ function mmss(sec) {
 }
 views['/listen'] = function (root) {
   if (!S.user) return needLogin(root);
+  /* مجموعات الاستماع الجديدة (content_listening) — رابط ثابت فوق القائمة */
+  setTimeout(function () {
+    try {
+      var w = root.querySelector('.wrap');
+      if (!w || w.querySelector('#lis-jump')) return;
+      var a = document.createElement('a');
+      a.id = 'lis-jump';
+      a.className = 'btn teal';
+      a.href = '#/listening';
+      a.style.cssText = 'display:block;text-align:center;margin:0 0 10px';
+      a.textContent = t('Listening sets (A0 and up)', 'مجموعات الاستماع (A0 وطالع)');
+      w.insertBefore(a, w.firstChild ? w.firstChild.nextSibling : null);
+    } catch (e) {}
+  }, 0);
   var SBU = (window.CONFIG && CONFIG.SUPABASE_URL) || 'https://muuvevlezkeyvddihula.supabase.co';
   var SBK = (window.CONFIG && CONFIG.SUPABASE_ANON_KEY) || 'sb_publishable_8WMTdp5HBnbrwrFIIa9Ueg_otSqB46M';
   var API = SBU + '/rest/v1/content_audio';
