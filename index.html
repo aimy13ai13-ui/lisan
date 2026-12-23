@@ -13465,6 +13465,112 @@ try {
     } catch (e) {}
   };
 
+  /* تحديات بين شخصين */
+  var PVP = { sendTo: null, name: '', days: 7, target: 5, rows: [] };
+  function pvpEl() { return document.getElementById('pvp-card'); }
+  function pvpRender() {
+    var host = pvpEl();
+    if (!host) return;
+    if (PVP.sendTo) {
+      host.innerHTML = '<div class="card"><div class="row between" style="gap:8px"><b style="font-size:14px">تحدي لـ' + esc(PVP.name) + '</b>' +
+        '<button class="btn ghost" data-pvpc="1" style="min-height:30px;padding:2px 10px;font-size:12px">إلغاء</button></div>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">' +
+        [3, 7, 14].map(function (n) {
+          return '<button class="btn ghost" data-pvpd="' + n + '" style="flex:0 0 auto;width:auto;min-height:36px;padding:4px 14px' + (PVP.days === n ? ';border-color:#0a8a63;color:#0a8a63' : '') + '">' + n + ' يوم</button>';
+        }).join('') + '</div>' +
+        '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">' +
+        [3, 5, 7].map(function (n) {
+          return '<button class="btn ghost" data-pvpt="' + n + '" style="flex:0 0 auto;width:auto;min-height:36px;padding:4px 14px' + (PVP.target === n ? ';border-color:#0a8a63;color:#0a8a63' : '') + '">' + n + ' أنفاس</button>';
+        }).join('') + '</div>' +
+        '<button class="btn teal" data-pvps="1" style="width:100%;margin-top:10px">ابعت التحدي</button>' +
+        '<p class="tiny" id="pvp-msg" style="margin:8px 0 0"></p></div>';
+      return;
+    }
+    var rows = PVP.rows || [];
+    var incoming = rows.filter(function (r) { return r.dir === 'in' && r.status === 'pending'; });
+    var outgoing = rows.filter(function (r) { return r.dir === 'out' && r.status === 'pending'; });
+    var active = rows.filter(function (r) { return r.status === 'active'; });
+    if (!incoming.length && !outgoing.length && !active.length) { host.innerHTML = ''; return; }
+    function line(r) {
+      var lead = r.mine > r.theirs ? 'أنت متقدم' : (r.mine < r.theirs ? 'هو متقدم' : 'متعادلين');
+      return '<div class="race-row" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--hair,#e9ecf3)">' +
+        '<span style="flex:1;min-width:0"><b style="font-size:13px">' + esc(r.other_name) + '</b>' +
+        '<br><span class="tiny">' + r.days + ' أيام · هدف ' + r.target + ' أنفاس · ' + esc(lead) + '</span></span>' +
+        '<span class="race-chip">' + r.mine + ' — ' + r.theirs + '</span></div>';
+    }
+    var html = '<div class="card"><h3 style="margin:0">تحديات بينك وبين الناس</h3>';
+    if (incoming.length) {
+      html += '<p class="tiny" style="margin:8px 0 0">طلبات مستنية ردك:</p>' + incoming.map(function (r) {
+        return '<div class="race-row" style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--hair,#e9ecf3)">' +
+          '<span style="flex:1;min-width:0"><b style="font-size:13px">' + esc(r.other_name) + '</b>' +
+          '<br><span class="tiny">' + r.days + ' أيام · هدف ' + r.target + ' أنفاس</span></span>' +
+          '<button class="btn teal" data-pvpa="' + esc(r.id) + '" style="min-height:32px;padding:2px 12px;font-size:12px;width:auto;flex:none">اقبل</button>' +
+          '<button class="btn ghost" data-pvpr="' + esc(r.id) + '" style="min-height:32px;padding:2px 10px;font-size:12px;width:auto;flex:none">ارفض</button></div>';
+      }).join('');
+    }
+    if (outgoing.length) {
+      html += '<p class="tiny" style="margin:10px 0 0">طلبات بعتها ومستنية رد:</p>' + outgoing.map(function (r) {
+        return '<p class="tiny" style="margin:4px 0 0">' + esc(r.other_name) + ' · ' + r.days + ' أيام · هدف ' + r.target + '</p>';
+      }).join('');
+    }
+    if (active.length) {
+      html += '<p class="tiny" style="margin:10px 0 0">شغالة دلوقتي:</p>' + active.map(line).join('');
+    }
+    html += '<p class="tiny" style="margin:8px 0 0">عايز تبتدي تحدي؟ روح «المشتركين» ودوس «تحدى» جنب أي حد.</p></div>';
+    host.innerHTML = html;
+  }
+  window.__pvpRefresh = function () {
+    try {
+      loadSupabase().then(function (c) { return c.rpc('my_challenges'); }).then(function (res) {
+        PVP.rows = (res && res.data) || [];
+        pvpRender();
+      }).catch(function () {});
+    } catch (e) {}
+  };
+  try {
+    document.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var b;
+      if ((b = t.closest('[data-chl]'))) {
+        ev.preventDefault();
+        PVP.sendTo = b.getAttribute('data-chl');
+        PVP.name = b.getAttribute('data-chn') || 'متعلم';
+        var host = pvpEl();
+        if (host) host.scrollIntoView({ block: 'start' });
+        pvpRender();
+        return;
+      }
+      if ((b = t.closest('[data-pvpd]'))) { PVP.days = Number(b.getAttribute('data-pvpd')); pvpRender(); return; }
+      if ((b = t.closest('[data-pvpt]'))) { PVP.target = Number(b.getAttribute('data-pvpt')); pvpRender(); return; }
+      if ((b = t.closest('[data-pvpc]'))) { PVP.sendTo = null; pvpRender(); return; }
+      if ((b = t.closest('[data-pvps]'))) {
+        ev.preventDefault();
+        var msg = document.getElementById('pvp-msg');
+        if (msg) msg.textContent = 'ببعت…';
+        loadSupabase().then(function (c) {
+          return c.rpc('create_challenge', { p_to: PVP.sendTo, p_days: PVP.days, p_target: PVP.target });
+        }).then(function (res) {
+          if (res && res.error) throw new Error(res.error.message || 'error');
+          PVP.sendTo = null;
+          window.__pvpRefresh();
+        }).catch(function (err) {
+          var m = String((err && err.message) || '');
+          if (msg) msg.textContent = m.indexOf('already pending') > -1 ? 'فيه طلب مفتوح بالفعل مع الشخص ده.' : 'مش قادر أبعت التحدي دلوقتي.';
+        });
+        return;
+      }
+      if ((b = t.closest('[data-pvpa]')) || (b = t.closest('[data-pvpr]'))) {
+        ev.preventDefault();
+        var id = b.getAttribute('data-pvpa') || b.getAttribute('data-pvpr');
+        var acc = !!b.getAttribute('data-pvpa');
+        loadSupabase().then(function (c) {
+          return c.rpc('respond_challenge', { p_id: id, p_accept: acc });
+        }).then(function () { window.__pvpRefresh(); }).catch(function () {});
+      }
+    }, true);
+  } catch (e) {}
+
   /* شاشة السباق */
   views['/race'] = function (root) {
     if (!S.user) return needLogin(root);
@@ -13482,7 +13588,9 @@ try {
             return '<div class="race-row' + (r.profile_id === me ? ' race-you' : '') + '">' +
               '<span class="race-face">' + raceFace(r.profile_id, 32) + '</span>' +
               '<span style="flex:1;min-width:0"><b>' + esc(r.display_name || t('Learner', 'متعلم')) + '</b><br><span class="tiny">' + esc(r.level || '') + (r.is_child ? ' · طفل' : '') + '</span></span>' +
-              '<span class="race-chip">' + r.week_breaths + ' نَفَس</span></div>';
+              '<span class="race-chip">' + r.week_breaths + ' نَفَس</span>' +
+              (r.profile_id === me ? '' : '<button class="btn ghost" data-chl="' + esc(r.profile_id) + '" data-chn="' + esc(r.display_name || 'متعلم') + '" style="min-height:32px;padding:2px 10px;font-size:12px;flex:none">تحدى</button>') +
+              '</div>';
           }).join('') : '<p class="tiny">مفيش مشتركين لسه.</p>') + '</div>';
         return;
       }
@@ -13539,7 +13647,7 @@ try {
           '<br><span class="tiny">' + esc(stName(r.level)) + (r.is_child ? ' · طفل' : '') + '</span></span>' +
           '<span class="race-chip">' + (r.week_breaths || 0) + ' نَفَس</span></div>';
       }).join('');
-      body.innerHTML = chalCard() + '<div class="card"><h3 style="margin:0">مسار السباق</h3>' +
+      body.innerHTML = '<div id="pvp-card"></div>' + chalCard() + '<div class="card"><h3 style="margin:0">مسار السباق</h3>' +
         '<p class="tiny" style="margin:4px 0 0">من الأحد للأحد · التقدم بالأنفاس · أعلى أنفاس = أقرب لخط النهاية.</p>' +
         course + '</div>' +
         '<div class="card"><h3 style="margin:0">المنصات</h3>' +
@@ -13549,6 +13657,7 @@ try {
         (rest ? '<p style="margin:16px 0 4px"><b>باقي الترتيب</b></p>' + rest : '') +
         (!sorted.length ? '<p class="tiny">مفيش بيانات لسه.</p>' : '') + '</div>';
       bindChal();
+      try { pvpRender(); } catch (e) {}
     }
     var chalDays = 7, chalTarget = 5, chalStake = 0;
     function bindChal() {
@@ -13606,6 +13715,7 @@ try {
     loadSupabase().then(function (c) { return c.rpc('public_standings'); }).then(function (res) {
       rows = (res && res.data) || [];
       paint('race', rows);
+      try { window.__pvpRefresh(); } catch (e) {}
     }).catch(function () { paint('race', []); });
     try {
       document.addEventListener('click', function (ev) {
