@@ -10057,8 +10057,9 @@ views['/video'] = function (root, arg) {
     '</div>' +
 
     '<div class="card" id="quiz-card">' +
-    '<div class="row between"><h3 style="margin:0">اختبار الفيديو</h3>' +
-    '<span class="pill">' + (v.quiz.length ? v.quiz.length + ' أسئلة' : 'فيديو') + '</span></div>' +
+    '<div class="row between"><h3 style="margin:0">' + (v.quiz.length ? 'اختبار الفيديو' : 'تمرين الفيديو') + '</h3>' +
+    '<span class="pill">' + (v.quiz.length ? v.quiz.length + ' أسئلة' : 'من غير أسئلة') + '</span></div>' +
+    (v.quiz.length ? '' : '<p class="tiny" style="margin:8px 0 0">الفيديو ده لسه من غير أسئلة — اتفرّج عليه، وسجّل جملة بصوتك تحت، وبعدها علّمه إنك خلصته.</p>') +
     (v.quizNote ? '<p class="tiny" style="margin:8px 0 0">' + esc(v.quizNote) + '</p>' : '') +
     (done ? '<p class="ok" style="margin:8px 0 0">خلصته قبل كده: ' + (done.score != null ? done.score + ' من ' + v.quiz.length : '') + '</p>' : '') +
     (v.quiz || []).map(function (q, qi) {
