@@ -5445,7 +5445,15 @@ views['/exam'] = function (root) {
           (ex.pass_percent || 60) + '% · ' + esc(x.levelId) + '</div></a>';
       });
     });
+    var papers = ['B1', 'B2', 'C1', 'C2'].map(function (b) {
+      return '<a class="card" href="#/paper/' + b + '" style="display:block;text-decoration:none;color:inherit;margin-bottom:10px">' +
+        '<div class="row between"><b>ورقة تدريب ' + b + '</b><span class="pill">ورقة واحدة</span></div>' +
+        '<div class="tiny" style="margin-top:4px">مفردات وقواعد · قراءة · استماع · كتابة — بوقت واحد وتسليم ومراجعة بالمهارة</div></a>';
+    }).join('');
     root.innerHTML = '<div class="wrap">' + appbar('الامتحانات', '/') +
+      '<p class="tiny" style="margin:0 0 6px">أوراق تدريب من إنتاج لسان — مش امتحان معتمد من أي جهة.</p>' +
+      '<h3 style="margin:6px 0 8px">أوراق التدريب</h3>' + papers +
+      '<h3 style="margin:14px 0 8px">امتحانات الكورسات</h3>' +
       (body ? '<p class="tiny" style="margin:0 0 4px">كل امتحان بيفتح من غير حد أقصى للمحاولات، وكل محاولة بتبدأ نضيفة.</p>' + body
             : '<div class="card"><h2>مفيش امتحانات لسه</h2></div>') +
       '</div>';
@@ -9314,6 +9322,130 @@ views['/listening'] = function (root) {
     .catch(function () {
       root.innerHTML = wrap + '<div class="card"><h2>' + t('Could not load', 'مش قادر أجيب الاستماع') + '</h2></div></div>';
     });
+};
+
+/* ورقة تدريب مستقلة لكل مستوى (B1–C2): أجزاء بمهارات ووقت، وتسليم بيحسب
+   الدرجة ويراجع بالمهارة. دي أوراق تدريب من إنتاجنا، مش امتحان معتمد. */
+views['/paper'] = function (root, arg) {
+  if (!S.user) return needLogin(root);
+  var lvl = String(arg || (S.profile && S.profile.level) || 'B1').toUpperCase();
+  var SBU = (window.CONFIG && CONFIG.SUPABASE_URL) || 'https://muuvevlezkeyvddihula.supabase.co';
+  var SBK = (window.CONFIG && CONFIG.SUPABASE_ANON_KEY) || 'sb_publishable_8WMTdp5HBnbrwrFIIa9Ueg_otSqB46M';
+  var H = { apikey: SBK, Authorization: 'Bearer ' + SBK };
+  var wrap = '<div class="wrap">' + appbar(t('Practice paper', 'ورقة تدريب'), '/exam');
+  root.innerHTML = wrap + '<div class="card"><p class="muted">بنحمّل الورقة…</p></div></div>';
+  var j = function (u) { return fetch(u, { headers: H }).then(function (r) { return r.json(); }); };
+  Promise.all([
+    j(SBU + '/rest/v1/content_papers?select=*&level=eq.' + encodeURIComponent(lvl) + '&limit=1'),
+    j(SBU + '/rest/v1/content_listening?select=id,q_ar,options,answer,audio_url&level=eq.' + encodeURIComponent(lvl) + '&audio_url=not.is.null&order=id.asc')
+  ]).then(function (res) {
+    var paper = (res[0] || [])[0];
+    var lis = res[1] || [];
+    if (!paper) {
+      root.innerHTML = wrap + '<div class="card"><h2>' + t('No paper for this level yet', 'مفيش ورقة للمستوى ده لسه') + '</h2>' +
+        '<p class="tiny">' + t('Practice papers exist for B1 to C2.', 'أوراق التدريب موجودة من B1 لـ C2.') + '</p></div></div>';
+      return;
+    }
+    var parts = (paper.parts || []).map(function (pt) {
+      var items = (pt.items || []).slice();
+      if (pt.from_listening) items = lis.slice(0, pt.from_listening).map(function (x) {
+        return { q: x.q_ar, options: x.options, answer: Number(x.answer), audio: x.audio_url };
+      });
+      return { skill: pt.skill, title_ar: pt.title_ar, minutes: pt.minutes, text_en: pt.text_en || '',
+               prompt_ar: pt.prompt_ar || '', prompt_en: pt.prompt_en || '', min_words: pt.min_words || 30,
+               keywords: pt.keywords || [], items: items };
+    });
+    var total = parts.reduce(function (n, x) { return n + (x.minutes || 0); }, 0);
+    var st = { pi: 0, ii: 0, answers: {}, writing: '', endsAt: Date.now() + total * 60000, timer: null };
+    function fmt(ms) { var s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+    function tick() {
+      var el = document.getElementById('pp-clock');
+      if (!el) return;
+      var left = st.endsAt - Date.now();
+      el.textContent = fmt(left);
+      if (left <= 0) { clearInterval(st.timer); return submit(); }
+    }
+    function head(part) {
+      return '<div class="card" style="display:flex;justify-content:space-between;align-items:center">' +
+        '<b>' + esc(part.title_ar) + '</b><span class="pill" id="pp-clock">' + fmt(st.endsAt - Date.now()) + '</span></div>';
+    }
+    function renderWriting() {
+      var part = parts[parts.length - 1];
+      if (!part.prompt_ar) return submit();
+      root.innerHTML = wrap + head(part) +
+        '<div class="card"><div class="tiny">' + t('Last part', 'الجزء الأخير') + '</div>' +
+        '<p style="font-weight:800">' + esc(part.prompt_ar) + '</p>' +
+        '<p class="tiny">' + esc(part.prompt_en) + '</p>' +
+        '<textarea id="pp-write" rows="7" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--hair);background:var(--page2);color:var(--ink)"></textarea>' +
+        '<button class="btn teal" id="pp-submit" style="margin-top:10px">' + t('Submit paper', 'سلّم الورقة') + '</button></div>';
+      var sb = $('#pp-submit', root);
+      if (sb) sb.onclick = function () { var w = $('#pp-write', root); st.writing = w ? w.value : ''; submit(); };
+    }
+    function submit() {
+      if (st.timer) clearInterval(st.timer);
+      var perSkill = {}, totalQ = 0, rightQ = 0;
+      parts.forEach(function (part, pi) {
+        if (!part.items.length) return;
+        var r = 0;
+        part.items.forEach(function (_, ii) { if (st.answers[pi + ':' + ii]) r++; });
+        perSkill[part.skill] = { right: r, of: part.items.length };
+        totalQ += part.items.length; rightQ += r;
+      });
+      var wpart = parts[parts.length - 1];
+      var words = (st.writing || '').trim().split(/\s+/).filter(Boolean);
+      var hits = (wpart.keywords || []).filter(function (k) { return (st.writing || '').toLowerCase().indexOf(k.toLowerCase()) >= 0; });
+      var wOk = words.length >= (wpart.min_words || 30) && hits.length >= Math.min(2, (wpart.keywords || []).length);
+      if (wpart.prompt_ar) perSkill.writing = { right: wOk ? 1 : 0, of: 1, words: words.length, hits: hits.length };
+      var rows = Object.keys(perSkill).map(function (k) {
+        var x = perSkill[k];
+        var ok = x.right >= Math.ceil(x.of * 0.6);
+        return '<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--hair)">' +
+          '<span>' + esc(skillLabel(k)) + '</span>' +
+          '<span class="' + (ok ? 'ok' : 'err') + '">' + x.right + '/' + x.of + '</span></div>';
+      }).join('');
+      var review = Object.keys(perSkill).filter(function (k) { return perSkill[k].right < Math.ceil(perSkill[k].of * 0.6); })
+        .map(function (k) { return esc(skillLabel(k)); }).join(' · ');
+      root.innerHTML = wrap + '<div class="card" style="text-align:center">' +
+        '<h2 style="margin:0">' + rightQ + ' / ' + totalQ + '</h2>' +
+        '<p class="tiny">' + esc(paper.title_ar) + ' · ' + total + ' ' + t('minutes', 'دقيقة') + '</p></div>' +
+        '<div class="card">' + rows +
+        (wpart.prompt_ar ? '<p class="tiny" style="margin-top:8px">' + t('Writing', 'الكتابة') + ': ' + (wOk ? '✓' : '✗') + ' · ' + words.length + ' ' + t('words', 'كلمة') + '</p>' : '') +
+        '</div>' +
+        (review ? '<div class="card" style="background:var(--page2)"><b>' + t('Review', 'راجع') + '</b><div class="tiny" style="margin-top:6px">' + review + '</div></div>' : '') +
+        '<a class="btn" href="#/paper/' + esc(lvl) + '">' + t('Try again', 'جرّب تاني') + '</a></div>';
+    }
+    st.timer = setInterval(tick, 1000);
+    var hasWriting = parts.length && parts[parts.length - 1].prompt_ar;
+    var qParts = hasWriting ? parts.slice(0, -1) : parts;
+    render = function () {
+      if (st.pi >= qParts.length) { if (hasWriting) return renderWriting(); return submit(); }
+      var part = qParts[st.pi];
+      if (!part.items.length) { st.pi++; return render(); }
+      var it = part.items[st.ii];
+      var opts = shuffle((it.options || []).map(function (o, k) { return { txt: o, right: k === Number(it.answer) }; }));
+      root.innerHTML = wrap + head(part) +
+        '<div class="card">' +
+        '<div class="tiny">' + t('Part', 'جزء') + ' ' + (st.pi + 1) + '/' + parts.length + ' · ' + t('question', 'سؤال') + ' ' + (st.ii + 1) + '/' + part.items.length + '</div>' +
+        (it.audio ? '<audio controls preload="auto" src="' + esc(it.audio) + '" style="width:100%;margin:8px 0"></audio>' : '') +
+        (part.text_en && st.ii === 0 ? '<p class="muted" style="line-height:1.9;margin:8px 0">' + esc(part.text_en) + '</p>' : '') +
+        '<p style="font-weight:800;margin:8px 0 10px">' + esc(it.q) + '</p>' +
+        '<div style="display:grid;gap:8px">' + opts.map(function (o, k) {
+          return '<button class="btn opt" data-k="' + k + '" style="width:100%;font-size:18px;line-height:1.6;padding:14px">' + esc(o.txt) + '</button>';
+        }).join('') + '</div></div>';
+      $$('.opt', root).forEach(function (b) {
+        b.onclick = function () {
+          var k = Number(b.getAttribute('data-k'));
+          st.answers[st.pi + ':' + st.ii] = !!(opts[k] && opts[k].right);
+          st.ii++;
+          if (st.ii >= part.items.length) { st.pi++; st.ii = 0; }
+          render();
+        };
+      });
+    };
+    render();
+  }).catch(function () {
+    root.innerHTML = wrap + '<div class="card"><h2>' + t('Could not load the paper', 'مش قادر أجيب الورقة') + '</h2></div></div>';
+  });
 };
 
 /* تمرين الأطفال: بص على الصورة واختار الكلمة. بيشتغل على الكلمات اللي ليها صورة بس،
