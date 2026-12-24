@@ -5125,6 +5125,32 @@ views['/course'] = function (root) {
     if (routeTok() !== _ctok) return;
     if (needsGuardian(COURSE.data()) && !guardianOk()) { guardianGate(root, COURSE.data()); return; }
     var lesson = COURSE.lesson(lessonId);
+    var _d0 = COURSE.data() || {};
+    var _lvLessons = _d0.lessons || [];
+    /* العنوان هنا ممكن يكون اسم مستوى (زي b2-1) أو مفيش عنوان خالص.
+       قبل كده الحالتين دول كانوا بيقعوا على «الدرس مش جاهز» رغم إن الدروس موجودة. */
+    if (!lesson && _lvLessons.length) {
+      var _lvId = (_d0.level && (_d0.level.id || _d0.level.level_id)) || lvFromLesson || '';
+      var _lvTitle = (_d0.level && _d0.level.title_ar) || _lvId;
+      var _done = {};
+      try { S.completions.forEach(function (c) { _done[c.lessonId] = 1; }); } catch (e) {}
+      var _rows = _lvLessons.map(function (ls, i) {
+        var isDone = !!_done[ls.id];
+        return '<a href="#/course/' + esc(ls.id) + '" style="display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--hair);color:inherit;text-decoration:none">' +
+          '<span class="pill" style="flex:none">' + (i + 1) + '</span>' +
+          '<span style="flex:1;min-width:0"><b style="display:block;line-height:1.6">' + esc(ls.title_ar || ls.title_en || '') + '</b>' +
+          (ls.goal ? '<span class="tiny" style="display:block;margin-top:2px">' + esc(ls.goal) + '</span>' : '') + '</span>' +
+          '<span class="' + (isDone ? 'done' : 'tiny') + '" style="flex:none">' + (isDone ? '✓' : '›') + '</span></a>';
+      }).join('');
+      root.innerHTML = '<div class="wrap">' + appbar(_lvTitle || 'الكورس', '/levels') +
+        '<div class="card"><div class="row between"><h3 style="margin:0">' + esc(_lvTitle || '') + '</h3>' +
+        '<span class="pill">' + _lvLessons.length + ' ' + t('lessons', 'درس') + '</span></div>' +
+        '<p class="tiny" style="margin:6px 0 0">' + t('Pick a lesson to start.', 'اختار درس تبدأ بيه.') + '</p>' +
+        '<div style="margin-top:8px">' + _rows + '</div></div>' +
+        '<a class="btn ghost" href="#/levels" style="display:block;text-align:center">' + t('Back to levels', 'رجوع للمستويات') + '</a>' +
+        '</div>';
+      return;
+    }
     if (!lesson || !lesson.steps || !lesson.steps.length) {
       var _lv = activeCefr() || 'A1';
       root.innerHTML = '<div class="wrap">' + appbar('الدرس', '/levels') +
