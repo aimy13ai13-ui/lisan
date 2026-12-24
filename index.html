@@ -1986,42 +1986,16 @@ document.addEventListener('DOMContentLoaded', function () { try { runSplash(); }
 window.addEventListener('beforeinstallprompt', function (e) {
   try { e.preventDefault(); } catch (_e) {}
   INSTALL_PROMPT = e;
-  var b = document.getElementById('install-banner');
-  if (b) b.style.display = 'flex';
 });
 window.addEventListener('appinstalled', function () {
   INSTALL_PROMPT = null;
   try { localStorage.setItem(INSTALL_KEY, '1'); } catch (_e) {}
-  var b = document.getElementById('install-banner');
-  if (b) b.style.display = 'none';
 });
 
-function installBanner() {
-  if (DEMO || isStandalone() || installDismissedThisVisit()) return '';
-  return '<div id="install-banner" class="install-banner" style="display:flex">' +
-    '<span class="ib-t">' + t('Add Lisan to your home screen', 'ثبّت لسان على شاشة تليفونك') + '</span>' +
-    '<div class="ib-row">' +
-    '<button class="btn teal" id="ib-go" style="min-height:40px;padding:8px 16px">' + t('Install', 'ثبّت') + '</button>' +
-    '<button class="btn ghost" id="ib-x" style="min-height:40px;padding:8px 12px" aria-label="dismiss">×</button>' +
-    '</div></div>';
-}
-
-function wireInstallBanner() {
-  var go2 = document.getElementById('ib-go');
-  if (go2) go2.onclick = function () {
-    if (!INSTALL_PROMPT) { go('/install'); return; }
-    /* المتصفح اللي مابيبعتش beforeinstallprompt (زي سفاري على الآيفون)
-       بيوصل هنا، فبنوديه لشاشة التثبيت بالخطوات. */
-    INSTALL_PROMPT.prompt();
-    INSTALL_PROMPT.userChoice && INSTALL_PROMPT.userChoice.then(function () { INSTALL_PROMPT = null; });
-  };
-  var x = document.getElementById('ib-x');
-  if (x) x.onclick = function () {
-    dismissInstallThisVisit();
-    var b = document.getElementById('install-banner');
-    if (b) b.style.display = 'none';
-  };
-}
+/* بانر التثبيت واحد بس: #inst-banner (ثابت تحت، فوق شريط التنقل).
+   الدالتين دول فاضيين لأن البانر القديم اللي كان جوه الصفحة اتشال. */
+function installBanner() { return ''; }
+function wireInstallBanner() {}
 function postLoginRoute() {
   return store.getConsents().then(function (cons) {
     var ok = cons && cons.terms && cons.terms.decision === 'granted';
@@ -2032,58 +2006,8 @@ function postLoginRoute() {
   });
 }
 
-views['/install'] = function (root) {
-  var ios = isIOS();
-  var canPrompt = !!INSTALL_PROMPT;
-  var doneBtn = '<button class="btn teal" id="i-done">ثبتّ خلاص</button>' +
-    '<p class="tiny" style="margin:10px 0 0">كمّل الخطوات الأول، وبعدين ارجع واضغط الزرار.</p>';
-  var steps;
-  if (ios) {
-    steps = '<ul class="steps-list">' +
-      '<li><span class="n">١</span><span class="t">افتح التطبيق في سفاري، واضغط زر المشاركة ' +
-      '<span class="share-ic">↑</span> تحت.</span></li>' +
-      '<li><span class="n">٢</span><span class="t">اختار «إضافة إلى الشاشة الرئيسية».</span></li>' +
-      '<li><span class="n">٣</span><span class="t">اضغط «إضافة»، وبعدها افتح لسان من الشاشة الرئيسية.</span></li>' +
-      '</ul>' + doneBtn;
-  } else if (canPrompt) {
-    steps = '<p class="muted" style="margin:0 0 12px">التطبيق بيشتغل أحسن وهو مثبّت: بياخد مكانه على الشاشة، وبيفتح على طول من غير شريط المتصفح.</p>' +
-      '<button class="btn teal" id="i-install">ثبّت التطبيق</button>' +
-      '<p class="tiny" style="margin:10px 0 0">لو الزر مش شغال، افتح قائمة المتصفح (⋮) واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p>';
-  } else {
-    steps = '<ul class="steps-list">' +
-      '<li><span class="n">١</span><span class="t">افتح قائمة المتصفح (⋮) فوق.</span></li>' +
-      '<li><span class="n">٢</span><span class="t">اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</span></li>' +
-      '<li><span class="n">٣</span><span class="t">افتح لسان من الشاشة الرئيسية.</span></li>' +
-      '</ul>' + doneBtn;
-  }
-
-  root.innerHTML = '<div class="wrap">' +
-    '<div class="install-hero">' +
-    '<img src="./icon-192.png" alt="" />' +
-    '<h1>ثبّت لسان على تليفونك</h1>' +
-    '<p class="muted">خطوة واحدة قبل ما تبدأ.</p>' +
-    '</div>' +
-    '<div class="card">' + steps + '</div>' +
-    '<p class="tiny" style="text-align:center">بعد التثبيت، التطبيق بيفتح لوحده من الشاشة الرئيسية.</p>' +
-    '</div>';
-
-  if ($('#i-install')) {
-    $('#i-install').onclick = function () {
-      if (!INSTALL_PROMPT) { toast('افتح قائمة المتصفح واختار «تثبيت التطبيق».'); return; }
-      INSTALL_PROMPT.prompt();
-      INSTALL_PROMPT.userChoice.then(function () { INSTALL_PROMPT = null; });
-    };
-  }
-  if ($('#i-done')) {
-    $('#i-done').onclick = function () {
-      /* مش بنعلّم إنه متثبت: ده كان بيخلي التطبيق مايسألش تاني بعد ما يتمسح. */
-      dismissInstallThisVisit();
-      if (!S.user) { go('/login'); return; }
-      postLoginRoute();
-    };
-  }
-};
-
+/* شاشة التثبيت معرّفة مرة واحدة، في الـIIFE تحت (views['/install']).
+   النسخة القديمة اللي كانت هنا اتشالت عشان مايبقاش فيه تعريفين لنفس المسار. */
 window.addEventListener('beforeinstallprompt', function (e) {
   e.preventDefault();
   INSTALL_PROMPT = e;
@@ -4562,7 +4486,7 @@ views['/levels'] = function (root) {
 
     root.innerHTML = '<div class="wrap">' +
       '<div class="appbar"><span class="brand mark">' + BRAND_SVG + '</span>' + userPill() + '</div>' +
-      tabs('/levels') + demoBanner() + installBanner() +
+      tabs('/levels') + demoBanner() +
       '<div class="card hero-card"><div class="row between">' +
       '<div><p class="tiny" style="margin:0">مستواك الحالي</p>' +
       '<h2 style="margin:2px 0 0">' + esc(L.title_ar || '') + '</h2>' +
@@ -5964,7 +5888,7 @@ views['/app'] = function (root) {
 
   root.innerHTML = '<div class="wrap">' +
     '<div class="appbar"><span class="brand mark">' + BRAND_SVG + '</span>' + streakTop() + userPill() + '</div>' +
-    tabs('/app') + demoBanner() + installBanner() +
+    tabs('/app') + demoBanner() +
     '<div class="card hero-card"><div class="row between">' +
     '<div><div class="row" style="gap:8px;align-items:center"><span class="hero-tongue" aria-hidden="true" style="' + ((function(){ try { return window.__frameStyle ? window.__frameStyle() : '' ; } catch(e){ return ''; } })()) + '">' + (kidCharImg((S.learner && S.learner.id) || (S.user && S.user.id) || '', 52, '18px') || TONGUE_SVG) + '</span>' +
     '<h2 style="margin:0">' + t('Hello ', 'أهلاً ') + esc(name) + '</h2></div>' +
@@ -6024,7 +5948,6 @@ views['/app'] = function (root) {
     '<button class="btn ghost" id="b-out">' + t('Sign out', 'تسجيل خروج') + '</button>' +
     '</div>';
 
-  wireInstallBanner();
   try { paintDailyCard(); } catch (e) {}
   try {
     (function () {
@@ -14295,7 +14218,7 @@ try {
   }
 
   var CSS = '' +
-    '.inst-banner{position:fixed;inset-inline:10px;bottom:10px;z-index:60;background:#fff;border:1px solid var(--hair,#e6e6e6);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.14);padding:12px 13px;display:flex;gap:11px;align-items:center;animation:instUp .4s ease-out both;max-width:420px;margin:0 auto}' +
+    '.inst-banner{position:fixed;inset-inline:10px;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:79;background:#fff;border:1px solid var(--hair,#e6e6e6);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.14);padding:12px 13px;display:flex;gap:11px;align-items:center;animation:instUp .4s ease-out both;max-width:420px;margin:0 auto}' +
     '.inst-banner img{width:42px;height:42px;border-radius:11px;flex:0 0 auto}' +
     '.inst-banner .t1{font-size:13.5px;font-weight:800;margin:0 0 2px}' +
     '.inst-banner .t2{font-size:11.5px;opacity:.65;margin:0;line-height:1.5}' +
@@ -14423,10 +14346,9 @@ try {
   function tick() {
     try {
       if (!S || !S.user) return;
-      if (forced()) return;
       if (isStandalone() || dismissed()) { var ex = document.getElementById('inst-banner'); if (ex) ex.remove(); return; }
       var h = String(location.hash || '');
-      if (/\/(install|reset|link-error|login|forgot)/.test(h)) return;
+      if (/\/(install|reset|link-error|login|forgot|paper|exam|lesson|kidquiz|read)/.test(h)) return;
       if (document.getElementById('inst-banner')) return;
       var k = kind();
       if (k === 'desktop') return;
