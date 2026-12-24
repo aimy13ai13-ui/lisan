@@ -9417,7 +9417,7 @@ views['/paper'] = function (root, arg) {
     st.timer = setInterval(tick, 1000);
     var hasWriting = parts.length && parts[parts.length - 1].prompt_ar;
     var qParts = hasWriting ? parts.slice(0, -1) : parts;
-    render = function () {
+    var render = function () {
       if (st.pi >= qParts.length) { if (hasWriting) return renderWriting(); return submit(); }
       var part = qParts[st.pi];
       if (!part.items.length) { st.pi++; return render(); }
