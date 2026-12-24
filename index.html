@@ -354,9 +354,11 @@ html:not([data-theme="dark"]) .hero h1{background:var(--grad);-webkit-background
   justify-content:space-between;gap:12px;align-items:center;}
 .list li:last-child{border-bottom:0;}
 html.upbar-on body{padding-bottom:54px;}
-html.upbar-on .composer{bottom:calc(112px + env(safe-area-inset-bottom,0px));}
-.composer{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom,0px));background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));z-index:70;}
-.composer .row{gap:8px;}
+html.upbar-on .composer{bottom:calc(113px + env(safe-area-inset-bottom,0px));}
+/* الكومبوزر مثبّت فوق شريط التنقل بالظبط، ومش بيغطي حاجة:
+   .wrap فيه padding سفلي 150px، فآخر سطر في الصفحة بيقف فوق الكومبوزر. */
+.composer{position:fixed;left:0;right:0;bottom:calc(59px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--hair);box-shadow:0 -6px 16px rgba(0,0,0,.05);padding:10px 16px;z-index:70;}
+.composer .row{gap:8px;max-width:608px;margin:0 auto;}
 .composer input{flex:1;}
 .icon{width:52px;min-width:52px;min-height:52px;padding:0;border-radius:var(--r-sm);
   border:1px solid var(--hair2);background:var(--page);font-size:20px;display:flex;
