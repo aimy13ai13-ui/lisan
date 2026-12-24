@@ -11000,7 +11000,7 @@ views['/packs'] = function (root, arg) {
   var API = SBU + '/rest/v1/content_packs';
   var H = { apikey: SBK, Authorization: 'Bearer ' + SBK };
   var KINDS = [['', 'الكل'], ['idioms', 'تعبيرات وأمثال'], ['stories', 'قصص وأغاني'], ['travel', 'سفر'], ['jokes', 'نكت'], ['fashion', 'أزياء']];
-  var LEVELS = ['', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  var LEVELS = ['', 'A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
   var st = { kind: '', level: '' };
   var packs = [];
   var doneMap = {};
@@ -11031,6 +11031,24 @@ views['/packs'] = function (root, arg) {
 
   var listHost = document.getElementById('pk-list');
 
+  function mapHtml() {
+    var kinds = KINDS.filter(function (k) { return k[0]; });
+    var lvls = ['A0', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    var rows = lvls.map(function (lv) {
+      var cells = kinds.map(function (k) {
+        var n = packs.filter(function (p) { return p.level === lv && p.kind === k[0]; }).length;
+        return '<td style="text-align:center;padding:6px 2px">' + (n ? String(n) : '—') + '</td>';
+      }).join('');
+      return '<tr style="border-top:1px solid var(--hair)"><td style="padding:6px 4px;font-weight:800">' + lv + '</td>' + cells + '</tr>';
+    }).join('');
+    return '<div class="card"><div class="row between"><h3 style="margin:0">خريطة المواضيع</h3>' +
+      '<span class="pill">' + packs.length + '</span></div>' +
+      '<p class="tiny" style="margin:6px 0 8px">كل مستوى وكل نوع، والرقم = عدد الباكات المتاحة.</p>' +
+      '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th></th>' +
+      kinds.map(function (k) { return '<th style="font-size:11px;font-weight:700;padding:4px 2px;line-height:1.3">' + esc(k[1]) + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
   function renderList() {
     var items = packs.filter(function (p) {
       if (st.kind && p.kind !== st.kind) return false;
@@ -11060,7 +11078,7 @@ views['/packs'] = function (root, arg) {
             '<span class="tiny" style="display:block;margin-top:2px">' + esc(p.subtitle || '') + ' · ' + (p.coins || 10) + ' كلمة</span></a>';
         }).join('') + '</div></div>';
     });
-    listHost.innerHTML = out;
+    listHost.innerHTML = ((st.kind || st.level) ? '' : mapHtml()) + out;
   }
 
   function listen(lines) {
