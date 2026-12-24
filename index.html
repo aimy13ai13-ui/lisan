@@ -9187,7 +9187,7 @@ views['/listening'] = function (root) {
   var lvl = String((S.profile && S.profile.level) || 'A0').toUpperCase();
   var wrap = '<div class="wrap">' + appbar(t('Listening', 'استماع'), '/');
   root.innerHTML = wrap + '<div class="card"><p class="muted">بنحمّل…</p></div></div>';
-  var url = SUPABASE_URL + '/rest/v1/content_listening?select=id,level,q_ar,options,answer,audio_url,dur_sec&level=eq.' +
+  var url = SUPABASE_URL + '/rest/v1/content_listening?select=id,level,q_ar,options,answer,audio_url,dur_sec,program&level=eq.' +
     encodeURIComponent(lvl) + '&audio_url=not.is.null&order=id.asc';
   fetch(url, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY } })
     .then(function (r) { return r.json(); })
@@ -9195,7 +9195,7 @@ views['/listening'] = function (root) {
       rows = (rows || []).filter(function (x) { return x && x.audio_url; });
       if (!rows.length && lvl !== 'A0') {
         /* مفيش استماع لمستواه لسه: بنعرض A0 ونقول ده صريح، بدل شاشة فاضية */
-        return fetch(SUPABASE_URL + '/rest/v1/content_listening?select=id,level,q_ar,options,answer,audio_url,dur_sec&level=eq.A0&audio_url=not.is.null&order=id.asc',
+        return fetch(SUPABASE_URL + '/rest/v1/content_listening?select=id,level,q_ar,options,answer,audio_url,dur_sec,program&level=eq.A0&audio_url=not.is.null&order=id.asc',
           { headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY } })
           .then(function (r2) { return r2.json(); })
           .then(function (r2) { rows = (r2 || []).filter(function (x) { return x && x.audio_url; }); lvl = 'A0'; if (!rows.length) return renderEmpty(); start(); });
@@ -9221,6 +9221,7 @@ views['/listening'] = function (root) {
         root.innerHTML = wrap + '<div class="card">' +
           '<div class="tiny">' + t('Item ' + (st.i + 1) + ' of ' + rows.length, 'وحدة ' + (st.i + 1) + ' من ' + rows.length) + ' · ' + esc(it.level) + '</div>' +
           '<audio id="lis-a" controls preload="auto" src="' + esc(it.audio_url) + '" style="width:100%;margin:8px 0"></audio>' +
+          (it.program ? '<p class="tiny" style="margin:0 0 8px">' + esc(it.program) + (it.dur_sec ? ' · ' + Math.round(it.dur_sec) + ' ثانية' : '') + '</p>' : '') +
           '<p style="font-weight:800;margin:6px 0 10px">' + esc(it.q_ar) + '</p>' +
           '<div style="display:grid;gap:8px">' +
           opts.map(function (o, k) { return '<button class="btn opt" data-k="' + k + '" style="width:100%;font-size:20px;letter-spacing:.6px;line-height:1.7;padding:16px 14px">' + esc(o.txt) + '</button>'; }).join('') +
