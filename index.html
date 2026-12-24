@@ -2813,6 +2813,8 @@ var GAME = (function () {
     title: title,
     badges: function () { return G.badges; },
     catalog: catalog,
+    badgeTotal: function () { return catalog().length + talkWasam().length; },
+    badgeGot: function () { return Object.keys(G.badges).length + talkWasam().filter(function (x) { return x.on; }).length; },
     todayQuests: function () { return G.quests; },
     todayQuiz: function () { return G.quiz; },
     buildQuiz: buildQuiz,
@@ -5918,11 +5920,11 @@ views['/app'] = function (root) {
 
     '<div class="grid2">' +
     '<div class="card" style="margin:0"><p class="tiny" style="margin:0">' + t('Due for review', 'مراجعة مستحقة') + '</p>' +
-    '<p style="font-size:24px;font-weight:700;margin:2px 0">' + due + '</p>' +
+    '<p id="due-n" style="font-size:24px;font-weight:700;margin:2px 0">' + due + '</p>' +
     '<p class="tiny" style="margin:0">' + t('words', 'كلمة') + '</p></div>' +
     '<div class="card" style="margin:0"><p class="tiny" style="margin:0">' + t('Badges', 'أوسمة') + '</p>' +
-    '<p style="font-size:24px;font-weight:700;margin:2px 0">' + Object.keys(GAME.badges()).length + '</p>' +
-    '<p class="tiny" style="margin:0">' + t('of ', 'من ') + GAME.catalog().length + '</p></div>' +
+    '<p style="font-size:24px;font-weight:700;margin:2px 0">' + GAME.badgeGot() + '</p>' +
+    '<p class="tiny" style="margin:0">' + t('of ', 'من ') + GAME.badgeTotal() + '</p></div>' +
     '</div>' +
 
     '<div class="card"><div class="row between">' +
@@ -5951,6 +5953,13 @@ views['/app'] = function (root) {
     '</div>';
 
   try { paintDailyCard(); } catch (e) {}
+  /* رقم «مراجعة مستحقة» لازم يطابق اللي في قائمة الحفظ: نفس المصدر */
+  try {
+    revLoad(true).then(function (rows) {
+      var el = document.getElementById('due-n');
+      if (el) el.textContent = String(revDue(rows).length);
+    }).catch(function () {});
+  } catch (e) {}
   try {
     (function () {
       var SBU = (window.CONFIG && CONFIG.SUPABASE_URL) || 'https://muuvevlezkeyvddihula.supabase.co';
@@ -9036,7 +9045,7 @@ function freeSourcesHtml() {
        دروس TED-Ed وBritish Council الفيديو موجودة ككروت فيديو فوق، مش لينكات هنا. */
     if (!body) return '';
     var count = (VOA_VIDEOS[lv] || []).length;
-    var sub = count ? (count + ' ' + t('videos', 'فيديو')) : t('opens their site', 'بيفتح على موقعهم');
+    var sub = count ? (count + ' ' + t('lessons', 'درس')) : t('opens their site', 'بيفتح على موقعهم');
     return '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:800;padding:8px 0">' + title +
       ' <span class="tiny">· ' + sub + '</span></summary>' +
       (extra ? '<p class="tiny" style="margin:2px 0 0">' + extra + '</p>' : '') + body + '</details>';
@@ -9458,7 +9467,7 @@ function sourcesStripHtml() {
   VIDEOS.forEach(function (v) { var n = srcName(v); counts[n] = (counts[n] || 0) + 1; });
   var out = srcChip('', 'كل المصادر', VIDEOS.length, !VSRC);
   names.forEach(function (n) { out += srcChip(n, n, counts[n], VSRC === n); });
-  out += srcChip('USA Learns', 'USA Learns', 1, VSRC === 'USA Learns');
+  out += srcChip('USA Learns', 'USA Learns', 0, VSRC === 'USA Learns');
   return '<div style="display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;-webkit-overflow-scrolling:touch">' + out + '</div>';
 }
 
@@ -9597,8 +9606,10 @@ views['/videos'] = function (root) {
     kidTop +
     sourcesStripHtml() +
     (VSRC && VSRC !== 'USA Learns' ? '' : freeSourcesHtml()) +
-    '<div class="card" id="cv-lib"><h3 style="margin:0 0 6px">مكتبة فيديو VOA</h3>' +
-    '<p class="tiny" style="margin:0 0 8px">مقاطع VOA Learning English (ملك عام) ومقاطع يوتيوب من قنوات تعليمية — بتشتغل من المصدر، من غير تحميل جوه التطبيق.</p>' +
+    '<div class="card" id="cv-lib"><div class="row between"><h3 style="margin:0 0 6px">مكتبة فيديو VOA</h3>' +
+    '<span class="pill" id="cv-n">…</span></div>' +
+    '<p class="tiny" style="margin:0 0 8px">مقاطع VOA Learning English (ملك عام) ومقاطع يوتيوب من قنوات تعليمية — بتشتغل من المصدر، من غير تحميل جوه التطبيق. ' +
+    'دي مكتبة مقاطع مستقلة عن دروس الكورس اللي تحت، فعددها مش من ضمن الـ' + VIDEOS.length + ' فوق.</p>' +
     '<div id="cv-levels"><p class="tiny" style="margin:0">بنجيب المكتبة…</p></div>' +
     '<div id="cv-items"></div></div>' +
     '<div class="card"><p class="muted" style="margin:0">كل فيديو درس، وبعده اختبار قصير على اللي سمعته. ' +
@@ -9626,6 +9637,9 @@ views['/videos'] = function (root) {
     }
     Promise.all(LV.map(cnt)).then(function (pairs) {
       var has = pairs.filter(function (p) { return p[1] > 0; });
+      var total = has.reduce(function (a, p) { return a + p[1]; }, 0);
+      var nEl = document.getElementById('cv-n');
+      if (nEl) nEl.textContent = total + ' مقطع';
       if (!has.length) { hostLv.innerHTML = '<p class="tiny" style="margin:0">مفيش مقاطع لسه.</p>'; return; }
       hostLv.innerHTML = '<div class="row" style="gap:6px;flex-wrap:wrap">' + has.map(function (p) {
         return '<button class="btn ghost" data-cv="' + p[0] + '" style="min-height:36px;padding:4px 12px">' + p[0] + ' · ' + p[1] + '</button>';
