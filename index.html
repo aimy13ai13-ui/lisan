@@ -1301,15 +1301,23 @@ function writeLS(key, value) { try { window.localStorage.setItem(key, JSON.strin
 
 /* id البروفايل الشغال زي ما الـRPC بتتوقعه: صف learner_profiles،
    مش صف profiles بتاع الحساب. لو لسه ما اتحمّلش، بنجيبه الأول. */
-function activeLearnerPid() {
+/* نفس الفكرة، بس بترجع null لو مفيش صف متعلم خالص — بدل ما ترجع id الحساب.
+   كل كتابة تقدم بتستنى دي الأول، عشان ما تتسجلش على صف الحساب بالغلط. */
+function learnerPidStrict() {
   if (typeof S !== 'undefined' && S && S.learner && S.learner.id) return Promise.resolve(S.learner.id);
   if (typeof S !== 'undefined' && S && S.user && store.ensureLearner) {
     return store.ensureLearner(S.user).then(function (lp) {
       if (lp && lp.id) { S.learner = lp; return lp.id; }
-      return (S.profile && S.profile.id) || null;
-    }).catch(function () { return (S.profile && S.profile.id) || null; });
+      return null;
+    }).catch(function () { return null; });
   }
-  return Promise.resolve((typeof S !== 'undefined' && S && S.profile && S.profile.id) || null);
+  return Promise.resolve(null);
+}
+function activeLearnerPid() {
+  return learnerPidStrict().then(function (pid) {
+    if (pid) return pid;
+    return (typeof S !== 'undefined' && S && S.profile && S.profile.id) || null;
+  });
 }
 var store = {
   getSession: function () {
@@ -1384,8 +1392,11 @@ var store = {
   },
   getProgressMap: function (userId) {
     if (DEMO) { var all = readLS(LS.progress, {}); return Promise.resolve(all[userId] || {}); }
-    return loadSupabase().then(function (c) {
-      return c.from('progress').select('item_id,box,due_at,reps').eq('user_id', userId).eq('profile_id', store.activePid(userId));
+    return learnerPidStrict().then(function (pid0) {
+      if (!pid0) return { data: [] };
+      return loadSupabase().then(function (c) {
+        return c.from('progress').select('item_id,box,due_at,reps').eq('user_id', userId).eq('profile_id', pid0);
+      });
     }).then(function (res) {
       var map = {};
       ((res.data) || []).forEach(function (r) { map[r.item_id] = { box: r.box, dueAt: r.due_at, reps: r.reps }; });
@@ -1403,11 +1414,14 @@ var store = {
       writeLS(LS.progress, all);
       return Promise.resolve(entry);
     }
-    return loadSupabase().then(function (c) {
-      return c.from('progress').upsert({
-        user_id: userId, profile_id: store.activePid(userId), item_id: itemId, box: box, due_at: entry.dueAt,
-        reps: entry.reps, updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id,item_id' });
+    return learnerPidStrict().then(function (pid0) {
+      if (!pid0) throw new Error('no_profile');
+      return loadSupabase().then(function (c) {
+        return c.from('progress').upsert({
+          user_id: userId, profile_id: pid0, item_id: itemId, box: box, due_at: entry.dueAt,
+          reps: entry.reps, updated_at: new Date().toISOString()
+        }, { onConflict: 'user_id,item_id' });
+      });
     }).then(function (r) {
       if (r && r.error) throw new Error('progress upsert: ' + (r.error.message || JSON.stringify(r.error)));
       return entry;
@@ -1415,8 +1429,11 @@ var store = {
   },
   getCompletions: function (userId) {
     if (DEMO) { var all = readLS(LS.completions, {}); return Promise.resolve(all[userId] || []); }
-    return loadSupabase().then(function (c) {
-      return c.from('lesson_completions').select('lesson_id,score,completed_at').eq('user_id', userId).eq('profile_id', store.activePid(userId)).order('completed_at', { ascending: false });
+    return learnerPidStrict().then(function (pid0) {
+      if (!pid0) return { data: [] };
+      return loadSupabase().then(function (c) {
+        return c.from('lesson_completions').select('lesson_id,score,completed_at').eq('user_id', userId).eq('profile_id', pid0).order('completed_at', { ascending: false });
+      });
     }).then(function (res) {
       return ((res.data) || []).map(function (r) { return { lessonId: r.lesson_id, score: r.score, at: r.completed_at }; });
     });
@@ -1430,8 +1447,11 @@ var store = {
       writeLS(LS.completions, all);
       return Promise.resolve(entry);
     }
-    return loadSupabase().then(function (c) {
-      return c.from('lesson_completions').insert({ user_id: userId, profile_id: store.activePid(userId), lesson_id: lessonId, score: score });
+    return learnerPidStrict().then(function (pid0) {
+      if (!pid0) throw new Error('no_profile');
+      return loadSupabase().then(function (c) {
+        return c.from('lesson_completions').insert({ user_id: userId, profile_id: pid0, lesson_id: lessonId, score: score });
+      });
     }).then(function () { return entry; });
   },
   getMessages: function (userId, kind) {
@@ -1439,8 +1459,11 @@ var store = {
       var all = readLS(LS.messages, {});
       return Promise.resolve(((all[userId] || {})[kind]) || []);
     }
-    return loadSupabase().then(function (c) {
-      return c.from('messages').select('role,content,created_at').eq('user_id', userId).eq('kind', kind).eq('profile_id', store.activePid(userId)).order('created_at', { ascending: true }).limit(60);
+    return learnerPidStrict().then(function (pid0) {
+      if (!pid0) return { data: [] };
+      return loadSupabase().then(function (c) {
+        return c.from('messages').select('role,content,created_at').eq('user_id', userId).eq('kind', kind).eq('profile_id', pid0).order('created_at', { ascending: true }).limit(60);
+      });
     }).then(function (res) {
       return ((res.data) || []).map(function (r) { return { role: r.role, content: r.content }; });
     });
@@ -1455,8 +1478,11 @@ var store = {
       writeLS(LS.messages, all);
       return Promise.resolve(entry);
     }
-    return loadSupabase().then(function (c) {
-      return c.from('messages').insert({ user_id: userId, profile_id: store.activePid(userId), kind: kind, role: msg.role, content: msg.content });
+    return learnerPidStrict().then(function (pid0) {
+      if (!pid0) throw new Error('no_profile');
+      return loadSupabase().then(function (c) {
+        return c.from('messages').insert({ user_id: userId, profile_id: pid0, kind: kind, role: msg.role, content: msg.content });
+      });
     }).then(function () { return entry; });
   },
   clearMessages: function (userId, kind) {
@@ -1468,14 +1494,18 @@ var store = {
       writeLS(LS.messages, all);
       return Promise.resolve();
     }
-    return loadSupabase().then(function (c) {
-      return c.from('messages').delete().eq('user_id', userId).eq('kind', kind).eq('profile_id', store.activePid(userId));
+    return learnerPidStrict().then(function (pid0) {
+      if (!pid0) return { data: [] };
+      return loadSupabase().then(function (c) {
+        return c.from('messages').delete().eq('user_id', userId).eq('kind', kind).eq('profile_id', pid0);
+      });
     });
   },
 
   /* --- اللعب: بروفايل المتعلم + قراءة الحالة + نداء الدوال --- */
   /* البروفايل الشغال: كل قراءة وكتابة في التقدم والدروس والشات بتبقى عليه */
-  activePid: function (fallback) { return S.learner && S.learner.id ? S.learner.id : fallback; },
+  /* صف المتعلم الشغال، أو null لو لسه ما اتحملش — مفيش رجوع لـid الحساب هنا */
+  activePid: function () { return (S.learner && S.learner.id) || null; },
   learners: function (user) {
     if (DEMO) {
       var all = readLS(LS.profiles, {});
@@ -6070,7 +6100,13 @@ views['/app'] = function (root) {
 views['/lesson'] = function (root, arg) {
   if (!S.user) return needLogin(root);
   var lesson = getLesson(arg);
-  if (!lesson) { root.innerHTML = '<div class="wrap"><div class="card">الدرس مش موجود.</div></div>'; return; }
+  if (!lesson) {
+    root.innerHTML = '<div class="wrap"><div class="card"><h2 style="margin:0 0 6px">' + t('Lesson not found', 'الدرس مش موجود') + '</h2>' +
+      '<p class="muted" style="margin:0 0 12px;line-height:1.8">' + t('This link does not lead to a lesson. Pick one from your level.', 'اللينك ده مش بيوصل لدرس. اختار درس من مستواك.') + '</p>' +
+      '<a class="btn teal" href="#/levels" style="display:block;text-align:center">' + t('Back to levels', 'رجوع للمستويات') + '</a>' +
+      '<a class="btn ghost" href="#/app" style="display:block;text-align:center;margin-top:8px">' + t('Home', 'الرئيسية') + '</a></div></div>';
+    return;
+  }
 
   var step = 0;
   var score = 0;
@@ -6540,7 +6576,13 @@ views['/lchat'] = function (root) {
   root.innerHTML = '<div class="wrap"><div class="card" style="text-align:center"><p class="muted">بنفتح الدرس...</p></div></div>';
   COURSE.load(String(lid).replace(/-l\d+$/, '') || undefined).then(function () {
   var lesson = COURSE.lesson(lid);
-  if (!lesson) { root.innerHTML = '<div class="wrap"><div class="card">الدرس مش موجود.</div></div>'; return; }
+  if (!lesson) {
+    root.innerHTML = '<div class="wrap"><div class="card"><h2 style="margin:0 0 6px">' + t('Lesson not found', 'الدرس مش موجود') + '</h2>' +
+      '<p class="muted" style="margin:0 0 12px;line-height:1.8">' + t('This link does not lead to a lesson. Pick one from your level.', 'اللينك ده مش بيوصل لدرس. اختار درس من مستواك.') + '</p>' +
+      '<a class="btn teal" href="#/levels" style="display:block;text-align:center">' + t('Back to levels', 'رجوع للمستويات') + '</a>' +
+      '<a class="btn ghost" href="#/app" style="display:block;text-align:center;margin-top:8px">' + t('Home', 'الرئيسية') + '</a></div></div>';
+    return;
+  }
 
   var words = [];
   (lesson.steps || []).forEach(function (st) {
@@ -7083,7 +7125,12 @@ var QUEUE = (function () {
   var SBU = (window.CONFIG && CONFIG.SUPABASE_URL) || 'https://muuvevlezkeyvddihula.supabase.co';
   var SBK = (window.CONFIG && CONFIG.SUPABASE_ANON_KEY) || 'sb_publishable_8WMTdp5HBnbrwrFIIa9Ueg_otSqB46M';
   var H = { apikey: SBK, Authorization: 'Bearer ' + SBK };
-  function pid() { return (S.learner && S.learner.id) || (S.user && S.user.id) || ''; }
+  /* صف المتعلم بس. لو لسه ما اتحملش، بنستنى التحميل بدل ما نكتب على id الحساب */
+  function pidReady() {
+    if (S.learner && S.learner.id) return Promise.resolve(S.learner.id);
+    if (S.user) return learnerPidStrict();
+    return Promise.resolve('');
+  }
   function fetchAll(kind, level, order) {
     var table = kind === 'read' ? 'content_read' : 'content_dialogue';
     var q = '?select=*&level=eq.' + encodeURIComponent(level) + '&limit=200';
@@ -7093,20 +7140,22 @@ var QUEUE = (function () {
       .then(function (a) { return Array.isArray(a) ? a : []; });
   }
   function fetchDone(kind) {
-    var p0 = pid();
-    if (!p0) return Promise.resolve({});
-    return fetch(SBU + '/rest/v1/learn_progress?select=item_id&kind=eq.' + encodeURIComponent(kind) + '&profile_id=eq.' + encodeURIComponent(p0) + '&limit=1000', { headers: H })
-      .then(function (r) { return r.json(); })
-      .then(function (a) { var m = {}; (Array.isArray(a) ? a : []).forEach(function (x) { m[x.item_id] = 1; }); return m; })
-      .catch(function () { return {}; });
+    return pidReady().then(function (p0) {
+      if (!p0) return {};
+      return fetch(SBU + '/rest/v1/learn_progress?select=item_id&kind=eq.' + encodeURIComponent(kind) + '&profile_id=eq.' + encodeURIComponent(p0) + '&limit=1000', { headers: H })
+        .then(function (r) { return r.json(); })
+        .then(function (a) { var m = {}; (Array.isArray(a) ? a : []).forEach(function (x) { m[x.item_id] = 1; }); return m; })
+        .catch(function () { return {}; });
+    });
   }
   function markDone(kind, itemId) {
-    var p0 = pid();
-    if (!p0) return Promise.resolve(false);
-    return loadSupabase().then(function (c) {
-      return c.from('learn_progress').insert({ profile_id: p0, kind: kind, item_id: String(itemId) });
-    }).then(function (r) { if (r && r.error) throw new Error(r.error.message); return true; })
-      .catch(function () { return false; });
+    return pidReady().then(function (p0) {
+      if (!p0) return false;
+      return loadSupabase().then(function (c) {
+        return c.from('learn_progress').insert({ profile_id: p0, kind: kind, item_id: String(itemId) });
+      }).then(function (r) { if (r && r.error) throw new Error(r.error.message); return true; })
+        .catch(function () { return false; });
+    });
   }
   /* كارت الطابور: بيعرض «كمّل من حيث وقفت» و٥ عناصر، وكل واحد بيتسجل لما يخلص */
   function card(kind, level, onOpen) {
@@ -8301,13 +8350,16 @@ function setWordHelp(on) { try { localStorage.setItem('lisan.wordhelp', on ? '1'
 var GLOS = { map: null, loading: null };
 var AR_KEEP = ['A0', 'A1', 'A2'];
 function arLevelOK(lv) { return AR_KEEP.indexOf(String(lv || '').toUpperCase()) >= 0; }
+/* صف المتعلم بس — نفس قاعدة activeLearnerPid: مفيش رجوع لـid الحساب */
 function glossPid() {
-  try {
-    if (S.learner && S.learner.id) return S.learner.id;
-    if (S.user && store.activePid) return store.activePid(S.user.id);
-    if (S.user) return S.user.id;
-  } catch (e) {}
+  try { if (S.learner && S.learner.id) return S.learner.id; } catch (e) {}
   return null;
+}
+function glossPidReady() {
+  var p = glossPid();
+  if (p) return Promise.resolve(p);
+  if (S && S.user) return learnerPidStrict();
+  return Promise.resolve(null);
 }
 function glosLoad() {
   if (GLOS.map) return Promise.resolve(GLOS.map);
@@ -8396,31 +8448,34 @@ function wordAtPoint(x, y) {
   return { word: word, sentence: String(tx).trim().slice(0, 240), rect: rect };
 }
 function noteReview(word, ar, source, sentence) {
-  var pid = glossPid();
   var raw = String(word || '').toLowerCase().replace(/\s+/g, ' ').trim();
   var w = raw.split(' ')[0].replace(/[^a-z'\-]/g, '');
   var phraseAr = raw.indexOf(' ') > -1 ? null : ar;
-  if (!pid || !w) return;
+  if (!w) return;
   var hit = glosLookup(w);
-  loadSupabase().then(function (c) {
-    return c.rpc('review_add', {
-      p_profile: pid, p_word: w,
-      p_lemma: (hit && hit.lemma) || null,
-      p_ar: phraseAr || (hit && hit.ar) || null,
-      p_source: source || 'lookup',
-      p_sentence: sentence ? String(sentence).slice(0, 240) : null
+  glossPidReady().then(function (pid) {
+    if (!pid) return null;
+    return loadSupabase().then(function (c) {
+      return c.rpc('review_add', {
+        p_profile: pid, p_word: w,
+        p_lemma: (hit && hit.lemma) || null,
+        p_ar: phraseAr || (hit && hit.ar) || null,
+        p_source: source || 'lookup',
+        p_sentence: sentence ? String(sentence).slice(0, 240) : null
+      });
     });
   }).then(function () { REV.rows = null; }).catch(function () {});
 }
 var REV = { rows: null, loading: null };
 function revLoad(force) {
-  var pid = glossPid();
-  if (!pid) return Promise.resolve([]);
   if (REV.rows && !force) return Promise.resolve(REV.rows);
   if (REV.loading && !force) return REV.loading;
-  REV.loading = loadSupabase().then(function (c) {
-    return c.from('word_review').select('word,ar,lemma,source,sentence,hits,correct,wrong,interval_days,next_due').eq('profile_id', pid).order('next_due', { ascending: true }).limit(1000);
-  }).then(function (res) { REV.rows = (res && res.data) || []; REV.loading = null; return REV.rows; })
+  REV.loading = glossPidReady().then(function (pid) {
+    if (!pid) return [];
+    return loadSupabase().then(function (c) {
+      return c.from('word_review').select('word,ar,lemma,source,sentence,hits,correct,wrong,interval_days,next_due').eq('profile_id', pid).order('next_due', { ascending: true }).limit(1000);
+    }).then(function (res) { return (res && res.data) || []; });
+  }).then(function (rows) { REV.rows = rows; REV.loading = null; return rows; })
     .catch(function () { REV.rows = []; REV.loading = null; return []; });
   return REV.loading;
 }
@@ -8543,9 +8598,11 @@ views['/review'] = function (root, arg) {
         show.style.display = 'none';
       };
       function mark(ok) {
-        var pid = glossPid();
-        if (pid) loadSupabase().then(function (c) {
-          return c.rpc('review_answer', { p_profile: pid, p_word: r.word, p_known: ok });
+        glossPidReady().then(function (pid) {
+          if (!pid) return null;
+          return loadSupabase().then(function (c) {
+            return c.rpc('review_answer', { p_profile: pid, p_word: r.word, p_known: ok });
+          });
         }).catch(function () {});
         if (ok) known++; else again++;
         i++;
