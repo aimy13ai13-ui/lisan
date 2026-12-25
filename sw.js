@@ -2,7 +2,7 @@
    وبيعدّي أي طلب برّه الموقع (Supabase وGroq والخطوط) زي ما هو.
    الصفحة بتتجاب من الشبكة دايمًا (revalidate) عشان التطبيق المتسطّب
    ياخد أي تحديث من أول فتحة، من غير ما حد يحتاج يفتح رابط بكاش بست. */
-const CACHE = 'lisan-v13';
+const CACHE = 'lisan-v9';
 
 /* مش بنحفظ الصفحة وقت التركيب: لو التركيب حصل والسيرفر لسه بيقدّم نسخة قديمة،
    كانت الصفحة القديمة بتتحفظ وتفضل هي اللي بتتقدّم. الصفحة بتتحفظ وقت الاستخدام بس. */
@@ -48,22 +48,6 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  /* صور كلمات الأطفال: cache-first — أول ما تتنزّل تفضل موجودة أوفلاين،
-     وفي نفس الوقت بنحدّثها في الخلفية لو النت شغال. */
-  const isKidImg = /\/assets\/img\//.test(url.pathname);
-  if (isKidImg) {
-    e.respondWith(
-      caches.match(req).then((hit) => {
-        const net = fetch(req).then((r) => {
-          if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-          return r;
-        }).catch(() => hit || Response.error());
-        return hit || net;
-      })
-    );
-    return;
-  }
-
   const isAsset = /\.(png|svg|webmanifest|js)$/i.test(url.pathname);
 
   if (req.mode === 'navigate' || isAsset) {
@@ -94,41 +78,43 @@ self.addEventListener('fetch', (e) => {
   }).catch(() => caches.match(req).then((hit) => hit || Response.error())));
 });
 
-
-/* ---------- الإشعارات ---------- */
-self.addEventListener('push', (event) => {
-  let data = {};
-  try { data = event.data ? event.data.json() : {}; } catch (e) {
-    try { data = { body: event.data ? event.data.text() : '' }; } catch (x) {}
+/* ===== الإشعارات =====
+   من غير الهاندلرز دول، أي push بيوصل للـservice worker ومش بيتعرض لل مستخدم
+   خالص: مفيش نوتیفيكيشن بيظهر ومفيش صوت. الهاندلر بيعرض اللي جاي من
+   الدالة (title/body/url) ولو جاي نص عادي بيعرضه زي ما هو. */
+self.addEventListener('push', (e) => {
+  let d = {};
+  try {
+    d = e.data ? e.data.json() : {};
+  } catch (err) {
+    try { d = { body: (e.data && e.data.text && e.data.text()) || '' }; } catch (e2) { d = {}; }
   }
-  const title = data.title || 'لسان';
-  const body = data.body || 'فاضل شوية وتخلص وِرد النهارده.';
-  const url = data.url || './#/app';
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body: body,
-      icon: './icon-192.png',
-      badge: './icon-192.png',
-      dir: 'rtl',
-      lang: 'ar',
-      tag: data.tag || 'lisan-daily',
-      data: { url: url }
-    })
-  );
+  if (!d || typeof d !== 'object') d = {};
+  const title = d.title || 'لسان';
+  const opts = {
+    body: d.body || '',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    lang: 'ar',
+    dir: 'rtl',
+    tag: d.tag || 'lisan-daily',
+    data: { url: d.url || './#/app' }
+  };
+  e.waitUntil(self.registration.showNotification(title, opts));
 });
 
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  const target = (event.notification.data && event.notification.data.url) || './#/app';
-  event.waitUntil(
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const target = (e.notification.data && e.notification.data.url) || './#/app';
+  e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-      for (const c of list) {
-        try {
-          if (c.url.indexOf(self.location.origin) === 0 && 'focus' in c) {
-            if (c.navigate) { c.navigate(target).catch(() => {}); }
-            return c.focus();
-          }
-        } catch (e) {}
+      for (let i = 0; i < list.length; i++) {
+        const c = list[i];
+        if (c && 'focus' in c) {
+          return c.focus().then(() => {
+            try { c.postMessage({ lisan: 'open', url: target }); } catch (err) {}
+          });
+        }
       }
       if (self.clients.openWindow) return self.clients.openWindow(target);
     })
