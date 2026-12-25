@@ -1299,6 +1299,18 @@ function readLS(key, fallback) {
 }
 function writeLS(key, value) { try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
 
+/* id البروفايل الشغال زي ما الـRPC بتتوقعه: صف learner_profiles،
+   مش صف profiles بتاع الحساب. لو لسه ما اتحمّلش، بنجيبه الأول. */
+function activeLearnerPid() {
+  if (typeof S !== 'undefined' && S && S.learner && S.learner.id) return Promise.resolve(S.learner.id);
+  if (typeof S !== 'undefined' && S && S.user && store.ensureLearner) {
+    return store.ensureLearner(S.user).then(function (lp) {
+      if (lp && lp.id) { S.learner = lp; return lp.id; }
+      return (S.profile && S.profile.id) || null;
+    }).catch(function () { return (S.profile && S.profile.id) || null; });
+  }
+  return Promise.resolve((typeof S !== 'undefined' && S && S.profile && S.profile.id) || null);
+}
 var store = {
   getSession: function () {
     if (DEMO) return Promise.resolve(readLS(LS.session, null));
@@ -1571,18 +1583,25 @@ var store = {
     });
   },
   rescueState: function () {
-    var pid = S.profile && S.profile.id;
-    return loadSupabase().then(function (c) {
-      return c.rpc('streak_rescue_state', { p_profile_id: pid });
+    /* الـRPC بتقارن p_profile_id بصف learner_profiles.account_id = auth.uid().
+       لو بعتنا id بروفايل الحساب (profiles.id) بترجع not_yours، فبنبعت
+       دايمًا id البروفايل الشغال من learner_profiles. */
+    return activeLearnerPid().then(function (pid) {
+      if (!pid) throw new Error('no_profile');
+      return loadSupabase().then(function (c) {
+        return c.rpc('streak_rescue_state', { p_profile_id: pid });
+      });
     }).then(function (r) {
       if (r.error) throw new Error(r.error.message);
       return r.data || null;
     });
   },
   rescueSettle: function (passed) {
-    var pid = S.profile && S.profile.id;
-    return loadSupabase().then(function (c) {
-      return c.rpc('streak_rescue_settle', { p_profile_id: pid, p_passed: !!passed });
+    return activeLearnerPid().then(function (pid) {
+      if (!pid) throw new Error('no_profile');
+      return loadSupabase().then(function (c) {
+        return c.rpc('streak_rescue_settle', { p_profile_id: pid, p_passed: !!passed });
+      });
     }).then(function (r) {
       if (r.error) throw new Error(r.error.message);
       if (r.data && r.data.error) throw new Error(r.data.error);
@@ -5744,7 +5763,17 @@ views['/rescue'] = function (root) {
         '</div></div>';
     }).catch(function (e) {
       $('#rgo').disabled = false;
-      $('#rerr').textContent = (e && e.message) || 'Error';
+      var code = String((e && e.message) || '');
+      /* مفيش أكواد خام بتظهر للمتعلم */
+      var human = {
+        not_yours: t('This result is not saved on this account. Sign out and sign in again.', 'النتيجة مش بتتحفظ على الحساب ده. سجّل خروج وادخل تاني.'),
+        no_state: t('Your streak record is missing. Open the home screen and try again.', 'سجل النَفَس مش موجود. افتح الرئيسية وجرّب تاني.'),
+        not_eligible: t('This rescue is no longer open.', 'الإنقاذ ده مابقاش متاح.'),
+        already_settled: t('You already settled this rescue.', 'إنت خلّصت الإنقاذ ده خلاص.'),
+        no_session: t('Your session ended. Sign in again.', 'جلستك انتهت. سجّل دخول تاني.'),
+        no_profile: t('Could not find your profile. Reload the app.', 'مش قادر ألاقي بروفايلك. حمّل الصفحة تاني.')
+      }[code];
+      $('#rerr').textContent = human || t('Could not save the result. Try again.', 'مش قادر أحفظ النتيجة. جرّب تاني.');
     });
   };
 };
