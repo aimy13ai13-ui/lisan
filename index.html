@@ -1568,15 +1568,18 @@ var store = {
     });
   },
   savePushSubscription: function (sub) {
-    return loadSupabase().then(function (c) {
-      return c.from('push_subscriptions').upsert({
-        account_id: S.user && S.user.id,
-        profile_id: (S.profile && S.profile.id) || null,
-        endpoint: sub.endpoint,
-        p256dh: sub.p256dh,
-        auth: sub.auth,
-        tz: sub.tz || 'Africa/Cairo'
-      }, { onConflict: 'endpoint' });
+    /* profile_id لازم يكون صف learner_profiles (زي rescue)، مش صف الحساب */
+    return activeLearnerPid().then(function (pid) {
+      return loadSupabase().then(function (c) {
+        return c.from('push_subscriptions').upsert({
+          account_id: S.user && S.user.id,
+          profile_id: pid || null,
+          endpoint: sub.endpoint,
+          p256dh: sub.p256dh,
+          auth: sub.auth,
+          tz: sub.tz || 'Africa/Cairo'
+        }, { onConflict: 'endpoint' });
+      });
     }).then(function (r) {
       if (r.error) throw new Error(r.error.message);
       return true;
@@ -4366,7 +4369,10 @@ function askChildAge(root) {
     var v = Number(inp && inp.value);
     if (!(v >= 1 && v <= 18)) { if (inp) inp.focus(); return; }
     bt.disabled = true; bt.textContent = 'بنحفظ...';
-    store.setLearnerAge(S.profile.id, v).then(function (row) {
+    activeLearnerPid().then(function (pid) {
+      if (!pid) throw new Error('no_profile');
+      return store.setLearnerAge(pid, v);
+    }).then(function (row) {
       S.profile = Object.assign({}, S.profile, row || { birth_year: new Date().getFullYear() - v, is_child: true });
       if (S.learner) S.learner = Object.assign({}, S.learner, { birth_year: S.profile.birth_year, is_child: true });
       views['/levels'](root);
