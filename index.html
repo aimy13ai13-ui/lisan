@@ -8543,25 +8543,27 @@ function installWordTap() {
 views['/review'] = function (root, arg) {
   if (!S.user) return needLogin(root);
   root.innerHTML = '<div class="wrap">' +
-    '<div class="appbar"><span class="brand">قائمة الحفظ</span>' + userPill() + '</div>' +
+    '<div class="appbar"><span class="brand">' + t('Word list', 'قائمة الحفظ') + '</span>' + userPill() + '</div>' +
     tabs('/learn') +
-    '<div id="rv-host"><div class="card"><p class="tiny" style="margin:0">بجيب القائمة…</p></div></div>' +
+    '<div id="rv-host"><div class="card"><p class="tiny" style="margin:0">' + t('Loading the list...', 'بجيب القائمة…') + '</p></div></div>' +
     '</div>';
   var host = document.getElementById('rv-host');
   function paintList() {
     revLoad(true).then(function (rows) {
       var due = revDue(rows);
-      var head = '<div class="card"><div class="row between"><h3 style="margin:0">قائمة الحفظ</h3>' +
-        '<span class="pill">' + rows.length + ' كلمة</span></div>' +
-        '<p class="tiny" style="margin:6px 0 0">' + (rows.length ? ('مستحقة دلوقتي: ' + due.length + ' — أي كلمة تغلط فيها أو تدوس عليها بتتحفظ هنا لوحدها.') : 'لسه فاضية. أي كلمة تغلط فيها أو تدوس عليها في القراية أو الحوار بتتحفظ هنا لوحدها.') + '</p>' +
-        (rows.length ? '<button class="btn teal" id="rv-start" style="margin-top:12px">ابدأ المراجعة</button>' : '') +
+      var head = '<div class="card"><div class="row between"><h3 style="margin:0">' + t('Word list', 'قائمة الحفظ') + '</h3>' +
+        '<span class="pill">' + rows.length + ' ' + t('words', 'كلمة') + '</span></div>' +
+        '<p class="tiny" style="margin:6px 0 0">' + (rows.length
+          ? t('Due now: ' + due.length + ' - every word you get wrong or tap is saved here on its own.', 'مستحقة دلوقتي: ' + due.length + ' — أي كلمة تغلط فيها أو تدوس عليها بتتحفظ هنا لوحدها.')
+          : t('Empty for now. Every word you get wrong or tap in a reading or a dialogue is saved here on its own.', 'لسه فاضية. أي كلمة تغلط فيها أو تدوس عليها في القراية أو الحوار بتتحفظ هنا لوحدها.')) + '</p>' +
+        (rows.length ? '<button class="btn teal" id="rv-start" style="margin-top:12px">' + t('Start review', 'ابدأ المراجعة') + '</button>' : '') +
         '</div>';
-      var list = rows.length ? '<div class="card"><h3 style="margin:0 0 8px">الكلمات</h3>' + rows.map(function (r) {
+      var list = rows.length ? '<div class="card"><h3 style="margin:0 0 8px">' + t('Words', 'الكلمات') + '</h3>' + rows.map(function (r) {
         return '<div class="row between" style="gap:8px;padding:9px 0;border-bottom:1px solid var(--hair)">' +
           '<span style="display:flex;flex-direction:column;gap:3px;min-width:0">' +
           '<b dir="ltr" style="text-align:start;font-size:15px">' + esc(r.word) + '</b>' +
           '<span class="tiny">' + esc(r.ar || '—') + '</span></span>' +
-          '<span class="pill" style="flex:none">' + (r.source === 'mistake' ? 'غلط' : 'دوسة') + (Number(r.hits) > 1 ? ' · ' + r.hits : '') + '</span>' +
+          '<span class="pill" style="flex:none">' + (r.source === 'mistake' ? t('wrong', 'غلط') : t('tapped', 'دوسة')) + (Number(r.hits) > 1 ? ' · ' + r.hits : '') + '</span>' +
           '</div>';
       }).join('') + '</div>' : '';
       host.innerHTML = head + list;
@@ -8573,23 +8575,23 @@ views['/review'] = function (root, arg) {
     var i = 0, known = 0, again = 0;
     function step() {
       if (i >= queue.length) {
-        host.innerHTML = '<div class="card"><h3 style="margin:0 0 8px">خلصت المراجعة</h3>' +
-          '<p class="muted" style="margin:0">عرفت ' + known + ' · محتاجة مراجعة ' + again + '</p>' +
-          '<button class="btn ghost" id="rv-back" style="margin-top:12px">رجوع للقائمة</button></div>';
+        host.innerHTML = '<div class="card"><h3 style="margin:0 0 8px">' + t('Review done', 'خلصت المراجعة') + '</h3>' +
+          '<p class="muted" style="margin:0">' + t('Knew ' + known + ' · needs review ' + again, 'عرفت ' + known + ' · محتاجة مراجعة ' + again) + '</p>' +
+          '<button class="btn ghost" id="rv-back" style="margin-top:12px">' + t('Back to the list', 'رجوع للقائمة') + '</button></div>';
         var bb = document.getElementById('rv-back');
         if (bb) bb.onclick = paintList;
         return;
       }
       var r = queue[i];
       host.innerHTML = '<div class="card">' +
-        '<p class="tiny" style="margin:0 0 6px">' + (i + 1) + ' من ' + queue.length + '</p>' +
+        '<p class="tiny" style="margin:0 0 6px">' + t((i + 1) + ' of ' + queue.length, (i + 1) + ' من ' + queue.length) + '</p>' +
         '<p class="en" dir="ltr" style="text-align:start;font-size:24px;font-weight:700;margin:6px 0 0">' + esc(r.word) + '</p>' +
         (r.sentence ? '<p class="tiny" dir="ltr" style="margin:8px 0 0;text-align:start;line-height:1.7">' + esc(r.sentence) + '</p>' : '') +
         '<div id="rv-ans" style="display:none;margin-top:14px"><p style="margin:0;font-size:20px;font-weight:700">' + esc(r.ar || '—') + '</p></div>' +
-        '<button class="btn ghost" id="rv-show" style="margin-top:14px">شوف المعنى</button>' +
+        '<button class="btn ghost" id="rv-show" style="margin-top:14px">' + t('Show the meaning', 'شوف المعنى') + '</button>' +
         '<div id="rv-marks" class="row" style="gap:8px;margin-top:12px;display:none">' +
-        '<button class="btn teal" id="rv-know" style="flex:1 1 0;width:auto">أعرفها</button>' +
-        '<button class="btn ghost" id="rv-no" style="flex:1 1 0;width:auto">مش عارفها</button></div>' +
+        '<button class="btn teal" id="rv-know" style="flex:1 1 0;width:auto">' + t('I knew it', 'أعرفها') + '</button>' +
+        '<button class="btn ghost" id="rv-no" style="flex:1 1 0;width:auto">' + t("I didn't know it", 'مش عارفها') + '</button></div>' +
         '</div>';
       var show = document.getElementById('rv-show');
       if (show) show.onclick = function () {
