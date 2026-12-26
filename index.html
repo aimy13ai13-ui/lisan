@@ -9922,19 +9922,24 @@ function skillSplitHtml(v, answers, recDone) {
     split[k].t++;
     if (answers[String(i)] === q.answer) split[k].c++;
   });
-  var rows = SKILL_ORDER.map(function (k) {
-    var s = (k === 'Speaking') ? null : split[k];
-    if (!s) {
-      var why = k === 'Speaking' ? (recDone ? 'اتسجل — التقييم مش آلي' : 'متقيّمش — مفيش تسجيل') : 'متقيّمش في الدرس ده';
-      return '<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--hair)">' +
-        '<span>' + SKILL_AR[k] + '</span><span class="tiny">' + why + '</span></div>';
-    }
+  /* بنعرض المهارات اللي اتقيّمت بدرجة، والباقي في سطر واحد — عشان ما يبانش إن
+     المتعلم خسر درجات في مهارة الدرس ما بيسألش عنها. والتحدث مالوش درجة هنا. */
+  var scored = [], rest = [];
+  SKILL_ORDER.forEach(function (k) {
+    if (k === 'Speaking') return;
+    var s = split[k];
+    if (!s) { rest.push(SKILL_AR[k]); return; }
     var pct = Math.round((s.c / s.t) * 100);
-    return '<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--hair)">' +
+    scored.push('<div class="row between" style="padding:6px 0;border-bottom:1px solid var(--hair)">' +
       '<span>' + SKILL_AR[k] + '</span>' +
-      '<span class="' + (pct >= 50 ? 'ok' : 'err') + '">' + s.c + '/' + s.t + '</span></div>';
-  }).join('');
-  return '<div style="margin-top:10px"><p class="tiny" style="margin:0 0 4px">النتيجة بالمهارة</p>' + rows + '</div>';
+      '<span class="' + (pct >= 50 ? 'ok' : 'err') + '">' + s.c + '/' + s.t + '</span></div>');
+  });
+  var rows = scored.join('');
+  if (rest.length) rows += '<p class="tiny" style="margin:8px 0 0">' + t('Not assessed in this lesson: ', 'مش متقيّم في الدرس ده: ') + rest.join(' · ') + '</p>';
+  rows += '<p class="tiny" style="margin:6px 0 0">' + (recDone
+    ? t('Speaking: recorded - not part of this mark.', 'التحدث: اتسجل — مش داخل في الدرجة دي.')
+    : t('Speaking: not part of this mark (no recording).', 'التحدث: مش داخل في الدرجة دي (مفيش تسجيل).')) + '</p>';
+  return '<div style="margin-top:10px"><p class="tiny" style="margin:0 0 4px">' + t('By skill', 'النتيجة بالمهارة') + '</p>' + rows + '</div>';
 }
 /* ============================================================
    قسم «اسمع»: مكتبة صوت لكل مستوى (بدأنا بعيّنة درس واحد).
