@@ -5939,11 +5939,11 @@ function goalCardHtml() {
   var target = goalTarget();
   var why = goalWhyLabel();
   return '<div class="card"><div class="row between">' +
-    '<div><h3 style="margin:0">هدف النهارده</h3>' +
-    '<p class="tiny" style="margin:2px 0 0">' + mins + ' دقيقة' + (why ? ' · ' + esc(why) : '') + '</p></div>' +
-    '<span class="pill">' + target + ' نَفَس</span></div>' +
+    '<div><h3 style="margin:0">' + t("Today's goal", 'هدف النهارده') + '</h3>' +
+    '<p class="tiny" style="margin:2px 0 0">' + mins + ' ' + t('minutes', 'دقيقة') + (why ? ' · ' + esc(why) : '') + '</p></div>' +
+    '<span class="pill">' + target + ' ' + t('breaths', 'نَفَس') + '</span></div>' +
     '<p class="tiny" style="margin:8px 0 0;line-height:1.8">' + esc(goalReminderLine()) + '</p>' +
-    (g ? '' : '<a class="btn ghost" href="#/goals" style="margin-top:10px;display:block;text-align:center">قول لنا بتتعلم ليه</a>') +
+    (g ? '' : '<a class="btn ghost" href="#/goals" style="margin-top:10px;display:block;text-align:center">' + t('Tell us why you are learning', 'قول لنا بتتعلم ليه') + '</a>') +
     '</div>';
 }
 /* ترتيب الاقتراحات حسب طريقة التعلّم اللي اختارها */
@@ -5951,10 +5951,10 @@ function talkStackHtml() {
   var g = getGoals();
   var style = g ? g.style : '';
   var items = [
-    { id: 'dialogs', href: '#/conversation', ar: 'محادثة مع تصحيح' },
-    { id: 'reading', href: '#/read', ar: 'قراءة ورد' },
-    { id: 'listening', href: '#/pron', ar: 'تمرين النطق' },
-    { id: 'games', href: '#/chat', ar: 'شات حر' }
+    { id: 'dialogs', href: '#/conversation', ar: t('Talk with correction', 'محادثة مع تصحيح') },
+    { id: 'reading', href: '#/read', ar: t('Daily reading', 'قراءة ورد') },
+    { id: 'listening', href: '#/pron', ar: t('Pronunciation drill', 'تمرين النطق') },
+    { id: 'games', href: '#/chat', ar: t('Free chat', 'شات حر') }
   ];
   var order = { words: ['reading', 'dialogs', 'listening', 'games'], dialogs: ['dialogs', 'listening', 'reading', 'games'],
                 listening: ['listening', 'dialogs', 'reading', 'games'], reading: ['reading', 'listening', 'dialogs', 'games'],
@@ -6027,17 +6027,17 @@ views['/app'] = function (root) {
     '<button class="btn ghost" id="b-videos" style="margin-top:12px">' + t('Open the videos', 'افتح الفيديوهات') + '</button></div>' +
 
     '<div class="card"><div class="row between">' +
-    '<div><h3 style="margin:0">سؤال النهارده</h3>' +
-    '<p class="tiny" style="margin:2px 0 0">سؤال واحد كل يوم، ٣٦٥ سؤال في السنة</p></div>' +
+    '<div><h3 style="margin:0">' + t("Today's question", 'سؤال النهارده') + '</h3>' +
+    '<p class="tiny" style="margin:2px 0 0">' + t('One question a day, 365 a year', 'سؤال واحد كل يوم، ٣٦٥ سؤال في السنة') + '</p></div>' +
     '<span class="pill" id="q365-n">—</span></div>' +
-    '<p id="q365-q" style="line-height:1.9;margin:10px 0 0">بجيب سؤال النهارده…</p>' +
-    '<a class="btn ghost" href="#/q365" style="margin-top:12px;display:block;text-align:center">جاوب على سؤال النهارده</a></div>' +
+    '<p id="q365-q" style="line-height:1.9;margin:10px 0 0">' + t("Loading today's question...", 'بجيب سؤال النهارده…') + '</p>' +
+    '<a class="btn ghost" href="#/q365" style="margin-top:12px;display:block;text-align:center">' + t("Answer today's question", 'جاوب على سؤال النهارده') + '</a></div>' +
 
     '<div class="card"><div class="row between">' +
-    '<div><h3 style="margin:0">باكات المحتوى</h3>' +
-    '<p class="tiny" style="margin:2px 0 0">تعبيرات وأمثال، قصص قصيرة، سفر، نكت، أزياء — محتوى زيادة مش بيفتح دروس ولا بيزوّد أنفاس.</p></div>' +
+    '<div><h3 style="margin:0">' + t('Content packs', 'باكات المحتوى') + '</h3>' +
+    '<p class="tiny" style="margin:2px 0 0">' + t('Idioms, short stories, travel, jokes, fashion - extra content that opens no lessons and adds no breaths.', 'تعبيرات وأمثال، قصص قصيرة، سفر، نكت، أزياء — محتوى زيادة مش بيفتح دروس ولا بيزوّد أنفاس.') + '</p></div>' +
     '<span class="pill" id="pk-n">—</span></div>' +
-    '<a class="btn ghost" href="#/packs" style="margin-top:12px;display:block;text-align:center">افتح الباكات</a></div>' +
+    '<a class="btn ghost" href="#/packs" style="margin-top:12px;display:block;text-align:center">' + t('Open the packs', 'افتح الباكات') + '</a></div>' +
 
     goalCardHtml() +
     '<div class="card"><h3>' + t('Want to talk?', 'عايز تتكلم؟') + '</h3>' +
@@ -6741,9 +6741,9 @@ views['/lchat'] = function (root) {
 
   /* إطارات الشخصية: شراء بالكلمات، والشكل بس */
   var FRAMES = [
-    { id: 'green', name: 'أخضر', price: 150, color: '#0a8a63' },
-    { id: 'gold', name: 'دهبي', price: 300, color: '#d9a520' },
-    { id: 'violet', name: 'بنفسجي', price: 450, color: '#7c4dff' }
+    { id: 'green', name: t('Green', 'أخضر'), price: 150, color: '#0a8a63' },
+    { id: 'gold', name: t('Gold', 'دهبي'), price: 300, color: '#d9a520' },
+    { id: 'violet', name: t('Violet', 'بنفسجي'), price: 450, color: '#7c4dff' }
   ];
   function frameColor(id) {
     for (var i = 0; i < FRAMES.length; i++) if (FRAMES[i].id === id) return FRAMES[i].color;
@@ -6764,7 +6764,7 @@ views['/lchat'] = function (root) {
   window.__framesCard = function () {
     var cur = curFrame();
     return '<div class="card" id="frame-card"><div class="row between" style="gap:8px">' +
-      '<b style="font-size:14px">إطار الشخصية</b><span class="pill">شكل بس — مش تقدم</span></div>' +
+      '<b style="font-size:14px">' + t('Character frame', 'إطار الشخصية') + '</b><span class="pill">' + t('Looks only - not progress', 'شكل بس — مش تقدم') + '</span></div>' +
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">' +
       FRAMES.map(function (f) {
         var on = (f.id === cur);
@@ -6774,7 +6774,7 @@ views['/lchat'] = function (root) {
         return '<button class="btn ghost" data-fr="' + f.id + '" style="' + st + '">' +
           esc(f.name) + ' · ' + f.price + '</button>';
       }).join('') + '</div>' +
-      '<p class="tiny" id="fr-msg" style="margin:8px 0 0">' + (cur ? 'إطارك الحالي: ' + esc((FRAMES.filter(function (f) { return f.id === cur; })[0] || {}).name || cur) : 'لسه من غير إطار') + '</p></div>';
+      '<p class="tiny" id="fr-msg" style="margin:8px 0 0">' + (cur ? t('Your frame: ', 'إطارك الحالي: ') + esc((FRAMES.filter(function (f) { return f.id === cur; })[0] || {}).name || cur) : t('No frame yet', 'لسه من غير إطار')) + '</p></div>';
   };
   try {
     document.addEventListener('click', function (ev) {
@@ -6788,7 +6788,7 @@ views['/lchat'] = function (root) {
       var msg = document.getElementById('fr-msg');
       if (b.getAttribute('data-busy')) return;
       b.setAttribute('data-busy', '1');
-      if (msg) msg.textContent = 'بشتري…';
+      if (msg) msg.textContent = t('Buying...', 'بشتري…');
       loadSupabase().then(function (c) {
         return c.rpc('buy_frame', { p_frame: f.id, p_price: f.price });
       }).then(function (res) {
@@ -15067,9 +15067,9 @@ try {
   function extraLeft() { var e = extraGet(), cw = weekStartKey(); return (e && e.week === cw && e.left > 0) ? e.left : 0; }
   window.__extraRestBtn = function () {
     if (extraLeft() > 0) {
-      return '<p class="tiny" style="display:block;margin:10px 0 0;line-height:1.8;color:#0a8a63"><b>حماية إضافية جاهزة ✓</b><br>لو فوّتت يوم تاني الأسبوع ده، النَفَس مش هيكسر.</p>';
+      return '<p class="tiny" style="display:block;margin:10px 0 0;line-height:1.8;color:#0a8a63"><b>' + t('Extra protection ready ✓', 'حماية إضافية جاهزة ✓') + '</b><br>' + t('Miss another day this week and the breath will not break.', 'لو فوّتت يوم تاني الأسبوع ده، النَفَس مش هيكسر.') + '</p>';
     }
-    return '<button class="btn ghost small" id="buy-extra-rest" style="min-height:34px;padding:4px 12px;margin-top:6px">حماية إضافية · ٢٥٠ كلمة</button>';
+    return '<button class="btn ghost small" id="buy-extra-rest" style="min-height:34px;padding:4px 12px;margin-top:6px">' + t('Extra protection · 250 words', 'حماية إضافية · ٢٥٠ كلمة') + '</button>';
   };
   try {
     document.addEventListener('click', function (ev) {
@@ -15079,7 +15079,7 @@ try {
       if (b.getAttribute('data-busy')) return;
       if (extraLeft() > 0) return;
       b.setAttribute('data-busy', '1');
-      b.textContent = 'بشتري…';
+      b.textContent = t('Buying...', 'بشتري…');
       var cw = weekStartKey();
       loadSupabase().then(function (c) {
         return c.rpc('spend_coins', { p_amount: 250, p_reason: 'extra_rest' });
@@ -15087,11 +15087,11 @@ try {
         if (res && res.error) throw new Error(res.error.message || 'error');
         extraSet({ week: cw, left: 1 });
         try { if (window.GAME && GAME.refresh) GAME.refresh(); } catch (e) {}
-        if (b.parentNode) b.parentNode.innerHTML = '<p class="tiny" style="display:block;margin:10px 0 0;line-height:1.8;color:#0a8a63"><b>حماية إضافية جاهزة ✓</b><br>لو فوّتت يوم تاني الأسبوع ده، النَفَس مش هيكسر.</p>';
+        if (b.parentNode) b.parentNode.innerHTML = '<p class="tiny" style="display:block;margin:10px 0 0;line-height:1.8;color:#0a8a63"><b>' + t('Extra protection ready ✓', 'حماية إضافية جاهزة ✓') + '</b><br>' + t('Miss another day this week and the breath will not break.', 'لو فوّتت يوم تاني الأسبوع ده، النَفَس مش هيكسر.') + '</p>';
       }).catch(function (err) {
         b.removeAttribute('data-busy');
         var msg = String((err && err.message) || '');
-        b.textContent = msg.indexOf('not enough') > -1 ? 'كلماتك مش كفاية (محتاج ٢٥٠)' : 'مش قادر أشتري دلوقتي';
+        b.textContent = msg.indexOf('not enough') > -1 ? t('Not enough words (250 needed)', 'كلماتك مش كفاية (محتاج ٢٥٠)') : t('Cannot buy right now', 'مش قادر أشتري دلوقتي');
       });
     }, true);
   } catch (e) {}
@@ -15117,8 +15117,8 @@ try {
   window.__restWeek = weekStartKey;
   window.__restLabel = function () {
     var cw = weekStartKey(), rest = restGet();
-    if (rest && rest.week === cw) return { used: true, text: 'يوم راحة الأسبوع: مستخدم ✓ — يرجع أول الأسبوع الجاي' };
-    return { used: false, text: 'يوم راحة الأسبوع: متاح — لو فوّتت يوم، النَفَس مش هيكسر' };
+    if (rest && rest.week === cw) return { used: true, text: t("This week's rest day: used ✓ - back next week", 'يوم راحة الأسبوع: مستخدم ✓ — يرجع أول الأسبوع الجاي') };
+    return { used: false, text: t("This week's rest day: available - miss a day and the breath will not break", 'يوم راحة الأسبوع: متاح — لو فوّتت يوم، النَفَس مش هيكسر') };
   };
 
   /* بنسجّل اليوم عند أي نشاط حقيقي */
@@ -15428,8 +15428,8 @@ try {
         if (w && !root.querySelector('#to-progress')) {
           w.insertAdjacentHTML('afterbegin',
             '<div class="card" id="to-progress" role="button" tabindex="0" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer">' +
-            '<span><b>تقدمي</b><br><span class="tiny">الأنفاس، الكلمات، صناديق المراجعة</span></span>' +
-            '<span class="race-chip">افتح</span></div>');
+            '<span><b>' + t('My progress', 'تقدمي') + '</b><br><span class="tiny">' + t('Breaths, words, review boxes', 'الأنفاس، الكلمات، صناديق المراجعة') + '</span></span>' +
+            '<span class="race-chip">' + t('Open', 'افتح') + '</span></div>');
           var card = root.querySelector('#to-progress');
           if (card) card.onclick = function () { go('/progress'); };
         }
