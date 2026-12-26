@@ -9937,7 +9937,7 @@ function skillSplitHtml(v, answers, recDone) {
   var rows = scored.join('');
   if (rest.length) rows += '<p class="tiny" style="margin:8px 0 0">' + t('Not assessed in this lesson: ', 'مش متقيّم في الدرس ده: ') + rest.join(' · ') + '</p>';
   rows += '<p class="tiny" style="margin:6px 0 0">' + (recDone
-    ? t('Speaking: recorded - not part of this mark.', 'التحدث: اتسجل — مش داخل في الدرجة دي.')
+    ? t('Speaking: recorded, not kept, and not part of this mark.', 'التحدث: اتسجل — مش بيتحفظ ومش داخل في الدرجة دي.')
     : t('Speaking: not part of this mark (no recording).', 'التحدث: مش داخل في الدرجة دي (مفيش تسجيل).')) + '</p>';
   return '<div style="margin-top:10px"><p class="tiny" style="margin:0 0 4px">' + t('By skill', 'النتيجة بالمهارة') + '</p>' + rows + '</div>';
 }
@@ -10207,7 +10207,7 @@ views['/video'] = function (root, arg) {
     }).join('') +
     '<div style="margin-top:16px;border-top:1px solid var(--hair);padding-top:12px">' +
     '<strong style="font-size:15px">التحدث</strong>' +
-    '<p class="tiny" style="margin:4px 0 8px">سجّل نفسك بتقول جملة من الدرس بصوتك. التسجيل بيتقيّم بعدين، مش آليًا دلوقتي.</p>' +
+    '<p class="tiny" style="margin:4px 0 8px">' + t('Record yourself saying a sentence from the lesson and listen back. The recording is not kept and not assessed - it goes away when you leave the page.', 'سجّل نفسك بتقول جملة من الدرس بصوتك واسمع نفسك. التسجيل مش بيتحفظ ومش بيتقيّم — بيتشال أول ما تسيب الصفحة.') + '</p>' +
     '<button class="btn ghost small" id="b-rec">سجّل صوتك</button> ' +
     '<span class="tiny" id="rec-state">متقيّمش — لسه مسجلتش</span></div>' +
     '<p class="err" id="q-err" style="margin-top:10px"></p>' +
@@ -10253,7 +10253,7 @@ views['/video'] = function (root, arg) {
         recObj.onstop = function () {
           REC_DONE = recChunks.length > 0;
           stream.getTracks().forEach(function (t) { t.stop(); });
-          state.textContent = REC_DONE ? 'اتسجل ✓ — التقييم مش آلي' : 'متقيّمش — التسجيل فاضي';
+          state.textContent = REC_DONE ? t('Recorded ✓ - not kept', 'اتسجل ✓ — مش بيتحفظ') : t('Nothing recorded', 'التسجيل فاضي');
         };
         recObj.start();
         recBtn.textContent = 'اقفل التسجيل';
