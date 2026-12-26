@@ -2756,6 +2756,7 @@ var GAME = (function () {
     return n + ' كلمة';
   }
   function nafasUnit(n) {
+    if (UI_LANG === 'en') return n === 1 ? '1 breath' : n + ' breaths';
     if (n === 1) return 'نَفَس واحد';
     if (n === 2) return 'نَفَسين';
     if (n >= 3 && n <= 10) return n + ' أنفاس';
