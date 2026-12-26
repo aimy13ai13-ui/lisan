@@ -4460,8 +4460,46 @@ function levelControlCard(who, activeId) {
   return '<div class="card"><div class="row between"><h3 style="margin:0">' + t('My level', 'مستواي') + '</h3>' +
     '<span class="pill">' + esc(cur) + '</span></div>' +
     '<p class="tiny" style="margin:6px 0 0;line-height:1.8">' + t('Content opens at this level, and you can study any other level without your own level changing.', 'المحتوى بيفتح على مستواك ده، وأي مستوى تاني تقدر تدرسه من غير ما مستواك يتغيّر.') + '</p>' +
-    '<button class="btn ghost" id="b-replace" style="margin-top:10px">' + t('Retake the placement test', 'عيد اختبار تحديد المستوى') + '</button></div>';
+    '<a class="btn ghost" href="#/map" style="margin-top:10px;display:block;text-align:center">' + t('Map of A0 and A1', 'خريطة A0 و A1') + '</a>' +
+    '<button class="btn ghost" id="b-replace" style="margin-top:8px">' + t('Retake the placement test', 'عيد اختبار تحديد المستوى') + '</button></div>';
 }
+
+/* خريطة أول مستويين: كل أسبوع، مراحله، ودروسه — نظرة واحدة على المسار كله */
+views['/map'] = function (root) {
+  if (!S.user) return needLogin(root);
+  var seeds = window.COURSE_SEEDS || {};
+  var order = ['a0-1', 'a0-2', 'a0-3', 'a0-4', 'a1-1', 'a1-2', 'a1-3'];
+  var curLv = String((S.learner && S.learner.level) || (S.profile && S.profile.level) || '');
+  var blocks = order.map(function (id) {
+    var x = seeds[id];
+    if (!x) return '';
+    var lv = x.level || {};
+    var lessons = x.lessons || [];
+    var stages = x.stages || [];
+    var byId = {};
+    lessons.forEach(function (l) { byId[l.id] = l; });
+    var body = stages.map(function (st) {
+      var ls = (st.lessons || []).map(function (lid) {
+        var l = byId[lid];
+        if (!l) return '';
+        return '<li style="margin:4px 0;line-height:1.7">' + esc(l.title_ar || l.title_en || lid) + '</li>';
+      }).join('');
+      return '<div style="margin-top:12px"><b style="font-size:14px">' + esc(st.title_ar || '') + '</b>' +
+        (st.can_do_ar ? '<p class="tiny" style="margin:2px 0 0;line-height:1.7">' + esc(st.can_do_ar) + '</p>' : '') +
+        '<ul style="margin:6px 0 0;padding-inline-start:18px">' + ls + '</ul></div>';
+    }).join('');
+    var mins = lessons.reduce(function (n, l) { return n + (l.minutes || 0); }, 0);
+    return '<details' + (id === curLv ? ' open' : '') + ' class="card" style="margin-bottom:10px">' +
+      '<summary style="cursor:pointer;font-weight:800">' + esc(lv.band || '') + ' · ' + esc(lv.title_ar || id) +
+      '<span class="tiny" style="display:block;font-weight:400;margin-top:2px">' + lessons.length + ' ' + t('lessons', 'دروس') +
+      ' · ' + Math.round(mins / 60) + ' ' + t('hours', 'ساعة') + '</span></summary>' + body + '</details>';
+  }).join('');
+  root.innerHTML = '<div class="wrap">' + appbar(t('Map of A0 and A1', 'خريطة A0 و A1'), '/levels') +
+    '<div class="card"><p class="tiny" style="margin:0;line-height:1.8">' +
+    t('The two beginner levels at a glance: every week, its stages, and the lessons inside.', 'أول مستويين في نظرة واحدة: كل أسبوع، مراحله، والدروس اللي جواه.') +
+    '</p></div>' + blocks +
+    '<a class="btn ghost" href="#/levels" style="display:block;text-align:center;margin-top:4px">' + t('Back to levels', 'رجوع للمستويات') + '</a></div>';
+};
 
 views['/levels'] = function (root) {
   if (!S.user) return needLogin(root);
