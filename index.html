@@ -3467,7 +3467,7 @@ views['/goals'] = function (root) {
       '<p class="muted" style="margin:0 0 8px;line-height:1.8">هدفك اليومي: <b>' + esc(String(st.minutes || 10)) + ' دقيقة</b> · ' +
       esc(goalWhyLabelText(st.why)) + '</p>' +
       '<p class="tiny" style="margin:0 0 12px">هنقترح عليك محتوى على مزاجك، وهنبدأ بسؤال قصير عن مستواك.</p>' +
-      '<button class="btn teal" id="g-next">يلا، حدد مستواي</button></div></div>';
+      '<button class="btn teal" id="g-next">' + t('Find my level', 'يلا، حدد مستواي') + '</button></div></div>';
     setGoals(st);
     var b = root.querySelector('#g-next');
     if (b) b.onclick = function () { go('/placement'); };
@@ -4457,10 +4457,10 @@ function levelControlCard(who, activeId) {
   var curIdx = opts.indexOf(cur);
   /* مفيش أي طريق يدوي لتغيير المستوى: المستوى بيتغير من اختبار تحديد المستوى بس.
      أي مستوى تاني بيفتح للدراسة عادي من غير ما مستوى المتعلم يتغيّر. */
-  return '<div class="card"><div class="row between"><h3 style="margin:0">مستواي</h3>' +
+  return '<div class="card"><div class="row between"><h3 style="margin:0">' + t('My level', 'مستواي') + '</h3>' +
     '<span class="pill">' + esc(cur) + '</span></div>' +
-    '<p class="tiny" style="margin:6px 0 0;line-height:1.8">المحتوى بيفتح على مستواك ده، وأي مستوى تاني تقدر تدرسه من غير ما مستواك يتغيّر.</p>' +
-    '<button class="btn ghost" id="b-replace" style="margin-top:10px">عيد اختبار تحديد المستوى</button></div>';
+    '<p class="tiny" style="margin:6px 0 0;line-height:1.8">' + t('Content opens at this level, and you can study any other level without your own level changing.', 'المحتوى بيفتح على مستواك ده، وأي مستوى تاني تقدر تدرسه من غير ما مستواك يتغيّر.') + '</p>' +
+    '<button class="btn ghost" id="b-replace" style="margin-top:10px">' + t('Retake the placement test', 'عيد اختبار تحديد المستوى') + '</button></div>';
 }
 
 views['/levels'] = function (root) {
@@ -4497,7 +4497,7 @@ views['/levels'] = function (root) {
         var isDone = !!done[l.id];
         return '<button class="option" data-lesson="' + esc(l.id) + '"' + (locked ? ' data-locked="1" style="opacity:.55;text-align:right"' : ' style="text-align:right"') + '>' +
           '<div class="row between"><span>' + (l.ordinal) + '. ' + esc(l.title_ar) + '</span>' +
-          '<span class="pill">' + (isDone ? 'خلصته' : (l.minutes || 15) + ' د') + '</span></div>' +
+          '<span class="pill">' + (isDone ? t('done', 'خلصته') : (l.minutes || 15) + t(' min', ' د')) + '</span></div>' +
           '<span class="tiny">' + esc(l.goal_ar || '') + '</span></button>';
       }).join('');
 
@@ -5455,7 +5455,7 @@ views['/exam'] = function (root) {
         var ex = x.exam;
         body += '<a class="card" href="#/exam/' + esc(ex.id) + '" style="display:block;text-decoration:none;color:inherit;margin-bottom:10px">' +
           '<div class="row between"><b>' + esc(ex.title_ar || ex.id) + '</b>' +
-          '<span class="pill">' + (ex.minutes || 0) + ' د</span></div>' +
+          '<span class="pill">' + (ex.minutes || 0) + t(' min', ' د') + '</span></div>' +
           '<div class="tiny" style="margin-top:4px">' + (ex.sections || []).length + ' قسم · نجاح ' +
           (ex.pass_percent || 60) + '% · ' + esc(x.levelId) + '</div></a>';
       });
@@ -5534,7 +5534,7 @@ function examSection(root, d, exam, idx) {
     stepsBar(secs.length, idx) +
     '<p class="tiny" style="margin:0 0 8px">' + esc(exam.title_ar) + ' · جزء ' + (idx + 1) + ' من ' + secs.length + ' · ' + esc(skillLabel(sec.skill)) + '</p>' +
     '<div class="card"><div class="row between"><h3 style="margin:0 0 8px">' + esc(sec.title_ar) + '</h3>' +
-    '<span class="pill">' + esc(String(sec.points)) + ' د</span></div>' +
+    '<span class="pill">' + esc(String(sec.points)) + ' ' + t('pts', 'د') + '</span></div>' +
     '<p class="tiny" style="margin:0 0 10px">' + esc(sec.prompt_ar || '') + '</p>' +
     '<div data-stage></div></div></div>';
   mountStep(q('[data-stage]', root), step, function (res) {
