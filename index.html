@@ -4489,7 +4489,9 @@ views['/map'] = function (root) {
         '<ul style="margin:6px 0 0;padding-inline-start:18px">' + ls + '</ul></div>';
     }).join('');
     var mins = lessons.reduce(function (n, l) { return n + (l.minutes || 0); }, 0);
-    return '<details' + (id === curLv ? ' open' : '') + ' class="card" style="margin-bottom:10px">' +
+    var band = String(lv.band || '').toUpperCase();
+    var isMine = (id === curLv) || (band && band === curLv.toUpperCase() && Number(lv.ordinal || 0) === 1);
+    return '<details' + (isMine ? ' open' : '') + ' class="card" style="margin-bottom:10px">' +
       '<summary style="cursor:pointer;font-weight:800">' + esc(lv.band || '') + ' · ' + esc(lv.title_ar || id) +
       '<span class="tiny" style="display:block;font-weight:400;margin-top:2px">' + lessons.length + ' ' + t('lessons', 'دروس') +
       ' · ' + Math.round(mins / 60) + ' ' + t('hours', 'ساعة') + '</span></summary>' + body + '</details>';
