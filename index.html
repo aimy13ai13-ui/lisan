@@ -4318,7 +4318,7 @@ function goalWhyLabel() {
 }
 function goalReminderLine() {
   var g = getGoals();
-  if (!g) return 'درس النهارده مستنيك — خمس دقايق وخلاص.';
+  if (!g) return t("Today's lesson is waiting - five minutes and you are done.", 'درس النهارده مستنيك — خمس دقايق وخلاص.');
   if (g.aim === 'exam') return 'امتحانك أو مقابلتك قربت؟ عشر دقايق مراجعة النهارده بتفرق.';
   if (g.why === 'travel') return 'جملة سفر جديدة مستنياك النهارده.';
   if (g.why === 'films') return 'مشهد النهارده مستنيك — كلمة وكلمتين وتبدأ تفهم من غير ترجمة.';
@@ -5866,9 +5866,9 @@ function castCardHtml() {
   var m = (window.CAST && window.CAST.meta && window.CAST.meta[k]) || null;
   return '<a class="card" href="#/cast" style="display:flex;gap:12px;align-items:center;text-decoration:none;color:inherit">' +
     (k ? castSvg(k, 52) : '<span style="width:52px;height:52px;border-radius:50%;background:var(--brand-soft);display:inline-block;flex:0 0 auto"></span>') +
-    '<div style="flex:1;min-width:0"><h3 style="margin:0 0 2px">الشخصيات</h3>' +
-    '<p class="tiny" style="margin:0">' + esc(m ? (m.name_ar + ' · ' + (m.role_ar || '')) : 'اختار مين يكلمك في الدروس') + '</p></div>' +
-    '<span class="pill">غيّر</span></a>';
+    '<div style="flex:1;min-width:0"><h3 style="margin:0 0 2px">' + t('Characters', 'الشخصيات') + '</h3>' +
+    '<p class="tiny" style="margin:0">' + esc(m ? (m.name_ar + ' · ' + (m.role_ar || '')) : t('Pick who talks to you in the lessons.', 'اختار مين يكلمك في الدروس')) + '</p></div>' +
+    '<span class="pill">' + t('Change', 'غيّر') + '</span></a>';
 }
 views['/cast'] = function (root) {
   if (!S.user) return needLogin(root);
@@ -5994,7 +5994,7 @@ views['/app'] = function (root) {
     '<span class="badge">' + esc(levelShown) + '</span></div></div>' +
     '<div style="display:flex;gap:8px;align-items:center;margin:0 0 10px">' +
       '<a class="btn ghost" href="#/cast" style="min-height:34px;padding:4px 12px;font-size:13px">' +
-      esc((window.CAST && window.CAST.meta && window.CAST.meta[castKey()]) ? (window.CAST.meta[castKey()].name_ar + ' · غيّر شخصيتك') : 'اختار شخصيتك') + '</a></div>' +
+      esc((window.CAST && window.CAST.meta && window.CAST.meta[castKey()]) ? (window.CAST.meta[castKey()].name_ar + ' · ' + t('change your character', 'غيّر شخصيتك')) : t('Pick your character', 'اختار شخصيتك')) + '</a></div>' +
     (function () { try { return window.__framesCard ? window.__framesCard() : ''; } catch (e) { return ''; } })() +
     GAME.streakCard() +
     GAME.questsCard() +
@@ -8652,8 +8652,8 @@ views['/review'] = function (root, arg) {
         if (w && !root.querySelector('#to-review-s')) {
           var anchor = root.querySelector('#to-progress');
           var html = '<div class="card" id="to-review-s" role="button" tabindex="0" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer">' +
-            '<span><b>قائمة الحفظ</b><br><span class="tiny">كلمات غلطت فيها أو دوست عليها</span></span>' +
-            '<span class="race-chip" id="to-review-s-n">افتح</span></div>';
+            '<span><b>' + t('Word list', 'قائمة الحفظ') + '</b><br><span class="tiny">' + t('Words you got wrong or tapped', 'كلمات غلطت فيها أو دوست عليها') + '</span></span>' +
+            '<span class="race-chip" id="to-review-s-n">' + t('Open', 'افتح') + '</span></div>';
           if (anchor && anchor.parentNode) anchor.insertAdjacentHTML('afterend', html);
           else w.insertAdjacentHTML('afterbegin', html);
           var c2 = root.querySelector('#to-review-s');
@@ -8725,20 +8725,20 @@ function fillRetakeCard() {
     var passed = examPassed(lvlExam.id);
     var left = retakeTimeLeft(rec, lvlExam.retake_hours);
     box.innerHTML =
-      '<p class="tiny" style="margin:0 0 6px">' + esc(lvlExam.title_ar || 'اختبار المستوى') + ' · ' +
-      esc(String(lvlExam.items_total || '')) + ' درجة · النجاح ' + esc(String(lvlExam.pass_mark || '')) + '</p>' +
+      '<p class="tiny" style="margin:0 0 6px">' + esc(lvlExam.title_ar || t('Level exam', 'اختبار المستوى')) + ' · ' +
+      esc(String(lvlExam.items_total || '')) + ' ' + t('marks', 'درجة') + ' · ' + t('pass', 'النجاح') + ' ' + esc(String(lvlExam.pass_mark || '')) + '</p>' +
       '<p class="tiny" style="margin:0 0 8px">' +
-      (passed ? 'عديته ✓' : 'لسه ما عديتهوش') +
-      (rec && rec.best ? ' · أحسن نتيجة ' + esc(String(rec.best)) : '') +
-      (rec && rec.tries && rec.tries.length ? ' · محاولات: ' + rec.tries.length : '') + '</p>' +
+      (passed ? t('Passed ✓', 'عديته ✓') : t('Not passed yet', 'لسه ما عديتهوش')) +
+      (rec && rec.best ? ' · ' + t('best ', 'أحسن نتيجة ') + esc(String(rec.best)) : '') +
+      (rec && rec.tries && rec.tries.length ? ' · ' + t('attempts: ', 'محاولات: ') + rec.tries.length : '') + '</p>' +
       (left > 0
-        ? '<p class="tiny" style="margin:0">الإعادة بعد ' + hoursLeft(left) + ' ساعة</p>'
-        : '<button class="btn teal" id="b-retake" style="width:100%">إعادة اختبار المستوى</button>' +
-          '<p class="tiny" style="margin:6px 0 0">الأسئلة بتتخلط كل محاولة، والدرجات بتتحسب من جديد. الاختبار مش بياكل من رصيد المحادثة.</p>');
+        ? '<p class="tiny" style="margin:0">' + t('Retry in ' + hoursLeft(left) + ' hours', 'الإعادة بعد ' + hoursLeft(left) + ' ساعة') + '</p>'
+        : '<button class="btn teal" id="b-retake" style="width:100%">' + t('Retake the level exam', 'إعادة اختبار المستوى') + '</button>' +
+          '<p class="tiny" style="margin:6px 0 0">' + t('The questions are shuffled every attempt and the marks are counted fresh. The exam does not use up your chat credit.', 'الأسئلة بتتخلط كل محاولة، والدرجات بتتحسب من جديد. الاختبار مش بياكل من رصيد المحادثة.') + '</p>');
     var b = document.getElementById('b-retake');
     if (b) b.onclick = function () { EXAM_RUN[lvlExam.id] = { scores: {} }; go('/exam/' + lvlExam.id + '/0'); };
   }).catch(function () {
-    if (box) box.innerHTML = '<p class="tiny" style="margin:0">مش قادر أحمّل حالة الاختبار دلوقتي.</p>';
+    if (box) box.innerHTML = '<p class="tiny" style="margin:0">' + t("Cannot load the exam state right now.", 'مش قادر أحمّل حالة الاختبار دلوقتي.') + '</p>';
   });
 }
 
@@ -15873,7 +15873,7 @@ try {
     try { face = castSvg(castShowKey(currentPid()), 34); } catch (e) {}
     bg.innerHTML = '<div id="dq-card">' +
       '<div class="dq-h"><div class="dq-face">' + face + '</div>' +
-      '<div><p class="dq-t">سؤال النهارده</p><p class="dq-s">جاوب وخلّي نَفَسك يزيد</p></div></div>' +
+      '<div><p class="dq-t">' + t("Today's question", 'سؤال النهارده') + '</p><p class="dq-s">' + t('Answer and keep your breath going', 'جاوب وخلّي نَفَسك يزيد') + '</p></div></div>' +
       '<div class="dq-q">' + esc(w.ar) + '</div>' +
       '<div id="dq-opts">' + opts.map(function (o, i) {
         return '<button class="dq-o" data-i="' + i + '">' + esc(o.en) + '</button>';
