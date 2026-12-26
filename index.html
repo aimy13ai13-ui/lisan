@@ -3654,13 +3654,11 @@ views['/placement'] = function (root) {
    12) الرئيسية
    ============================================================ */
 (function () {
+  /* فحص انحراف الـseed عن الـstamp: كان بينادي دالة مش موجودة، فكان بيفضل false دايمًا */
+  function checkSeedStamp() {
   try {
     var st = window.COURSE_SEED_STAMP, sds = window.COURSE_SEEDS;
-    if (!st || !st.counts) {
-      window.LISAN_SEED_OK = false;
-      if (window.SEED_READY) window.SEED_READY.then(function (ok) { if (ok) { try { checkSeedStamp(); } catch (e) {} } });
-      return;
-    }
+    if (!st || !st.counts) { window.LISAN_SEED_OK = false; return false; }
     var bad = [];
     Object.keys(st.counts).forEach(function (id) {
       var c = st.counts[id], x = sds[id];
@@ -3679,7 +3677,11 @@ views['/placement'] = function (root) {
     });
     window.LISAN_SEED_OK = bad.length === 0;
     if (bad.length) console.warn('LISAN seed drift vs stamp:', bad.join(', '));
-  } catch (e) { window.LISAN_SEED_OK = false; console.warn('LISAN seed check failed', e && e.message); }
+    return true;
+  } catch (e) { window.LISAN_SEED_OK = false; console.warn('LISAN seed check failed', e && e.message); return false; }
+  }
+  window.checkSeedStamp = checkSeedStamp;
+  if (!checkSeedStamp() && window.SEED_READY) window.SEED_READY.then(function (ok) { if (ok) checkSeedStamp(); });
 })();
 /* ============================================================
    علامة النَفَس: تسع درجات من النقطة للسانات، وكل درجة ليها شكلها.
