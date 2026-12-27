@@ -8967,10 +8967,10 @@ function kidVideoCards() {
     KID_ORDER.map(function (id) { return kidTopicById(id); }).filter(Boolean).map(function (v) {
       var head = v.dur
         ? '<img src="kids-' + v.id + '.jpg?v=2" alt="" loading="lazy" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:var(--page2)" />'
-        : '<div style="width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:var(--brand-soft);color:var(--brand)">' +
-            '<b style="font-size:30px">' + esc(v.title_en) + '</b>' +
-            '<span style="font-size:15px">' + esc(v.title_ar) + '</span></div>';
-      return '<a href="#/kidvideo/' + v.id + '" style="display:block;text-decoration:none;color:inherit;margin-bottom:12px">' +
+        : '<div class="kw-head" style="height:116px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;background:linear-gradient(135deg,var(--brand-soft),#ffffff)">' +
+            '<b style="font-size:24px;line-height:1.1">' + esc(v.title_en) + '</b>' +
+            '<span style="font-size:14px;opacity:.75">' + esc(v.title_ar) + '</span></div>';
+      return '<a class="kid-card" href="#/kidvideo/' + v.id + '" style="display:block;text-decoration:none;color:inherit;margin-bottom:12px">' +
         '<div class="card" style="margin:0;padding:0;overflow:hidden">' + head +
         '<div style="padding:12px 14px">' +
         '<div class="row between"><b>' + esc(v.title_en) + '</b>' +
@@ -15038,6 +15038,7 @@ try {
     'button:focus-visible,a:focus-visible,.option:focus-visible{outline:2.5px solid var(--brand,#0a9)!important;outline-offset:2px!important}' +
     /* اللينكات: لون التطبيق + خط تحت */
     'a:not(.btn):not(.option){color:var(--brand,#0a8a63)!important;text-decoration:underline!important;text-decoration-thickness:1.5px!important;text-underline-offset:3px!important}' +
+    'a.kid-card,a.kid-card *{color:inherit!important;text-decoration:none!important}' +
     'a:not(.btn):not(.option):active{opacity:.7}' +
     /* أيقونات بتتداس: دايرة بخلفية مختلفة */
     '#cast-mate .cast-face{box-shadow:0 0 0 2px rgba(0,150,130,.28),0 6px 16px rgba(0,0,0,.10)!important}' +
