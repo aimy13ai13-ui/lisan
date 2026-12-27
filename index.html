@@ -9010,7 +9010,7 @@ function cvDay(at) {
   try { return new Date(at).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }); } catch (e) { return ''; }
 }
 function channelKidHtml(vid) {
-  var list = CHANNEL_KID[vid];
+  var list = (typeof vid === 'string') ? CHANNEL_KID[vid] : CHANNEL_KID[vid && vid.id];
   if ((!list || !list.length) && vid && vid.yt) list = [{ v: vid.yt, ar: vid.title_ar, at: vid.at }];
   if (!list || !list.length) return '';
   var now = Date.now();
