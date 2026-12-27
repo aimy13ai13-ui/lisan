@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#f3f2fb" />
 <style id="cold-boot-css">html.cold-boot{background:#07090b}html.cold-boot body{background:#07090b!important}
 /* كليبات الأطفال: تايلز الكلمات + الصورة الكبيرة */
+.kw-tile.kw-txt{background:var(--brand-soft)}
+.kw-tile.kw-txt .kw-en{font-size:19px;color:var(--brand)}
 .kw-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .kw-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px 8px;border:1px solid var(--hair);border-radius:16px;background:var(--card,#fff);font:inherit;color:inherit;cursor:pointer}
 .kw-tile img{width:86px;height:86px;object-fit:contain;display:block}
@@ -8908,6 +8910,53 @@ var KID_VIDEOS = [
   { id: "forest", title_en: "Forest animals", title_ar: "حيوانات الغابة", dur: 19,
     words: [{ en: "Bear", ar: "دب", start: 2.2, end: 5.8, thumb: 'forest-0.png' }, { en: "Fox", ar: "تعلب", start: 5.8, end: 9.4, thumb: 'forest-1.png' }, { en: "Squirrel", ar: "سنجاب", start: 9.4, end: 13.0, thumb: 'forest-2.png' }, { en: "Deer", ar: "غزال", start: 13.0, end: 16.6, thumb: 'forest-3.png' }] },
 ];
+/* موضوعات جديدة من قناة لسان: نفس بنية الموضوعات القديمة (كلمة إنجليزي + عربي + صورة لما تتعمل)،
+   والفيديو بيتشغل من قناة لسان. الصور بتتحط بأسماء (kids-<id>-<رقم>.png) وبتظهر لوحدها. */
+var KID_TOPICS_NEW = [
+  { id: "size", title_en: "Size", title_ar: "الحجم", yt: "_GzAnRiRdKc", at: "2026-12-26T20:00:13+02:00",
+    words: [{ en: "Big", ar: "كبير" }, { en: "Small", ar: "صغير" }, { en: "Tall", ar: "طويل" }, { en: "Short", ar: "قصير" }] },
+  { id: "opposites1", title_en: "Opposites 1", title_ar: "العكس ١", yt: "o5jPX20Hgbc", at: "2026-12-27T11:00:25+02:00",
+    words: [{ en: "Hot", ar: "سخن" }, { en: "Cold", ar: "بارد" }, { en: "Up", ar: "فوق" }, { en: "Down", ar: "تحت" }] },
+  { id: "opposites2", title_en: "Opposites 2", title_ar: "العكس ٢", yt: "ybYv7tPI_uM", at: "2026-12-27T20:00:00+02:00",
+    words: [{ en: "Fast", ar: "سريع" }, { en: "Slow", ar: "بطيء" }, { en: "Open", ar: "مفتوح" }, { en: "Closed", ar: "مقفول" }] },
+  { id: "where", title_en: "Where", title_ar: "المكان", yt: "UStHigsuKfE", at: "2026-12-28T11:00:00+02:00",
+    words: [{ en: "In", ar: "في" }, { en: "On", ar: "على" }, { en: "Under", ar: "تحت" }, { en: "Next to", ar: "جانب" }] },
+  { id: "birds", title_en: "Birds", title_ar: "الطيور", yt: "yAi6mbKckwA", at: "2026-12-30T11:00:00+02:00",
+    words: [{ en: "Hen", ar: "فرخة" }, { en: "Owl", ar: "بومة" }, { en: "Parrot", ar: "بغبغان" }, { en: "Pigeon", ar: "حمامة" }] },
+  { id: "insects", title_en: "Insects", title_ar: "الحشرات", yt: "sVEiUZ2juWk", at: "2026-12-30T20:00:00+02:00",
+    words: [{ en: "Ant", ar: "نملة" }, { en: "Bee", ar: "نحلة" }, { en: "Fly", ar: "ذبابة" }, { en: "Butterfly", ar: "فراشة" }] },
+  { id: "sea", title_en: "Sea animals", title_ar: "الحيوانات البحرية", yt: "o6wr7hHgpxk", at: "2026-12-31T11:00:00+02:00",
+    words: [{ en: "Crab", ar: "كابوريا" }, { en: "Octopus", ar: "أخطبوط" }, { en: "Whale", ar: "حوت" }, { en: "Dolphin", ar: "دلفين" }] },
+  { id: "animalbabies", title_en: "Animal babies", title_ar: "صغار الحيوانات", yt: "tK-rXC2lAXA", at: "2026-12-31T20:00:00+02:00",
+    words: [{ en: "Kitten", ar: "قطة صغيرة" }, { en: "Puppy", ar: "كلب صغير" }, { en: "Chick", ar: "كتكوت" }, { en: "Calf", ar: "عجل" }] },
+  { id: "fruit", title_en: "Fruit", title_ar: "الفاكهة", yt: "O6tAFgtCF8o", at: "2027-01-01T11:00:00+02:00",
+    words: [{ en: "Apple", ar: "تفاحة" }, { en: "Banana", ar: "موزة" }, { en: "Orange", ar: "برتقانة" }, { en: "Grapes", ar: "عنب" }] },
+  { id: "summerfruit", title_en: "Summer fruit", title_ar: "فاكهة الصيف", yt: "cnJwuz4hunM", at: "2027-01-01T20:00:00+02:00",
+    words: [{ en: "Mango", ar: "مانجة" }, { en: "Watermelon", ar: "بطيخ" }, { en: "Strawberry", ar: "فراولة" }, { en: "Peach", ar: "خوخ" }] },
+  { id: "vegetables", title_en: "Vegetables", title_ar: "الخضار", yt: "y_M1btUr1qk", at: "2027-01-02T11:00:00+02:00",
+    words: [{ en: "Carrot", ar: "جزر" }, { en: "Tomato", ar: "طماطم" }, { en: "Potato", ar: "بطاطس" }] },
+  { id: "breakfast", title_en: "Breakfast", title_ar: "الفطار", yt: "iiVq9I0k6Bw", at: "2027-01-02T20:00:00+02:00",
+    words: [{ en: "Bread", ar: "عيش" }, { en: "Milk", ar: "لبن" }, { en: "Cheese", ar: "جبنة" }] },
+  { id: "sweets", title_en: "Sweets", title_ar: "الحلويات", yt: "ZDM4ZPMeMDo", at: "2027-01-03T11:00:00+02:00",
+    words: [{ en: "Cake", ar: "كيكة" }, { en: "Chocolate", ar: "شوكولاتة" }, { en: "Ice Cream", ar: "آيس كريم" }, { en: "Candy", ar: "بونبون" }] },
+  { id: "drinks", title_en: "Drinks", title_ar: "المشروبات", yt: "y6IBB8ri0RI", at: "2027-01-03T20:00:00+02:00",
+    words: [{ en: "Water", ar: "مية" }, { en: "Juice", ar: "عصير" }, { en: "Coffee", ar: "قهوة" }] },
+  { id: "kitchen", title_en: "In the kitchen", title_ar: "في المطبخ", yt: "V252rlK0-Ek", at: "2027-01-04T11:00:00+02:00",
+    words: [{ en: "Cup", ar: "كوباية" }, { en: "Spoon", ar: "معلقة" }, { en: "Plate", ar: "طبق" }, { en: "Fridge", ar: "تلاجة" }] },
+  { id: "bedroom", title_en: "Bedroom", title_ar: "أوضة النوم", yt: "HIm_9IiXTtM", at: "2027-01-04T20:00:00+02:00",
+    words: [{ en: "Bed", ar: "سرير" }, { en: "Pillow", ar: "مخدة" }, { en: "Blanket", ar: "بطانية" }] },
+  { id: "livingroom", title_en: "Living room", title_ar: "الصالة", yt: "0s9pd6zjp1I", at: "2027-01-05T11:00:00+02:00",
+    words: [{ en: "Sofa", ar: "كنبة" }, { en: "Table", ar: "ترابيزة" }, { en: "Chair", ar: "كرسي" }, { en: "TV", ar: "تليفزيون" }] },
+  { id: "bathroom", title_en: "Bathroom", title_ar: "الحمام", yt: "3_yJzZ013L8", at: "2027-01-05T20:00:00+02:00",
+    words: [{ en: "Soap", ar: "صابونة" }, { en: "Towel", ar: "فوطة" }, { en: "Toothbrush", ar: "فرشاية سنان" }, { en: "Mirror", ar: "مراية" }] }
+];
+/* ترتيب العرض للأطفال: كل موضوع جنب اللي شبهه */
+var KID_ORDER = ["colors", "numbers", "shapes", "size", "opposites1", "opposites2", "where", "animals", "farm", "forest", "birds", "insects", "sea", "animalbabies", "food", "fruit", "summerfruit", "vegetables", "breakfast", "sweets", "drinks", "kitchen", "bedroom", "livingroom", "bathroom", "weather", "vehicles"];
+KID_VIDEOS = KID_VIDEOS.concat(KID_TOPICS_NEW);
+function kidTopicById(id) {
+  for (var i = 0; i < KID_VIDEOS.length; i++) if (KID_VIDEOS[i].id === id) return KID_VIDEOS[i];
+  return null;
+}
 function kidVideoById(id) {
   for (var i = 0; i < KID_VIDEOS.length; i++) if (KID_VIDEOS[i].id === id) return KID_VIDEOS[i];
   return null;
@@ -8915,12 +8964,17 @@ function kidVideoById(id) {
 function kidVideoCards() {
   return '<h3 style="margin:18px 0 8px">' + t('Videos for kids', 'فيديوهات للأطفال') + '</h3>' +
     '<p class="tiny" style="margin:0 0 10px">' + t('Short clips with English and Arabic. Tap one to play.', 'كليبات قصيرة بإنجليزي وعربي. دوس على واحد يشغّل.') + '</p>' +
-    KID_VIDEOS.map(function (v) {
+    KID_ORDER.map(function (id) { return kidTopicById(id); }).filter(Boolean).map(function (v) {
+      var head = v.dur
+        ? '<img src="kids-' + v.id + '.jpg?v=2" alt="" loading="lazy" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:var(--page2)" />'
+        : '<div style="width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:var(--brand-soft);color:var(--brand)">' +
+            '<b style="font-size:30px">' + esc(v.title_en) + '</b>' +
+            '<span style="font-size:15px">' + esc(v.title_ar) + '</span></div>';
       return '<a href="#/kidvideo/' + v.id + '" style="display:block;text-decoration:none;color:inherit;margin-bottom:12px">' +
-        '<div class="card" style="margin:0;padding:0;overflow:hidden">' +
-        '<img src="kids-' + v.id + '.jpg?v=2" alt="" loading="lazy" style="width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:var(--page2)" />' +
+        '<div class="card" style="margin:0;padding:0;overflow:hidden">' + head +
         '<div style="padding:12px 14px">' +
-        '<div class="row between"><b>' + esc(v.title_en) + '</b><span class="pill">0:' + (v.dur < 10 ? '0' : '') + v.dur + '</span></div>' +
+        '<div class="row between"><b>' + esc(v.title_en) + '</b>' +
+        (v.dur ? '<span class="pill">0:' + (v.dur < 10 ? '0' : '') + v.dur + '</span>' : '<span class="pill">' + t('YouTube', 'يوتيوب') + '</span>') + '</div>' +
         '<div class="row between" style="margin-top:2px">' +
         '<span class="tiny">' + esc(v.title_ar) + '</span>' +
         '<span class="tiny">' + v.words.length + ' ' + t('words', 'كلمات') + '</span></div>' +
@@ -8957,6 +9011,7 @@ function cvDay(at) {
 }
 function channelKidHtml(vid) {
   var list = CHANNEL_KID[vid];
+  if ((!list || !list.length) && vid && vid.yt) list = [{ v: vid.yt, ar: vid.title_ar, at: vid.at }];
   if (!list || !list.length) return '';
   var now = Date.now();
   var rows = list.map(function (c) {
@@ -8981,31 +9036,40 @@ views['/kidvideo'] = function (root, arg) {
       '<div class="card"><h2>' + t('Clip not found', 'الكليب مش موجود') + '</h2></div></div>';
     return;
   }
-  /* الطفل بيختار الحيوان بنفسه: تايل بصورة، يدوس عليه، الكليب بيروح لنقطة الكلمة
-     وبيشتغل بصوت، والصورة الكبيرة بتظهر مع الاسم. ولو مالمسش حاجة، الكليب بيلف
-     لوحده مكتوم (iOS وأندرويد بيمنعوا التشغيل التلقائي بالصوت). */
+  var hasClip = !!v.dur;
+  /* الطفل بيختار الكلمة بنفسه: تايل بصورة، يدوس عليها، والكليب بيروح لنقطتها (لو فيه كليب محلي).
+     موضوعات القناة الجديدة مالهاش كليب محلي: الفيديو بيتشغل من قناة لسان، والتايل بيعرض الكلمة
+     وصورتها لما تتعمل (نفس اسم الملف kids-<id>-<رقم>.png). */
   var tiles = v.words.map(function (w, i) {
-    return '<button class="kw-tile" data-i="' + i + '" aria-label="' + esc(w.en) + '">' +
-      '<img src="' + esc(w.thumb) + '" alt="" loading="lazy" />' +
+    var art = w.thumb ? '<img src="' + esc(w.thumb) + '" alt="" loading="lazy" />' : '';
+    return '<button class="kw-tile' + (w.thumb ? '' : ' kw-txt') + '" data-i="' + i + '" aria-label="' + esc(w.en) + '">' + art +
       '<span class="kw-en">' + esc(w.en) + '</span>' +
       '<span class="kw-ar" data-notrans>' + esc(w.ar) + '</span></button>';
   }).join('');
+  var chHtml = channelKidHtml(v);
+  var playerHtml = hasClip
+    ? '<div class="card" style="padding:0;overflow:hidden;position:relative">' +
+      '<video id="kv" autoplay muted loop playsinline webkit-playsinline preload="auto" ' +
+      'poster="kids-' + v.id + '.jpg?v=2" ' +
+      'style="width:100%;display:block;aspect-ratio:1/1;background:#000">' +
+      '<source src="kids-' + v.id + '.mp4?v=2" type="video/mp4" /></video>' +
+      '<div id="kv-now"></div>' +
+      '<button id="kv-sound" aria-label="' + t('Sound', 'الصوت') + '" ' +
+      'style="position:absolute;inset-inline-end:12px;bottom:12px;z-index:3;border:0;border-radius:999px;' +
+      'padding:9px 14px;font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(0,0,0,.62)">🔇 ' +
+      t('Sound off · tap for sound', 'الصوت مقفول · دوس للصوت') + '</button>' +
+      '</div>'
+    : '';
+  var tilesCard = '<div class="card"><h3 style="margin:0 0 4px">' + t('Words in this topic', 'كلمات الموضوع') + '</h3>' +
+    '<p class="tiny" style="margin:0 0 4px">' + (hasClip
+      ? t('Tap a picture: the clip jumps to it, says it, and shows it big.', 'دوس على صورة: الكليب بيروح لها، بيقول اسمها، وبيوريها كبيرة.')
+      : t('Tap a word to see it big.', 'دوس على كلمة تشوفها كبيرة.')) + '</p>' +
+    '<div class="kw-grid">' + tiles + '</div>' +
+    '<a class="btn" href="#/kidquiz/' + v.id + '" style="margin-top:10px;display:block;text-align:center">' +
+    t('Exercise: look and choose the word', 'تمرين: بص واختار الكلمة') + '</a></div>';
 
   root.innerHTML = '<div class="wrap">' + appbar(v.title_en + ' · ' + v.title_ar, '/videos') +
-    '<div class="card" style="padding:0;overflow:hidden;position:relative">' +
-    '<video id="kv" autoplay muted loop playsinline webkit-playsinline preload="auto" ' +
-    'poster="kids-' + v.id + '.jpg?v=2" ' +
-    'style="width:100%;display:block;aspect-ratio:1/1;background:#000">' +
-    '<source src="kids-' + v.id + '.mp4?v=2" type="video/mp4" /></video>' +
-    '<div id="kv-now"></div>' +
-    '<button id="kv-sound" aria-label="' + t('Sound', 'الصوت') + '" ' +
-    'style="position:absolute;inset-inline-end:12px;bottom:12px;z-index:3;border:0;border-radius:999px;' +
-    'padding:9px 14px;font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(0,0,0,.62)">🔇 ' +
-    t('Sound off · tap for sound', 'الصوت مقفول · دوس للصوت') + '</button>' +
-    '</div>' +
-    '<div class="card"><h3 style="margin:0 0 4px">' + t('Pick an animal', 'اختار حيوان') + '</h3>' +
-    '<p class="tiny" style="margin:0 0 4px">' + t('Tap a picture: the clip jumps to it, says it, and shows it big.', 'دوس على صورة: الكليب بيروح لها، بيقول اسمها، وبيوريها كبيرة.') + '</p>' +
-    '<div class="kw-grid">' + tiles + '</div>' + '<a class="btn" href="#/kidquiz/' + v.id + '" style="margin-top:10px;display:block;text-align:center">' + t('Exercise: look and choose the word', 'تمرين: بص واختار الكلمة') + '</a>' + '</div>' + channelKidHtml(v.id);
+    (hasClip ? (playerHtml + tilesCard + chHtml) : (chHtml + tilesCard)) + '</div>';
 
   root.querySelectorAll('[data-cv]').forEach(function (b) {
     b.onclick = function () {
@@ -9043,6 +9107,7 @@ views['/kidvideo'] = function (root, arg) {
     now.innerHTML = '<img src="' + esc(w.thumb) + '" alt="" />' +
       '<b>' + esc(w.en) + '</b><span data-notrans>' + esc(w.ar) + '</span>';
     now.classList.add('on');
+    if (!vd) return;
     try { vd.muted = false; vd.volume = 1; vd.loop = false; vd.currentTime = w.start; } catch (e) {}
     soundLabel(true);
     kick();
@@ -9616,10 +9681,13 @@ views['/kidquiz'] = function (root, arg) {
   var v = kidVideoById(arg);
   var wrap = '<div class="wrap">' + appbar(t('Exercise', 'تمرين'), '/kidvideo/' + arg);
   if (!v) { root.innerHTML = wrap + '<div class="card"><h2>' + t('Not found', 'التمرين مش موجود') + '</h2></div></div>'; return; }
+  var textMode = false;
   var pool = v.words.filter(function (w) { return w && w.thumb; });
-  if (pool.length < 4) {
-    root.innerHTML = wrap + '<div class="card"><h2>' + t('Not enough pictures yet', 'مش كفاية صور لسه') + '</h2>' +
-      '<p class="tiny">' + t('This exercise needs four words with pictures.', 'التمرين ده محتاج 4 كلمات بصور على الأقل.') + '</p></div></div>';
+  /* موضوعات القناة الجديدة مالهاش صور لسه: التمرين بيشتغل بالكلمة العربي بدل الصورة */
+  if (pool.length < 4) { textMode = true; pool = (v.words || []).slice(); }
+  if (pool.length < 3) {
+    root.innerHTML = wrap + '<div class="card"><h2>' + t('Not enough words yet', 'مش كفاية كلمات لسه') + '</h2>' +
+      '<p class="tiny">' + t('This exercise needs three words at least.', 'التمرين ده محتاج 3 كلمات على الأقل.') + '</p></div></div>';
     return;
   }
   var st = { qs: shuffle(pool.slice()).slice(0, Math.min(8, pool.length)), i: 0, right: 0, answered: false };
@@ -9631,8 +9699,10 @@ views['/kidquiz'] = function (root, arg) {
     root.innerHTML = wrap +
       '<div class="card" style="text-align:center">' +
       '<div class="tiny">' + t('Question ' + (st.i + 1) + ' of ' + st.qs.length, 'سؤال ' + (st.i + 1) + ' من ' + st.qs.length) + '</div>' +
-      '<img src="' + esc(w.thumb) + '" alt="" style="width:100%;max-width:280px;aspect-ratio:1/1;object-fit:contain;margin:8px auto;display:block;background:var(--page2);border-radius:16px" />' +
-      '<p style="margin:0 0 10px;font-weight:800">' + t('What is this?', 'دي إيه؟') + '</p>' +
+      (textMode
+        ? '<div style="margin:8px auto;padding:20px 12px;border-radius:16px;background:var(--brand-soft);color:var(--brand);font-size:26px;font-weight:800">' + esc(w.ar) + '</div>'
+        : '<img src="' + esc(w.thumb) + '" alt="" style="width:100%;max-width:280px;aspect-ratio:1/1;object-fit:contain;margin:8px auto;display:block;background:var(--page2);border-radius:16px" />') +
+      '<p style="margin:0 0 10px;font-weight:800">' + (textMode ? t('What is it in English?', 'إيه معناها بالإنجليزي؟') : t('What is this?', 'دي إيه؟')) + '</p>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
       opts.map(function (o, k) { return '<button class="btn opt" data-k="' + k + '" style="width:100%">' + esc(o.en) + '</button>'; }).join('') +
       '</div><div id="kq-fb" class="tiny" style="min-height:20px;margin-top:8px"></div></div></div>';
