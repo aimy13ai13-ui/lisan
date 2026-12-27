@@ -8953,7 +8953,7 @@ var CHANNEL_KID = {
   ]
 };
 function cvDay(at) {
-  try { return new Date(at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }); } catch (e) { return ''; }
+  try { return new Date(at).toLocaleDateString('ar-EG-u-nu-latn', { day: 'numeric', month: 'long' }); } catch (e) { return ''; }
 }
 function channelKidHtml(vid) {
   var list = CHANNEL_KID[vid];
