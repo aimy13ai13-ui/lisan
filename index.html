@@ -9006,8 +9006,7 @@ views['/kidvideo'] = function (root, arg) {
     '</div>' +
     '<div class="card"><h3 style="margin:0 0 4px">' + t('Pick an animal', 'اختار حيوان') + '</h3>' +
     '<p class="tiny" style="margin:0 0 4px">' + t('Tap a picture: the clip jumps to it, says it, and shows it big.', 'دوس على صورة: الكليب بيروح لها، بيقول اسمها، وبيوريها كبيرة.') + '</p>' +
-    '<div class="kw-grid">' + tiles + '</div>' + '<a class="btn" href="#/kidquiz/' + v.id + '" style="margin-top:10px;display:block;text-align:center">' + t('Exercise: look and choose the word', 'تمرين: بص واختار الكلمة') + '</a>' + '</div>' +
-    + '</div>' + channelKidHtml(v.id);
+    '<div class="kw-grid">' + tiles + '</div>' + '<a class="btn" href="#/kidquiz/' + v.id + '" style="margin-top:10px;display:block;text-align:center">' + t('Exercise: look and choose the word', 'تمرين: بص واختار الكلمة') + '</a>' + '</div>' + channelKidHtml(v.id);
 
   root.querySelectorAll('[data-cv]').forEach(function (b) {
     b.onclick = function () {
