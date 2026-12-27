@@ -8927,6 +8927,53 @@ function kidVideoCards() {
         '</div></div></a>';
     }).join('');
 }
+/* فيديوهات قناة لسان مرتبطة بموضوعات التطبيق — المطابقة بالاسم (topic_ar) مش بالرقم.
+   اللي لسه مجدول على يوتيوب ليه موعد: قبل الموعد بنعرض ميعاده، وبعده بيفتح على المشغل الرسمي. */
+var CHANNEL_KID = {
+  colors: [
+    { v: 'sDXvnXz30Mo', ar: 'الألوان الأساسية', at: '2026-12-25T19:02:38+02:00' },
+    { v: 'qjWblNL8h5A', ar: 'الألوان الثانوية', at: '2026-12-25T19:13:10+02:00' }
+  ],
+  numbers: [
+    { v: 'CtMv_CHhX48', ar: 'الأرقام ١–٤', at: '2026-12-25T16:00:21+02:00' },
+    { v: 'ofat8R4mKzw', ar: 'الأرقام ٥–٨', at: '2026-12-25T19:00:30+02:00' },
+    { v: 'C_jcNlIrHMw', ar: 'الأرقام ٩–١٢', at: '2026-12-25T22:00:00+02:00' }
+  ],
+  shapes: [
+    { v: 'xrLC1s_k78o', ar: 'الأشكال', at: '2026-12-26T11:20:43+02:00' }
+  ],
+  animals: [
+    { v: 'yLJtOIkbGxU', ar: 'الحيوانات الأليفة', at: '2026-12-28T20:00:00+02:00' }
+  ],
+  farm: [
+    { v: 'tPDMH_S35Bg', ar: 'حيوانات المزرعة', at: '2026-12-29T11:00:00+02:00' }
+  ],
+  forest: [
+    { v: 'LDS9kAuvBoM', ar: 'حيوانات الغابة', at: '2026-12-29T20:00:00+02:00' }
+  ]
+};
+function cvDay(at) {
+  try { return new Date(at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }); } catch (e) { return ''; }
+}
+function channelKidHtml(vid) {
+  var list = CHANNEL_KID[vid];
+  if (!list || !list.length) return '';
+  var now = Date.now();
+  var rows = list.map(function (c) {
+    var at = c.at ? Date.parse(c.at) : 0;
+    if (at && at > now) {
+      return '<div class="card" style="margin:0 0 8px;padding:12px"><div class="row between" style="gap:8px">' +
+        '<b style="font-size:14px">' + esc(c.ar) + '</b><span class="pill">' + t('soon', 'قريب') + '</span></div>' +
+        '<p class="tiny" style="margin:6px 0 0">' + t('On the Lisan channel on ', 'بينزل على قناة لسان يوم ') + esc(cvDay(c.at)) + '</p></div>';
+    }
+    return '<div style="margin:0 0 10px"><button class="btn ghost" data-cv="' + esc(c.v) + '" style="display:block;width:100%;text-align:start">▶ ' + esc(c.ar) + '</button>' +
+      '<p class="tiny" style="margin:4px 0 0"><a href="https://youtu.be/' + esc(c.v) + '" target="_blank" rel="noopener noreferrer">' + t('Open on YouTube', 'افتح على يوتيوب') + ' ↗</a></p></div>';
+  }).join('');
+  return '<div class="card"><h3 style="margin:0 0 4px">' + t('From the Lisan channel', 'من قناة لسان') + '</h3>' +
+    '<p class="tiny" style="margin:0 0 10px">' + t('Same topic on our own YouTube channel, in the official player.', 'نفس الموضوع على قناتنا في يوتيوب، بمشغل يوتيوب الرسمي.') + '</p>' +
+    rows + '</div>';
+}
+
 views['/kidvideo'] = function (root, arg) {
   if (!S.user) return needLogin(root);
   var v = kidVideoById(arg);
@@ -8960,8 +9007,21 @@ views['/kidvideo'] = function (root, arg) {
     '<div class="card"><h3 style="margin:0 0 4px">' + t('Pick an animal', 'اختار حيوان') + '</h3>' +
     '<p class="tiny" style="margin:0 0 4px">' + t('Tap a picture: the clip jumps to it, says it, and shows it big.', 'دوس على صورة: الكليب بيروح لها، بيقول اسمها، وبيوريها كبيرة.') + '</p>' +
     '<div class="kw-grid">' + tiles + '</div>' + '<a class="btn" href="#/kidquiz/' + v.id + '" style="margin-top:10px;display:block;text-align:center">' + t('Exercise: look and choose the word', 'تمرين: بص واختار الكلمة') + '</a>' + '</div>' +
-    '</div>';
+    + '</div>' + channelKidHtml(v.id);
 
+  root.querySelectorAll('[data-cv]').forEach(function (b) {
+    b.onclick = function () {
+      var id = b.getAttribute('data-cv') || '';
+      if (!id) return;
+      var box = document.createElement('div');
+      box.innerHTML = '<div style="position:relative;padding-top:56.25%;background:#000;border-radius:14px;overflow:hidden">' +
+        '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0" title="لسان" ' +
+        'style="position:absolute;inset:0;width:100%;height:100%;border:0" ' +
+        'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>' +
+        '<p class="tiny" style="margin:6px 0 0"><a href="https://youtu.be/' + encodeURIComponent(id) + '" target="_blank" rel="noopener noreferrer">' + t('Open on YouTube', 'افتح على يوتيوب') + ' ↗</a></p>';
+      b.parentNode.replaceChild(box, b);
+    };
+  });
   var vd = root.querySelector('#kv');
   var sb = root.querySelector('#kv-sound');
   var now = root.querySelector('#kv-now');
