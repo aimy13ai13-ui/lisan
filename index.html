@@ -2635,6 +2635,8 @@ var GAME = (function () {
   }
   function advance(template, amount, ref) {
     if (!G.remote) {
+      /* لو حالة اللعب لسه ما اتحمّلتش، بنقراها من التخزين بدل ما نرمي استثناء ونعلّق الدرس */
+      if (!LOCAL) { try { LOCAL = localLoad(); } catch (e) { LOCAL = { v: 1, coins: 0, streak: 0, longest: 0, badges: {}, quests: {}, quiz: {}, days: {} }; } }
       var qs = localQuests(LOCAL), done = [];
       qs.forEach(function (q) {
         if (q.template_id !== template || q.completed_at) return;
