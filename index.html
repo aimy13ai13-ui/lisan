@@ -3913,10 +3913,14 @@ var TTS = (function () {
   /* حوار كامل: سطر ورا سطر، بصوتين، بفاصل — نفس محرك الحوار */
   function seq(lines, arg) {
     if (!ok) return Promise.resolve();
+    var hasLearner = (lines || []).some(function (l) { return l && l.speaker === 'learner'; });
     var items = (lines || []).map(function (l) {
       if (l && typeof l === 'object') {
         var sp = l.speaker;
-        return { s: (sp === 'learner' ? 'A' : (sp || undefined)), en: l.en || l.text || '' };
+        var key;
+        if (hasLearner) key = (sp === 'learner') ? 'A' : 'B';
+        else key = (sp === 'A' || sp === 'B') ? sp : (sp || undefined);
+        return { s: key, en: l.en || l.text || '' };
       }
       return { en: String(l) };
     });
