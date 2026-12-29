@@ -1180,12 +1180,14 @@ var SPEAK = (function () {
     var done = function () { cur = null; emit('stop'); if (opts.onend) opts.onend(); };
     if (!canSpeak() || !text) { done(); return; }
     stop();
+    var vf = null;
+    try { if (typeof voiceForSpeaker === 'function') vf = voiceForSpeaker(opts.role || 'A', opts.lang || null); } catch (e) { vf = null; }
     var u = new SpeechSynthesisUtterance(String(text));
-    u.lang = 'en-US';
-    if (!voice) voice = pick();
-    if (voice) u.voice = voice;
-    u.rate = opts.rate || 0.95;
-    u.pitch = 1;
+    u.lang = (vf && vf.lang) || 'en-US';
+    if (vf && vf.voice) u.voice = vf.voice;
+    else { if (!voice) voice = pick(); if (voice) u.voice = voice; }
+    u.rate = opts.rate || (vf && vf.rate) || 0.95;
+    u.pitch = (vf && vf.pitch) || 1;
     u.onstart = function () { cur = u; emit('start'); if (opts.onstart) opts.onstart(); };
     u.onend = done;
     u.onerror = done;
@@ -1196,7 +1198,13 @@ var SPEAK = (function () {
   }
   return { say: say, stop: stop, speaking: speaking, on: on, hasVoices: hasVoices, pick: pick };
 })();
-function speak(text, lang) { SPEAK.say(text); }
+/* المتحدث A = صوت أنثى، B = صوت ذكر. أي نداء قديم بيمرر 'en'/'ar' بيفضل شغال كـlang. */
+function speak(text, arg) {
+  var opts = { role: 'A' };
+  if (arg === 'A' || arg === 'B') opts.role = arg;
+  else if (arg === 'en' || arg === 'ar') opts.lang = arg;
+  SPEAK.say(text, opts);
+}
 
 /* حوار بصوتين: كل متحدث ليه صوت مختلف، فاصل قصير بين السطور، والسطر اللي بيتقال بيتعلّم.
    لو الجهاز مش لاقي صوتين إنجليزي، بنفرّق بينهم بالـpitch والـrate عشان يفضل فيه فرق مسموع. */
@@ -1248,7 +1256,8 @@ var DLG = (function () {
       if (!text) return;
       var k = (l && l.s != null) ? String(l.s).trim() : '';
       var slot;
-      if (!k) { slot = (prev === 'A') ? 'B' : 'A'; }
+      if (k === 'A' || k === 'B') { slot = k; }
+      else if (!k) { slot = (prev === 'A') ? 'B' : 'A'; }
       else {
         if (!(k in slotMap)) { slotMap[k] = (slots++ % 2) ? 'B' : 'A'; }
         slot = slotMap[k];
@@ -1299,6 +1308,22 @@ var DLG = (function () {
   return { say: say, stop: stop, plan: plan, pickPair: pickPair, langOf: langOf, isPlaying: function () { return playing; } };
 })();
 function sayDialogue(lines, opts) { DLG.say(lines, opts); }
+
+/* المكوّن المشترك: صوت واحد لكل دور في كل التطبيق.
+   A (سؤال/نص بيتعرض على المتعلم) = أنثى · B (تعليق/تصحيح/رد المتحدث التاني) = ذكر.
+   لو الجهاز فيه صوت واحد بس، بنفرّق بالـpitch والـrate. */
+function voiceForSpeaker(role, lang) {
+  var pair = DLG.pickPair(lang || 'en');
+  var isB = (role === 'B');
+  var v = isB ? (pair.b || pair.a) : (pair.a || pair.b);
+  if (!v) return { voice: null, pitch: isB ? 1.45 : 0.65, rate: isB ? 1.05 : 0.88, lang: (lang === 'ar' ? 'ar-SA' : 'en-US') };
+  return {
+    voice: v,
+    lang: v.lang || (lang === 'ar' ? 'ar-SA' : 'en-US'),
+    pitch: pair.b ? 1 : (isB ? 1.45 : 0.65),
+    rate: pair.b ? 0.95 : (isB ? 1.05 : 0.88)
+  };
+}
 
 /* إعداد الرد الصوتي: بيتحفظ لكل حساب، والافتراضي مفتوح لو الجهاز عنده أصوات */
 function speakOn() {
@@ -3168,6 +3193,8 @@ views['/quiz'] = function (root) {
           btn.classList.add('wrong');
           try { noteReview(q.en, q.ar, 'mistake', ''); } catch (e) {}
         }
+        /* التعليق بصوت تاني (B) غير صوت السؤال (A) */
+        try { if (speakOn()) speak(pick === q.ar ? 'Right.' : 'Not quite.', 'B'); } catch (e) {}
         i++;
         setTimeout(render, 620);
       };
@@ -3864,22 +3891,42 @@ var TTS = (function () {
     } catch (e) {}
   }
   if (ok) { pick(); try { window.speechSynthesis.onvoiceschanged = pick; } catch (e) {} }
-  function say(text, rate) {
+  /* arg = 'A' | 'B' (الدور) أو رقم (السرعة). نفس قاعدة الأصوات المشتركة. */
+  function say(text, arg) {
     if (!ok || !text) return Promise.resolve();
+    var role = (arg === 'A' || arg === 'B') ? arg : 'A';
+    var rate = (typeof arg === 'number') ? arg : null;
     return new Promise(function (res) {
+      var vf = null;
+      try { if (typeof voiceForSpeaker === 'function') vf = voiceForSpeaker(role, null); } catch (e) { vf = null; }
       try { window.speechSynthesis.cancel(); } catch (e) {}
       var u = new SpeechSynthesisUtterance(String(text));
-      u.lang = 'en-US'; u.rate = rate || 0.9;
-      if (voice) u.voice = voice;
+      u.lang = (vf && vf.lang) || 'en-US';
+      if (vf && vf.voice) u.voice = vf.voice; else if (voice) u.voice = voice;
+      u.rate = rate || (vf && vf.rate) || 0.9;
+      u.pitch = (vf && vf.pitch) || 1;
       u.onend = function () { res(); };
       u.onerror = function () { res(); };
       try { window.speechSynthesis.speak(u); } catch (e) { res(); }
     });
   }
-  function seq(lines, rate) {
-    var p = Promise.resolve();
-    (lines || []).forEach(function (t) { p = p.then(function () { return say(t, rate); }); });
-    return p;
+  /* حوار كامل: سطر ورا سطر، بصوتين، بفاصل — نفس محرك الحوار */
+  function seq(lines, arg) {
+    if (!ok) return Promise.resolve();
+    var items = (lines || []).map(function (l) {
+      if (l && typeof l === 'object') {
+        var sp = l.speaker;
+        return { s: (sp === 'learner' ? 'A' : (sp || undefined)), en: l.en || l.text || '' };
+      }
+      return { en: String(l) };
+    });
+    if (typeof arg === 'number' || arg === 'A' || arg === 'B') {
+      /* لما يبقى فيه دور واحد مطلوب، بنقراها بصوت واحد ورا بعض */
+      var p = Promise.resolve();
+      items.forEach(function (it) { p = p.then(function () { return say(it.en, arg); }); });
+      return p;
+    }
+    return new Promise(function (res) { DLG.say(items, { gap: 420, onend: res }); });
   }
   function stop() { try { if (ok) window.speechSynthesis.cancel(); } catch (e) {} }
   return { say: say, seq: seq, stop: stop, ok: ok };
@@ -4938,7 +4985,7 @@ function mountStep(host, step, done) {
       questionsHtml(lq) +
       (lq.length ? '<button class="btn teal" data-check style="margin-top:6px">صحّح</button>'
                  : '<button class="btn teal" data-done style="margin-top:6px">خلصت السماع</button>');
-    q('[data-play]', host).onclick = function () { TTS.seq(lines.map(function (l) { return l.en; })); };
+    q('[data-play]', host).onclick = function () { TTS.seq(lines); };
     q('[data-text]', host).onclick = function () {
       Array.prototype.forEach.call(host.querySelectorAll('[data-ar]'), function (d) { d.style.display = 'block'; });
       Array.prototype.forEach.call(host.querySelectorAll('[data-en]'), function (d) { d.style.display = 'block'; });
@@ -5032,7 +5079,7 @@ function mountStep(host, step, done) {
         '<button class="btn ghost" data-play>🔊 اسمع المحادثة</button>' +
         '<button class="btn ghost" data-text>' + (ar ? 'ورّيني العربي' : 'النص الإنجليزي') + '</button></div>' +
         '<button class="btn teal" data-done>خلصت السماع</button>';
-      q('[data-play]', host).onclick = function () { TTS.seq(turns.map(function (t) { return t.en; })); };
+      q('[data-play]', host).onclick = function () { TTS.seq(turns); };
       q('[data-text]', host).onclick = function () {
         Array.prototype.forEach.call(host.querySelectorAll('[data-ar]'), function (d) { d.style.display = 'block'; });
         Array.prototype.forEach.call(host.querySelectorAll('[data-en]'), function (d) { d.style.display = 'block'; });
@@ -5088,7 +5135,7 @@ function mountStep(host, step, done) {
           q('[data-input]', host).appendChild(mb);
         }
       } else {
-        TTS.say(t.en || '');
+        TTS.say(t.en || '', t.speaker === 'learner' ? 'A' : 'B');
         q('[data-next]', host).onclick = function () { li++; drawTurn(); };
       }
     }
@@ -5226,7 +5273,7 @@ function mountStep(host, step, done) {
 
     function characterSays() {
       var line = openers[turn] || '';
-      if (line) { log('them', line); TTS.say(line); }
+      if (line) { log('them', line); TTS.say(line, 'B'); }
       turn++;
     }
 
@@ -6342,6 +6389,7 @@ views['/lesson'] = function (root, arg) {
         });
         if (!right) btn.classList.add('wrong');
         if (right) score++;
+        try { if (speakOn()) speak(right ? 'Right.' : 'Not quite.', 'B'); } catch (e) {}
         GAME.onAnswer(item.itemId, right).then(function (r) {
           if (r && r.completed) toast('خلصت مهمة: ' + (GAME_TEMPLATES[(r.quest || {}).template_id] || {}).title + ' ✓');
         });
@@ -6443,7 +6491,7 @@ views['/lesson'] = function (root, arg) {
     $('#b-show').onclick = function () {
       var m = $('#model');
       m.style.display = 'block';
-      speak(r.a);
+      speak(r.a, 'B');
     };
     $('#b-next').onclick = next;
   }
@@ -6594,7 +6642,7 @@ function chatScreen(root, cfg) {
       btn.onclick = function () {
         if (btn.classList.contains('on')) { SPEAK.stop(); return; }
         speakingEl = btn;
-        SPEAK.say(text);
+        SPEAK.say(text, { role: 'B' });
       };
     }
     window.scrollTo(0, document.body.scrollHeight);
@@ -6661,7 +6709,7 @@ function chatScreen(root, cfg) {
       if (liveEl) { liveEl.remove(); liveEl = null; }
       add('assistant', reply);
       store.addMessage(S.user.id, chatKind, { role: 'assistant', content: reply }).catch(function () {});
-      if (cfg.speakReplies && speakOn()) SPEAK.say(reply);
+      if (cfg.speakReplies && speakOn()) SPEAK.say(reply, { role: 'B' });
       drain();
     }).catch(function (e) {
       var th = $('#thinking');
@@ -6783,7 +6831,7 @@ views['/lchat'] = function (root) {
       (role === 'user' ? '' : '<button class="say" aria-label="اسمع"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7"/></svg></button>');
     box.appendChild(div);
     var b = div.querySelector('.say');
-    if (b) b.onclick = function () { SPEAK.say(text); };
+    if (b) b.onclick = function () { SPEAK.say(text, { role: 'B' }); };
     window.scrollTo(0, document.body.scrollHeight);
   }
   function paint() { box.innerHTML = ''; msgs.forEach(function (m) { bubble(m.role, m.content); }); }
@@ -6809,7 +6857,7 @@ views['/lchat'] = function (root) {
         busy = false; err.textContent = '';
         msgs.push({ role: 'assistant', content: reply });
         save(); bubble('assistant', reply);
-        if (speakOn()) SPEAK.say(reply);
+        if (speakOn()) SPEAK.say(reply, { role: 'B' });
       }).catch(function (e) { busy = false; err.textContent = e.message || 'حصلت مشكلة.'; });
   }
   function send() {
@@ -6827,7 +6875,7 @@ views['/lchat'] = function (root) {
       busy = false;
       var t1 = q('#lc-th', root); if (t1) t1.remove();
       msgs.push({ role: 'assistant', content: reply }); save(); bubble('assistant', reply);
-      if (speakOn()) SPEAK.say(reply);
+      if (speakOn()) SPEAK.say(reply, { role: 'B' });
     }).catch(function (e) {
       busy = false;
       var t2 = q('#lc-th', root); if (t2) t2.remove();
@@ -11672,14 +11720,8 @@ views['/scn'] = function (root, arg) {
     '</div>';
   var host = document.getElementById('scn-body');
 
-  function speak(text) {
-    try {
-      if (!window.speechSynthesis) return;
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US'; u.rate = 0.9;
-      window.speechSynthesis.speak(u);
-    } catch (e) {}
+  function speak(text, role) {
+    try { SPEAK.say(text, { role: role || 'A' }); } catch (e) {}
   }
 
   function renderOne(it) {
