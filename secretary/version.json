@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "2.0",
-  "url": "https://aimy13ai13-ui.github.io/lisan/secretary/secretary-v2.0-7fb4b040.apk",
-  "notes": "شريط «حدث» بيفضل ظاهر لحد ما تحدّث فعلًا، والأيقونات رجعت للخلفية، والخلفية بقت سودا صريحة."
+  "versionCode": 12,
+  "versionName": "2.1",
+  "url": "https://aimy13ai13-ui.github.io/lisan/secretary/secretary-v2.1-dedf2b83.apk",
+  "notes": "البحث بيشتغل على gemini-3.5-flash-lite — الموديلات القديمة مش متاحة للحسابات الجديدة."
 }
